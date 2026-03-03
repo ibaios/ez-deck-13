@@ -32,6 +32,12 @@ function read_json_file($filename) {
     return json_decode($content, true);
 }
 
+function parse_bool_param($value) {
+    if ($value === 'true' || $value === '1') return true;
+    if ($value === 'false' || $value === '0') return false;
+    return null;
+}
+
 // GET /
 if ($uri === '' || $uri === '/') {
     json_response([
@@ -40,6 +46,9 @@ if ($uri === '' || $uri === '/') {
             'GET /api/files' => 'Get list of available JSON files',
             'GET /api/data/:filename' => 'Get all data from a specific file',
             'GET /api/data/:filename?steamId=:steamId' => 'Get specific item by Steam App ID',
+            'GET /api/data/:filename?official=true|false' => 'Filter by official flag',
+            'GET /api/data/:filename?dlc=true|false' => 'Filter by dlc flag',
+            'GET /api/data/:filename?demo=true|false' => 'Filter by demo flag',
             'GET /api/data/:filename/:id' => 'Get specific item by ID from a file',
         ]
     ]);
@@ -92,7 +101,31 @@ if (preg_match('#^/api/data/([^/]+)(?:/(\d+))?$#', $uri, $m)) {
         json_response(['success' => false, 'error' => "Item with steamId $steamId not found"], 404);
     }
 
-    // /api/data/:filename
+    // /api/data/:filename (with optional boolean filters)
+    if (!is_array($data)) {
+        json_response(['success' => true, 'data' => $data]);
+    }
+
+    $filters = [];
+    foreach (['official', 'dlc', 'demo'] as $field) {
+        if (isset($_GET[$field])) {
+            $val = parse_bool_param($_GET[$field]);
+            if ($val !== null) {
+                $filters[$field] = $val;
+            }
+        }
+    }
+
+    if (!empty($filters)) {
+        $data = array_values(array_filter($data, function($item) use ($filters) {
+            foreach ($filters as $field => $expected) {
+                $actual = isset($item[$field]) ? (bool)$item[$field] : false;
+                if ($actual !== $expected) return false;
+            }
+            return true;
+        }));
+    }
+
     json_response(['success' => true, 'data' => $data]);
 }
 
