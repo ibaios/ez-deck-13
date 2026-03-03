@@ -1,2 +1,47 @@
-
-# /plugin pnpm install && pnpm build
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build Plugin",
+            "command": "bash -c 'source ~/.bashrc && pnpm build'",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/plugin"
+            },
+            "presentation": {
+                "close": true
+            },
+        },
+        {
+            "label": "Deploy Plugin",
+            "command": "scp plugin/dist/index.js deck@steamdeck.local:~/homebrew/plugins/ez-deck-13/dist/",
+            "type": "shell",
+            "presentation": {
+                "close": true,
+                "focus": true
+            },
+        },
+        {
+            "label": "SSH Restart Plugin Loader",
+            "command": "ssh -t deck@steamdeck.local \"sudo systemctl restart plugin_loader\"",
+            "type": "shell",
+            "presentation": {
+                "close": true,
+                "focus": true
+            },
+        },
+        {
+            "label": "Build + Deploy + Restart",
+            "dependsOrder": "sequence",
+            "dependsOn": ["Deploy Plugin", "SSH Restart Plugin Loader"],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "close": false,
+                "focus": true
+            },
+        },
+    ],
+}
