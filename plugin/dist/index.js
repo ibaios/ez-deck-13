@@ -16,7 +16,6 @@ if (api._version != API_VERSION) {
     console.warn(`[@decky/api] Requested API version ${API_VERSION} but the running loader only supports version ${api._version}. Some features may not work.`);
 }
 const routerHook = api.routerHook;
-const toaster = api.toaster;
 const definePlugin = (fn) => {
     return (...args) => {
         return fn(...args);
@@ -86,9 +85,10 @@ function ImEllo (props) {
 }
 
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
-const localizedSteamIds = new Set();
+// Map steamId -> full game data
+const localizedGamesMap = new Map();
 let fetchPromise = null;
-function ensureLocalizedIds() {
+function ensureLocalizedGames() {
     if (!fetchPromise) {
         fetchPromise = (async () => {
             try {
@@ -99,53 +99,179 @@ function ensureLocalizedIds() {
                 if (!json.success)
                     return;
                 for (const game of json.data)
-                    localizedSteamIds.add(game.steamId);
+                    localizedGamesMap.set(game.steamId, game);
             }
             catch { }
         })();
     }
     return fetchPromise;
 }
+function isGameInstalled(steamId) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const allApps = window.appStore?.allApps ?? [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return allApps.some((app) => String(app.appid) === steamId && app.installed);
+}
 // Shared state: module-level interval notifies the global badge component
 let currentLocalizedSteamId = null;
 let onGameChange = null;
-// Badge rendered by addGlobalComponent — lives in the main Steam UI, always mounted
+// Global popup (sidebar-triggered): renders outside sidebar stacking context
+let globalPopupGame = null;
+let onGlobalPopupChange = null;
+// --- Popup ---
+const accent = "rgba(255, 155, 0, 1)";
+const accentFaint = "rgba(255, 155, 0, 0.15)";
+const accentBorder = "rgba(255, 155, 0, 0.45)";
+function InstallPopup({ game, steamId, onClose }) {
+    const [downloadingIdx, setDownloadingIdx] = SP_REACT.useState(null);
+    const [closeFocused, setCloseFocused] = SP_REACT.useState(false);
+    const [focusedInstallerIdx, setFocusedInstallerIdx] = SP_REACT.useState(null);
+    const installed = isGameInstalled(steamId);
+    const downloadInstaller = async (_installer, idx) => {
+        setDownloadingIdx(idx);
+        try {
+            // TODO: fetch file to /tmp/ and run command — requires Python backend
+            await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+        finally {
+            setDownloadingIdx(null);
+        }
+    };
+    const content = (SP_JSX.jsx("div", { onClick: onClose, style: {
+            position: "fixed", inset: 0,
+            background: "rgba(0, 0, 0, 0.75)",
+            zIndex: 10000,
+            display: "flex", alignItems: "center", justifyContent: "center",
+        }, children: SP_JSX.jsxs("div", { onClick: e => e.stopPropagation(), style: {
+                background: "rgba(10, 10, 10, 0.97)",
+                border: `1px solid ${accentBorder}`,
+                borderRadius: "12px",
+                padding: "20px 24px",
+                maxWidth: "580px",
+                width: "90%",
+                maxHeight: "75vh",
+                overflowY: "auto",
+                position: "relative",
+                color: "rgba(255, 255, 255, 0.9)",
+                fontSize: "0.9em",
+                lineHeight: "1.6",
+            }, children: [SP_JSX.jsx("button", { onClick: onClose, tabIndex: 0, onFocus: () => setCloseFocused(true), onBlur: () => setCloseFocused(false), style: {
+                        position: "absolute", top: "12px", right: "14px",
+                        background: "none", border: "none",
+                        color: closeFocused ? accent : "rgba(255,255,255,0.5)",
+                        cursor: "pointer", fontSize: "1.2em",
+                        outline: closeFocused ? `2px solid ${accent}` : "none",
+                        outlineOffset: "2px", borderRadius: "4px",
+                    }, children: "\u2715" }), SP_JSX.jsx("h3", { style: { color: accent, margin: "0 0 16px", fontSize: "1em" }, children: game.title }), !installed && (SP_JSX.jsx("p", { style: { margin: 0 }, children: "Jokoa euskaraz jartzeko, lehenengo instalatu egin beharko duzu. Instala ezazu, eta sakatu berriro botoia." })), installed && game.official && (SP_JSX.jsx("p", { style: { margin: 0 }, children: "Jokoaren euskarazko itzulpena ofizialki gehituta dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan." })), installed && !game.official && game.installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 12px" }, children: "Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako argibideak, zeure kabuz instala dezazun:" }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && game.installers.length > 0 && (SP_JSX.jsx("div", { style: { display: "flex", flexDirection: "column" }, children: game.installers.map((installer, idx) => {
+                        const inactive = downloadingIdx !== null && downloadingIdx !== idx;
+                        return (SP_JSX.jsxs("div", { style: {
+                                opacity: inactive ? 0 : 1,
+                                maxHeight: inactive ? "0px" : "600px",
+                                overflow: "hidden",
+                                marginBottom: inactive ? "0px" : "20px",
+                                transition: "opacity 0.2s ease, max-height 0.35s ease 0.15s, margin-bottom 0.35s ease 0.15s",
+                            }, children: [SP_JSX.jsx("button", { onClick: () => downloadInstaller(installer, idx), disabled: downloadingIdx !== null, tabIndex: 0, onFocus: () => setFocusedInstallerIdx(idx), onBlur: () => setFocusedInstallerIdx(null), style: {
+                                        background: accentFaint,
+                                        border: `1px solid ${focusedInstallerIdx === idx ? accent : accentBorder}`,
+                                        borderRadius: "6px",
+                                        color: accent,
+                                        padding: "8px 16px",
+                                        cursor: downloadingIdx !== null ? "default" : "pointer",
+                                        fontSize: "0.95em",
+                                        fontWeight: "bold",
+                                        width: "100%",
+                                        marginBottom: "8px",
+                                        outline: focusedInstallerIdx === idx ? `2px solid ${accent}` : "none",
+                                        outlineOffset: "2px",
+                                    }, children: downloadingIdx === idx ? "Deskargatzen..." : installer.label }), installer.description && (SP_JSX.jsx("p", { style: { margin: "0 0 10px", opacity: 0.75, fontSize: "0.85em" }, children: installer.description })), installer.instructions && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 4px", color: accent, opacity: 0.8, fontSize: "0.85em" }, children: "Jarraibideak:" }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.75, fontSize: "0.85em" }, children: installer.instructions })] }))] }, idx));
+                    }) }))] }) }));
+    return content;
+}
+// --- Badge (addGlobalComponent) ---
 function LocalizationBadge() {
     const [steamId, setSteamId] = SP_REACT.useState(currentLocalizedSteamId);
+    const [popupOpen, setPopupOpen] = SP_REACT.useState(false);
+    const [popupGame, setPopupGame] = SP_REACT.useState();
+    const [confirmed, setConfirmed] = SP_REACT.useState(false);
+    const [badgeFocused, setBadgeFocused] = SP_REACT.useState(false);
     SP_REACT.useEffect(() => {
-        onGameChange = setSteamId;
+        onGameChange = (id) => {
+            setSteamId(id);
+            setPopupOpen(false);
+            setPopupGame(undefined);
+            setConfirmed(false);
+        };
         return () => { onGameChange = null; };
     }, []);
-    if (!steamId)
+    SP_REACT.useEffect(() => {
+        if (!steamId)
+            return;
+        setConfirmed(false);
+        setPopupGame(undefined);
+        fetch(`${API_BASE}/data/games?steamId=${steamId}`, { cache: 'no-store' })
+            .then(resp => resp.ok ? resp.json() : null)
+            .then((json) => {
+            if (json?.success) {
+                localizedGamesMap.set(steamId, json.data);
+                setPopupGame(json.data);
+                setConfirmed(true);
+            }
+            else {
+                localizedGamesMap.delete(steamId);
+            }
+        })
+            .catch(() => { }); // Network error: keep badge hidden
+    }, [steamId]);
+    const openPopup = () => {
+        if (!steamId)
+            return;
+        setPopupOpen(true);
+    };
+    if (!steamId || !confirmed)
         return null;
-    return (SP_JSX.jsxs("div", { style: {
-            position: "fixed",
-            top: "52px",
-            right: "24px",
-            background: "rgba(10, 10, 10, 0.9)",
-            border: "1px solid rgba(255, 255, 255, 0.2)",
-            borderRadius: "8px",
-            padding: "10px 14px",
-            zIndex: 9999,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "stretch",
-            gap: "8px",
-            minWidth: "180px",
-        }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }, children: "Joko hau euskaraz dago!" }), SP_JSX.jsxs("button", { onClick: () => {
-                    toaster.toast({ title: "Laster!", body: "Instalazio aukera hemen egongo da.", duration: 4000 });
-                }, style: {
-                    background: "rgba(255,155,0,0.15)",
-                    border: "1px solid rgba(255,255,255,0.3)",
-                    borderRadius: "4px",
-                    color: "rgba(255,155,0,1)",
-                    padding: "6px 12px",
-                    cursor: "pointer",
-                    fontSize: "1em",
-                    fontWeight: "bold",
-                }, children: [SP_JSX.jsx(ImEllo, {}), "\u00A0\u00A0\u00A0Jarri euskaraz"] })] }));
+    const game = popupGame ?? localizedGamesMap.get(steamId);
+    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: {
+                    position: "fixed",
+                    top: "52px",
+                    right: "24px",
+                    background: "rgba(10, 10, 10, 0.9)",
+                    border: "1px solid rgba(255, 255, 255, 0.2)",
+                    borderRadius: "8px",
+                    padding: "10px 14px",
+                    zIndex: 9999,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "stretch",
+                    gap: "8px",
+                    minWidth: "180px",
+                }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }, children: "Joko hau euskaraz dago!" }), SP_JSX.jsxs("button", { onClick: openPopup, tabIndex: 0, onFocus: () => setBadgeFocused(true), onBlur: () => setBadgeFocused(false), style: {
+                            background: accentFaint,
+                            border: `1px solid ${badgeFocused ? accent : "rgba(255,255,255,0.3)"}`,
+                            borderRadius: "4px",
+                            color: accent,
+                            padding: "6px 12px",
+                            cursor: "pointer",
+                            fontSize: "1em",
+                            fontWeight: "bold",
+                            outline: badgeFocused ? `2px solid ${accent}` : "none",
+                            outlineOffset: "2px",
+                        }, children: [SP_JSX.jsx(ImEllo, {}), "\u00A0\u00A0\u00A0Jarri euskaraz"] })] }), popupOpen && game && (SP_JSX.jsx(InstallPopup, { game: game, steamId: steamId, onClose: () => setPopupOpen(false) }))] }));
 }
-// Sidebar panel content
+// --- Global popup (triggered from sidebar) ---
+function GameInstallPopupGlobal() {
+    const [game, setGame] = SP_REACT.useState(globalPopupGame);
+    SP_REACT.useEffect(() => {
+        onGlobalPopupChange = setGame;
+        return () => { onGlobalPopupChange = null; };
+    }, []);
+    if (!game)
+        return null;
+    return (SP_JSX.jsx(InstallPopup, { game: game, steamId: game.steamId, onClose: () => {
+            globalPopupGame = null;
+            setGame(null);
+        } }));
+}
+// --- Sidebar panel ---
 function Content() {
     const [localizedGames, setLocalizedGames] = SP_REACT.useState(null);
     const [loading, setLoading] = SP_REACT.useState(false);
@@ -166,8 +292,7 @@ function Content() {
             const installedIds = new Set(
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             allApps.filter((app) => app.installed).map((app) => String(app.appid)));
-            const results = json.data.filter((game) => installedIds.has(game.steamId));
-            setLocalizedGames(results);
+            setLocalizedGames(json.data.filter(g => installedIds.has(g.steamId)));
         }
         catch (e) {
             setError(e instanceof Error ? e.message : "Errore ezezaguna");
@@ -176,11 +301,17 @@ function Content() {
             setLoading(false);
         }
     };
-    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: analyzeGames, disabled: loading, children: loading ? "Aztertzen..." : "Aztertu instalatutako jokoak" })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), localizedGames !== null && localizedGames.length === 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Ez da euskarazko itzulpenik aurkitu instalatuta dituzun jokoentzako." }) })), localizedGames !== null && localizedGames.length > 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: [localizedGames.length, " jokok dute euskarazko itzulpena erabilgarri:"] }) })), localizedGames?.map((game) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => { }, children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: game.title }), SP_JSX.jsxs("span", { style: { fontSize: "0.75em", opacity: 0.6 }, children: ["Azken eguneratzea: ", game.lastUpdated] })] }) }) }, game.id)))] }));
+    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: analyzeGames, disabled: loading, children: loading ? "Aztertzen..." : "Aztertu instalatutako jokoak" })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), localizedGames !== null && localizedGames.length === 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Ez da euskarazko itzulpenik aurkitu instalatuta dituzun jokoentzako." }) })), localizedGames !== null && localizedGames.length > 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: [localizedGames.length, " jokok dute euskarazko itzulpena erabilgarri:"] }) })), localizedGames?.map((game) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => {
+                        globalPopupGame = game;
+                        onGlobalPopupChange?.(game);
+                        DFL.Navigation.CloseSideMenus();
+                    }, children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: game.title }), SP_JSX.jsxs("span", { style: { fontSize: "0.75em", opacity: 0.6 }, children: ["Azken eguneratzea: ", game.lastUpdated] })] }) }) }, game.id)))] }));
 }
+// --- Plugin entry ---
 var index = definePlugin(() => {
-    ensureLocalizedIds();
+    ensureLocalizedGames();
     routerHook.addGlobalComponent("EzDeck13Badge", LocalizationBadge);
+    routerHook.addGlobalComponent("EzDeck13GamePopup", GameInstallPopupGlobal);
     let lastPath = '';
     const interval = setInterval(() => {
         const path = window.location.pathname;
@@ -189,10 +320,9 @@ var index = definePlugin(() => {
         lastPath = path;
         const match = path.match(/^\/routes\/library\/app\/(\d+)/);
         const steamId = match ? match[1] : null;
-        const localized = steamId !== null && localizedSteamIds.has(steamId) ? steamId : null;
-        if (localized !== currentLocalizedSteamId) {
-            currentLocalizedSteamId = localized;
-            onGameChange?.(localized);
+        if (steamId !== currentLocalizedSteamId) {
+            currentLocalizedSteamId = steamId;
+            onGameChange?.(steamId);
         }
     }, 500);
     return {
@@ -203,6 +333,7 @@ var index = definePlugin(() => {
         onDismount() {
             clearInterval(interval);
             routerHook.removeGlobalComponent("EzDeck13Badge");
+            routerHook.removeGlobalComponent("EzDeck13GamePopup");
         },
     };
 });
