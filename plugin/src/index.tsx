@@ -464,14 +464,25 @@ function GameInstallPopupGlobal() {
 
 // --- Sidebar panel ---
 
+function getInstalledFromCache(): LocalizedGame[] | null {
+  if (localizedGamesMap.size === 0) return null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const allApps: any[] = (window as any).appStore?.allApps ?? [];
+  const installedIds = new Set<string>(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    allApps.filter((app: any) => app.installed).map((app: any) => String(app.appid))
+  );
+  return Array.from(localizedGamesMap.values()).filter(g => installedIds.has(g.steamId));
+}
+
 function Content() {
-  const [localizedGames, setLocalizedGames] = useState<LocalizedGame[] | null>(null);
+  const [localizedGames, setLocalizedGames] = useState<LocalizedGame[] | null>(getInstalledFromCache);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
   const analyzeGames = async () => {
     setLoading(true);
     setError(null);
-    setLocalizedGames(null);
 
     try {
       const resp = await fetch(`${API_BASE}/data/games`);
@@ -486,6 +497,7 @@ function Content() {
         allApps.filter((app: any) => app.installed).map((app: any) => String(app.appid))
       );
 
+      for (const game of json.data) localizedGamesMap.set(game.steamId, game);
       setLocalizedGames(json.data.filter(g => installedIds.has(g.steamId)));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Errore ezezaguna");
@@ -501,7 +513,7 @@ function Content() {
           Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea.
         </div>
         <ButtonItem layout="below" onClick={analyzeGames} disabled={loading}>
-          {loading ? "Aztertzen..." : "Aztertu instalatutako jokoak"}
+          {loading ? "Aztertzen..." : localizedGames !== null ? "Berritu zerrenda" : "Aztertu instalatutako jokoak"}
         </ButtonItem>
       </PanelSectionRow>
 

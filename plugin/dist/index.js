@@ -341,14 +341,23 @@ function GameInstallPopupGlobal() {
         } }));
 }
 // --- Sidebar panel ---
+function getInstalledFromCache() {
+    if (localizedGamesMap.size === 0)
+        return null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const allApps = window.appStore?.allApps ?? [];
+    const installedIds = new Set(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    allApps.filter((app) => app.installed).map((app) => String(app.appid)));
+    return Array.from(localizedGamesMap.values()).filter(g => installedIds.has(g.steamId));
+}
 function Content() {
-    const [localizedGames, setLocalizedGames] = SP_REACT.useState(null);
+    const [localizedGames, setLocalizedGames] = SP_REACT.useState(getInstalledFromCache);
     const [loading, setLoading] = SP_REACT.useState(false);
     const [error, setError] = SP_REACT.useState(null);
     const analyzeGames = async () => {
         setLoading(true);
         setError(null);
-        setLocalizedGames(null);
         try {
             const resp = await fetch(`${API_BASE}/data/games`);
             if (!resp.ok)
@@ -361,6 +370,8 @@ function Content() {
             const installedIds = new Set(
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             allApps.filter((app) => app.installed).map((app) => String(app.appid)));
+            for (const game of json.data)
+                localizedGamesMap.set(game.steamId, game);
             setLocalizedGames(json.data.filter(g => installedIds.has(g.steamId)));
         }
         catch (e) {
@@ -370,7 +381,7 @@ function Content() {
             setLoading(false);
         }
     };
-    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: analyzeGames, disabled: loading, children: loading ? "Aztertzen..." : "Aztertu instalatutako jokoak" })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), localizedGames !== null && localizedGames.length === 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Ez da euskarazko itzulpenik aurkitu instalatuta dituzun jokoentzako." }) })), localizedGames !== null && localizedGames.length > 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: [localizedGames.length, " jokok dute euskarazko itzulpena erabilgarri:"] }) })), localizedGames?.map((game) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => {
+    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: analyzeGames, disabled: loading, children: loading ? "Aztertzen..." : localizedGames !== null ? "Berritu zerrenda" : "Aztertu instalatutako jokoak" })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), localizedGames !== null && localizedGames.length === 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Ez da euskarazko itzulpenik aurkitu instalatuta dituzun jokoentzako." }) })), localizedGames !== null && localizedGames.length > 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: [localizedGames.length, " jokok dute euskarazko itzulpena erabilgarri:"] }) })), localizedGames?.map((game) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => {
                         globalPopupGame = game;
                         onGlobalPopupChange?.(game);
                         DFL.Navigation.CloseSideMenus();
