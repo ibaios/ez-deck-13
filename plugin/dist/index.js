@@ -15,7 +15,9 @@ catch {
 if (api._version != API_VERSION) {
     console.warn(`[@decky/api] Requested API version ${API_VERSION} but the running loader only supports version ${api._version}. Some features may not work.`);
 }
+const call = api.call;
 const routerHook = api.routerHook;
+const fetchNoCors = api.fetchNoCors;
 const definePlugin = (fn) => {
     return (...args) => {
         return fn(...args);
@@ -122,19 +124,79 @@ let onGlobalPopupChange = null;
 const accent = "rgba(255, 155, 0, 1)";
 const accentFaint = "rgba(255, 155, 0, 0.15)";
 const accentBorder = "rgba(255, 155, 0, 0.45)";
+function LoadingBar({ label }) {
+    return (SP_JSX.jsxs("div", { style: { marginBottom: "8px" }, children: [SP_JSX.jsx("style", { children: `
+        @keyframes ezdeck-bar {
+          0%   { left: -50%; width: 50%; }
+          100% { left: 110%; width: 50%; }
+        }
+      ` }), SP_JSX.jsx("p", { style: { margin: "0 0 8px", color: accent, fontSize: "0.85em" }, children: label }), SP_JSX.jsx("div", { style: {
+                    height: "3px",
+                    background: "rgba(255, 155, 0, 0.2)",
+                    borderRadius: "2px",
+                    overflow: "hidden",
+                    position: "relative",
+                }, children: SP_JSX.jsx("div", { style: {
+                        position: "absolute",
+                        height: "100%",
+                        background: accent,
+                        borderRadius: "2px",
+                        animation: "ezdeck-bar 1.2s ease-in-out infinite",
+                    } }) })] }));
+}
 function InstallPopup({ game, steamId, onClose }) {
-    const [downloadingIdx, setDownloadingIdx] = SP_REACT.useState(null);
+    const [phase, setPhase] = SP_REACT.useState('idle');
+    const [result, setResult] = SP_REACT.useState(null);
     const [closeFocused, setCloseFocused] = SP_REACT.useState(false);
     const [focusedInstallerIdx, setFocusedInstallerIdx] = SP_REACT.useState(null);
     const installed = isGameInstalled(steamId);
-    const downloadInstaller = async (_installer, idx) => {
-        setDownloadingIdx(idx);
+    const runInstaller = async (installer) => {
+        setPhase('downloading');
         try {
-            // TODO: fetch file to /tmp/ and run command — requires Python backend
-            await new Promise(resolve => setTimeout(resolve, 1000));
+            const fetchResp = await fetchNoCors(installer.url);
+            if (!fetchResp.ok) {
+                setPhase('done');
+                setResult({ success: false, errorMsg: `[DESKARGA] HTTP ${fetchResp.status}\nURL: ${installer.url}` });
+                return;
+            }
+            const buffer = await fetchResp.arrayBuffer();
+            const b64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
+            const filename = installer.url.split("/").pop() ?? "installer.sh";
+            const dlResult = await call("save_installer", filename, b64);
+            if (!dlResult.ok) {
+                setPhase('done');
+                setResult({ success: false, errorMsg: `[GORDETZEA] ${dlResult.error}` });
+                return;
+            }
+            const localPath = dlResult.path;
+            setPhase('running');
+            const gamePath = await call("get_game_install_path", steamId);
+            if (installer.command.includes('$(gamedir)') && !gamePath) {
+                setPhase('done');
+                setResult({ success: false, errorMsg: `[BIDEA] Jokoaren karpeta ez da aurkitu (steamId: ${steamId})` });
+                return;
+            }
+            const cwd = localPath.substring(0, localPath.lastIndexOf('/'));
+            const safeGamePath = (gamePath ?? '').replace(/ /g, '\\ ');
+            const command = installer.command.replace(/\$\(gamedir\)/g, safeGamePath);
+            const runResult = await call("run_command", command, cwd);
+            if (!runResult.ok) {
+                setPhase('done');
+                setResult({ success: false, errorMsg: `[EXEKUZIOA] ${runResult.error}\nKomandoa: ${command}\nKarpeta: ${cwd}` });
+                return;
+            }
+            const returnCode = runResult.returncode ?? -1;
+            const output = [runResult.stdout, runResult.stderr].filter(Boolean).join('\n--- stderr ---\n');
+            setPhase('done');
+            setResult({
+                success: returnCode === 0,
+                postInstallInstructions: installer.postInstallInstructions,
+                errorMsg: returnCode !== 0 ? `[EXEKUZIOA] Komandoak ${returnCode} itzuli du.\nKomandoa: ${command}\n\n${output}` : undefined,
+            });
         }
-        finally {
-            setDownloadingIdx(null);
+        catch (e) {
+            setPhase('done');
+            setResult({ success: false, errorMsg: `[EZEZAGUNA] ${e}` });
         }
     };
     const content = (SP_JSX.jsx("div", { onClick: onClose, style: {
@@ -162,29 +224,36 @@ function InstallPopup({ game, steamId, onClose }) {
                         cursor: "pointer", fontSize: "1.2em",
                         outline: closeFocused ? `2px solid ${accent}` : "none",
                         outlineOffset: "2px", borderRadius: "4px",
-                    }, children: "\u2715" }), SP_JSX.jsx("h3", { style: { color: accent, margin: "0 0 16px", fontSize: "1em" }, children: game.title }), !installed && (SP_JSX.jsx("p", { style: { margin: 0 }, children: "Jokoa euskaraz jartzeko, lehenengo instalatu egin beharko duzu. Instala ezazu, eta sakatu berriro botoia." })), installed && game.official && (SP_JSX.jsx("p", { style: { margin: 0 }, children: "Jokoaren euskarazko itzulpena ofizialki gehituta dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan." })), installed && !game.official && game.installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 12px" }, children: "Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako argibideak, zeure kabuz instala dezazun:" }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && game.installers.length > 0 && (SP_JSX.jsx("div", { style: { display: "flex", flexDirection: "column" }, children: game.installers.map((installer, idx) => {
-                        const inactive = downloadingIdx !== null && downloadingIdx !== idx;
-                        return (SP_JSX.jsxs("div", { style: {
-                                opacity: inactive ? 0 : 1,
-                                maxHeight: inactive ? "0px" : "600px",
-                                overflow: "hidden",
-                                marginBottom: inactive ? "0px" : "20px",
-                                transition: "opacity 0.2s ease, max-height 0.35s ease 0.15s, margin-bottom 0.35s ease 0.15s",
-                            }, children: [SP_JSX.jsx("button", { onClick: () => downloadInstaller(installer, idx), disabled: downloadingIdx !== null, tabIndex: 0, onFocus: () => setFocusedInstallerIdx(idx), onBlur: () => setFocusedInstallerIdx(null), style: {
+                    }, children: "\u2715" }), SP_JSX.jsx("h3", { style: { color: accent, margin: "0 0 16px", fontSize: "1em" }, children: game.title }), !installed && (SP_JSX.jsx("p", { style: { margin: 0 }, children: "Jokoa euskaraz jartzeko, lehenengo instalatu egin beharko duzu. Instala ezazu, eta sakatu berriro botoia." })), installed && game.official && (SP_JSX.jsx("p", { style: { margin: 0 }, children: "Jokoaren euskarazko itzulpena ofizialki gehituta dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan." })), installed && !game.official && game.installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 12px" }, children: "Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako argibideak, zeure kabuz instala dezazun:" }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && game.installers.length > 0 && (SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [(phase === 'downloading' || phase === 'running') && (SP_JSX.jsx(LoadingBar, { label: phase === 'downloading' ? "Deskargatzen..." : "Instalatzen..." })), phase === 'done' && result && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: {
+                                        margin: "0 0 10px",
+                                        fontSize: "1em",
+                                        fontWeight: "bold",
+                                        color: result.success ? "#4caf50" : "#f44336",
+                                    }, children: result.success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!" }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.9em" }, children: result.success
+                                        ? (result.postInstallInstructions || "Orain jokoa euskaraz erabili ahalko duzu.")
+                                        : "Saiatu berriro, edo jarri gurekin harremanetan, arazoa konpontzen lagundu ahal izateko." }), result.errorMsg && (SP_JSX.jsx("pre", { style: {
+                                        margin: "12px 0 0",
+                                        padding: "8px 10px",
+                                        background: "rgba(255,255,255,0.05)",
+                                        borderRadius: "4px",
+                                        fontSize: "0.75em",
+                                        color: "#f44336",
+                                        whiteSpace: "pre-wrap",
+                                        wordBreak: "break-all",
+                                    }, children: result.errorMsg }))] })), phase === 'idle' && game.installers.map((installer, idx) => (SP_JSX.jsxs("div", { style: { marginBottom: "20px" }, children: [SP_JSX.jsx("button", { onClick: () => runInstaller(installer), tabIndex: 0, onFocus: () => setFocusedInstallerIdx(idx), onBlur: () => setFocusedInstallerIdx(null), style: {
                                         background: accentFaint,
                                         border: `1px solid ${focusedInstallerIdx === idx ? accent : accentBorder}`,
                                         borderRadius: "6px",
                                         color: accent,
                                         padding: "8px 16px",
-                                        cursor: downloadingIdx !== null ? "default" : "pointer",
+                                        cursor: "pointer",
                                         fontSize: "0.95em",
                                         fontWeight: "bold",
                                         width: "100%",
                                         marginBottom: "8px",
                                         outline: focusedInstallerIdx === idx ? `2px solid ${accent}` : "none",
                                         outlineOffset: "2px",
-                                    }, children: downloadingIdx === idx ? "Deskargatzen..." : installer.label }), installer.description && (SP_JSX.jsx("p", { style: { margin: "0 0 10px", opacity: 0.75, fontSize: "0.85em" }, children: installer.description })), installer.instructions && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 4px", color: accent, opacity: 0.8, fontSize: "0.85em" }, children: "Jarraibideak:" }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.75, fontSize: "0.85em" }, children: installer.instructions })] }))] }, idx));
-                    }) }))] }) }));
+                                    }, children: installer.label }), installer.description && (SP_JSX.jsx("p", { style: { margin: "0 0 10px", opacity: 0.75, fontSize: "0.85em" }, children: installer.description })), installer.instructions && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 4px", color: accent, opacity: 0.8, fontSize: "0.85em" }, children: "Jarraibideak:" }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.75, fontSize: "0.85em" }, children: installer.instructions })] }))] }, idx)))] }))] }) }));
     return content;
 }
 // --- Badge (addGlobalComponent) ---

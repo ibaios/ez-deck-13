@@ -5,7 +5,7 @@ import {
   staticClasses,
   Navigation,
 } from "@decky/ui";
-import { definePlugin, routerHook } from "@decky/api";
+import { call, definePlugin, fetchNoCors, routerHook } from "@decky/api";
 import { useState, useEffect } from "react";
 import { ImEllo } from "react-icons/im";
 
@@ -74,23 +74,105 @@ const accent = "rgba(255, 155, 0, 1)";
 const accentFaint = "rgba(255, 155, 0, 0.15)";
 const accentBorder = "rgba(255, 155, 0, 0.45)";
 
+type InstallPhase = 'idle' | 'downloading' | 'running' | 'done';
+
+interface InstallResult {
+  success: boolean;
+  postInstallInstructions?: string;
+  errorMsg?: string;
+}
+
+function LoadingBar({ label }: { label: string }) {
+  return (
+    <div style={{ marginBottom: "8px" }}>
+      <style>{`
+        @keyframes ezdeck-bar {
+          0%   { left: -50%; width: 50%; }
+          100% { left: 110%; width: 50%; }
+        }
+      `}</style>
+      <p style={{ margin: "0 0 8px", color: accent, fontSize: "0.85em" }}>{label}</p>
+      <div style={{
+        height: "3px",
+        background: "rgba(255, 155, 0, 0.2)",
+        borderRadius: "2px",
+        overflow: "hidden",
+        position: "relative",
+      }}>
+        <div style={{
+          position: "absolute",
+          height: "100%",
+          background: accent,
+          borderRadius: "2px",
+          animation: "ezdeck-bar 1.2s ease-in-out infinite",
+        }} />
+      </div>
+    </div>
+  );
+}
+
 function InstallPopup({ game, steamId, onClose }: {
   game: LocalizedGame;
   steamId: string;
   onClose: () => void;
 }) {
-  const [downloadingIdx, setDownloadingIdx] = useState<number | null>(null);
+  const [phase, setPhase] = useState<InstallPhase>('idle');
+  const [result, setResult] = useState<InstallResult | null>(null);
   const [closeFocused, setCloseFocused] = useState(false);
   const [focusedInstallerIdx, setFocusedInstallerIdx] = useState<number | null>(null);
   const installed = isGameInstalled(steamId);
 
-  const downloadInstaller = async (_installer: Installer, idx: number) => {
-    setDownloadingIdx(idx);
+  const runInstaller = async (installer: Installer) => {
+    setPhase('downloading');
     try {
-      // TODO: fetch file to /tmp/ and run command — requires Python backend
-      await new Promise(resolve => setTimeout(resolve, 1000));
-    } finally {
-      setDownloadingIdx(null);
+      const fetchResp = await fetchNoCors(installer.url);
+      if (!fetchResp.ok) {
+        setPhase('done');
+        setResult({ success: false, errorMsg: `[DESKARGA] HTTP ${fetchResp.status}\nURL: ${installer.url}` });
+        return;
+      }
+      const buffer = await fetchResp.arrayBuffer();
+      const b64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
+      const filename = installer.url.split("/").pop() ?? "installer.sh";
+      const dlResult = await call<[string, string], { ok: boolean; path?: string; error?: string }>("save_installer", filename, b64);
+      if (!dlResult.ok) {
+        setPhase('done');
+        setResult({ success: false, errorMsg: `[GORDETZEA] ${dlResult.error}` });
+        return;
+      }
+      const localPath = dlResult.path!;
+
+      setPhase('running');
+
+      const gamePath = await call<[string], string | null>("get_game_install_path", steamId);
+      if (installer.command.includes('$(gamedir)') && !gamePath) {
+        setPhase('done');
+        setResult({ success: false, errorMsg: `[BIDEA] Jokoaren karpeta ez da aurkitu (steamId: ${steamId})` });
+        return;
+      }
+
+      const cwd = localPath.substring(0, localPath.lastIndexOf('/'));
+      const safeGamePath = (gamePath ?? '').replace(/ /g, '\\ ');
+      const command = installer.command.replace(/\$\(gamedir\)/g, safeGamePath);
+
+      const runResult = await call<[string, string], { ok: boolean; returncode?: number; error?: string; stdout?: string; stderr?: string }>("run_command", command, cwd);
+      if (!runResult.ok) {
+        setPhase('done');
+        setResult({ success: false, errorMsg: `[EXEKUZIOA] ${runResult.error}\nKomandoa: ${command}\nKarpeta: ${cwd}` });
+        return;
+      }
+
+      const returnCode = runResult.returncode ?? -1;
+      const output = [runResult.stdout, runResult.stderr].filter(Boolean).join('\n--- stderr ---\n');
+      setPhase('done');
+      setResult({
+        success: returnCode === 0,
+        postInstallInstructions: installer.postInstallInstructions,
+        errorMsg: returnCode !== 0 ? `[EXEKUZIOA] Komandoak ${returnCode} itzuli du.\nKomandoa: ${command}\n\n${output}` : undefined,
+      });
+    } catch (e) {
+      setPhase('done');
+      setResult({ success: false, errorMsg: `[EZEZAGUNA] ${e}` });
     }
   };
 
@@ -168,19 +250,50 @@ function InstallPopup({ game, steamId, onClose }: {
         {/* Case 4: has installers */}
         {installed && !game.official && game.installers.length > 0 && (
           <div style={{ display: "flex", flexDirection: "column" }}>
-            {game.installers.map((installer, idx) => {
-              const inactive = downloadingIdx !== null && downloadingIdx !== idx;
-              return (
-              <div key={idx} style={{
-                opacity: inactive ? 0 : 1,
-                maxHeight: inactive ? "0px" : "600px",
-                overflow: "hidden",
-                marginBottom: inactive ? "0px" : "20px",
-                transition: "opacity 0.2s ease, max-height 0.35s ease 0.15s, margin-bottom 0.35s ease 0.15s",
-              }}>
+
+            {/* Installing: loading bars */}
+            {(phase === 'downloading' || phase === 'running') && (
+              <LoadingBar label={phase === 'downloading' ? "Deskargatzen..." : "Instalatzen..."} />
+            )}
+
+            {/* Done: result */}
+            {phase === 'done' && result && (
+              <>
+                <p style={{
+                  margin: "0 0 10px",
+                  fontSize: "1em",
+                  fontWeight: "bold",
+                  color: result.success ? "#4caf50" : "#f44336",
+                }}>
+                  {result.success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!"}
+                </p>
+                <p style={{ margin: 0, opacity: 0.8, fontSize: "0.9em" }}>
+                  {result.success
+                    ? (result.postInstallInstructions || "Orain jokoa euskaraz erabili ahalko duzu.")
+                    : "Saiatu berriro, edo jarri gurekin harremanetan, arazoa konpontzen lagundu ahal izateko."}
+                </p>
+                {result.errorMsg && (
+                  <pre style={{
+                    margin: "12px 0 0",
+                    padding: "8px 10px",
+                    background: "rgba(255,255,255,0.05)",
+                    borderRadius: "4px",
+                    fontSize: "0.75em",
+                    color: "#f44336",
+                    whiteSpace: "pre-wrap",
+                    wordBreak: "break-all",
+                  }}>
+                    {result.errorMsg}
+                  </pre>
+                )}
+              </>
+            )}
+
+            {/* Idle: installer buttons */}
+            {phase === 'idle' && game.installers.map((installer, idx) => (
+              <div key={idx} style={{ marginBottom: "20px" }}>
                 <button
-                  onClick={() => downloadInstaller(installer, idx)}
-                  disabled={downloadingIdx !== null}
+                  onClick={() => runInstaller(installer)}
                   tabIndex={0}
                   onFocus={() => setFocusedInstallerIdx(idx)}
                   onBlur={() => setFocusedInstallerIdx(null)}
@@ -190,7 +303,7 @@ function InstallPopup({ game, steamId, onClose }: {
                     borderRadius: "6px",
                     color: accent,
                     padding: "8px 16px",
-                    cursor: downloadingIdx !== null ? "default" : "pointer",
+                    cursor: "pointer",
                     fontSize: "0.95em",
                     fontWeight: "bold",
                     width: "100%",
@@ -199,7 +312,7 @@ function InstallPopup({ game, steamId, onClose }: {
                     outlineOffset: "2px",
                   }}
                 >
-                  {downloadingIdx === idx ? "Deskargatzen..." : installer.label}
+                  {installer.label}
                 </button>
                 {installer.description && (
                   <p style={{ margin: "0 0 10px", opacity: 0.75, fontSize: "0.85em" }}>
@@ -217,8 +330,8 @@ function InstallPopup({ game, steamId, onClose }: {
                   </>
                 )}
               </div>
-            );
-            })}
+            ))}
+
           </div>
         )}
       </div>

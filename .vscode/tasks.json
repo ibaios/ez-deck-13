@@ -14,7 +14,7 @@
         },
         {
             "label": "Deploy Plugin",
-            "command": "scp plugin/dist/index.js deck@steamdeck.local:~/homebrew/plugins/ez-deck-13/dist/",
+            "command": "sshpass -p${input:pwd} scp plugin/dist/index.js deck@steamdeck.local:~/homebrew/plugins/ez-deck-13/dist/ && sshpass -p${input:pwd} scp plugin/main.py deck@steamdeck.local:~/homebrew/plugins/ez-deck-13/",
             "type": "shell",
             "presentation": {
                 "close": true,
@@ -23,7 +23,7 @@
         },
         {
             "label": "SSH Restart Plugin Loader",
-            "command": "ssh -t deck@steamdeck.local \"sudo systemctl restart plugin_loader\"",
+            "command": "sshpass -p${input:pwd} ssh deck@steamdeck.local \"echo '${input:pwd}' | sudo -S systemctl restart plugin_loader\"",
             "type": "shell",
             "presentation": {
                 "close": true,
@@ -44,4 +44,11 @@
             },
         },
     ],
+    "inputs": [
+        {
+            "id": "pwd",
+            "description": "Pasahitza:",
+            "type": "promptString"
+        }
+    ]
 }

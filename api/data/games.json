@@ -10,20 +10,20 @@
     "instructions": "",
     "installers": [
       {
-        "type": "script",
+        "type": "shell",
         "label": "Instalatu gaztelania ordezkatuta",
         "description": "Ordezkatu gaztelaniazko bertsioa",
         "url": "https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu.sh",
-        "command": "bash ./hollow-knight-eu.sh $(gamedir) es",
+        "command": "bash ./hollow-knight-eu.sh es $(gamedir)/hollow_knight_Data",
         "instructions": "Hauek dira jarraibideak.",
         "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       },
       {
-        "type": "script",
+        "type": "shell",
         "label": "Instalatu frantsesa ordezkatuta",
         "description": "Ordezkatu frantsesezko bertsioa",
         "url": "https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu.sh",
-        "command": "bash ./hollow-knight-eu.sh $(gamedir) fr",
+        "command": "bash ./hollow-knight-eu.sh fr $(gamedir)/hollow_knight_Data",
         "instructions": "Hauek dira jarraibideak.",
         "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       }

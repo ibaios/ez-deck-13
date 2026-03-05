@@ -1,7 +1,7 @@
 {
   "name": "Ez Deck 13",
   "author": "ibaios",
-  "flags": [],
+  "flags": ["backend"],
   "api_version": 1,
   "publish": {
     "tags": ["localization", "translation", "euskara"],
