@@ -87,7 +87,26 @@
     "demo": false,
     "author": "ibaios",
     "instructions": "",
-    "installers": [],
+    "installers": [
+      {
+        "type": "shell",
+        "label": "Instalatu gaztelania ordezkatuta",
+        "description": "Ordezkatu gaztelaniazko bertsioa",
+        "url": "https://ibaios.eus/itzulpenak/deathsdoor/deaths-door-eu.sh",
+        "command": "bash ./deaths-door-eu.sh es $(gamedir)/DeathsDoor_Data",
+        "instructions": "Hauek dira jarraibideak.",
+        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      },
+      {
+        "type": "shell",
+        "label": "Instalatu frantsesa ordezkatuta",
+        "description": "Ordezkatu frantsesezko bertsioa",
+        "url": "https://ibaios.eus/itzulpenak/deathsdoor/deaths-door-eu.sh",
+        "command": "bash ./deaths-door-eu.sh fr $(gamedir)/DeathsDoor_Data",
+        "instructions": "Hauek dira jarraibideak.",
+        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      }
+    ],
     "lastUpdated": "2026-01-30"
   },
   {
@@ -171,7 +190,26 @@
     "demo": false,
     "author": "ibaios",
     "instructions": "",
-    "installers": [],
+    "installers": [
+      {
+        "type": "shell",
+        "label": "Instalatu gaztelania ordezkatuta",
+        "description": "Ordezkatu gaztelaniazko bertsioa",
+        "url": "https://ibaios.eus/itzulpenak/pummelparty/pummel-party-eu.sh",
+        "command": "bash ./pummel-party-eu.sh es $(gamedir)/PummelParty_Data",
+        "instructions": "Hauek dira jarraibideak.",
+        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      },
+      {
+        "type": "shell",
+        "label": "Instalatu frantsesa ordezkatuta",
+        "description": "Ordezkatu frantsesezko bertsioa",
+        "url": "https://ibaios.eus/itzulpenak/pummelparty/pummel-party-eu.sh",
+        "command": "bash ./pummel-party-eu.sh fr $(gamedir)/PummelParty_Data",
+        "instructions": "Hauek dira jarraibideak.",
+        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      }
+    ],
     "lastUpdated": "2026-01-30"
   },
   {
