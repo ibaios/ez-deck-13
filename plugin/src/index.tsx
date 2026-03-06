@@ -152,7 +152,7 @@ function InstallPopup({ game, steamId, onClose }: {
       }
 
       const cwd = localPath.substring(0, localPath.lastIndexOf('/'));
-      const safeGamePath = (gamePath ?? '').replace(/ /g, '\\ ');
+      const safeGamePath = (gamePath ?? '').replace(/([^a-zA-Z0-9_./-])/g, '\\$1');
       const command = installer.command.replace(/\$\(gamedir\)/g, safeGamePath);
 
       const runResult = await call<[string, string], { ok: boolean; returncode?: number; error?: string; stdout?: string; stderr?: string }>("run_command", command, cwd);
