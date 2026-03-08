@@ -5,7 +5,7 @@ import {
   staticClasses,
   Navigation,
 } from "@decky/ui";
-import { call, definePlugin, fetchNoCors, routerHook } from "@decky/api";
+import { call, definePlugin, fetchNoCors, routerHook, toaster } from "@decky/api";
 import { useState, useEffect } from "react";
 import { ImEllo } from "react-icons/im";
 
@@ -32,6 +32,31 @@ interface LocalizedGame {
   instructions: string;
   installers: Installer[];
   lastUpdated: string;
+}
+
+interface RegistryEntry {
+  id: number;
+  steamId: string;
+  lastUpdated: string;
+  lastInstalled?: string;
+  state: 'discovered' | 'installed' | 'updateAvailable';
+}
+
+const REGISTRY_KEY = 'ezdeck13_registry';
+
+function loadRegistry(): Map<string, RegistryEntry> {
+  try {
+    const raw = localStorage.getItem(REGISTRY_KEY);
+    if (!raw) return new Map();
+    const arr: RegistryEntry[] = JSON.parse(raw);
+    return new Map(arr.map((e: RegistryEntry) => [e.steamId, e]));
+  } catch { return new Map(); }
+}
+
+function saveRegistry(reg: Map<string, RegistryEntry>): void {
+  try {
+    localStorage.setItem(REGISTRY_KEY, JSON.stringify(Array.from(reg.values())));
+  } catch {}
 }
 
 // Map steamId -> full game data
@@ -120,6 +145,7 @@ function InstallPopup({ game, steamId, onClose }: {
   const [result, setResult] = useState<InstallResult | null>(null);
   const [closeFocused, setCloseFocused] = useState(false);
   const [focusedInstallerIdx, setFocusedInstallerIdx] = useState<number | null>(null);
+  const [registryEntry, setRegistryEntry] = useState<RegistryEntry | undefined>(() => loadRegistry().get(steamId));
   const installed = isGameInstalled(steamId);
 
   const runInstaller = async (installer: Installer) => {
@@ -164,6 +190,16 @@ function InstallPopup({ game, steamId, onClose }: {
 
       const returnCode = runResult.returncode ?? -1;
       const output = [runResult.stdout, runResult.stderr].filter(Boolean).join('\n--- stderr ---\n');
+      if (returnCode === 0) {
+        const reg = loadRegistry();
+        const entry = reg.get(steamId);
+        if (entry) {
+          entry.state = 'installed';
+          entry.lastInstalled = new Date().toISOString().split('T')[0];
+          saveRegistry(reg);
+          setRegistryEntry({ ...entry });
+        }
+      }
       setPhase('done');
       setResult({
         success: returnCode === 0,
@@ -176,7 +212,7 @@ function InstallPopup({ game, steamId, onClose }: {
     }
   };
 
-  const content = (
+  return (
     <div
       onClick={onClose}
       style={{
@@ -192,152 +228,194 @@ function InstallPopup({ game, steamId, onClose }: {
           background: "rgba(10, 10, 10, 0.97)",
           border: `1px solid ${accentBorder}`,
           borderRadius: "12px",
-          padding: "20px 24px",
           maxWidth: "580px",
           width: "90%",
           maxHeight: "75vh",
-          overflowY: "auto",
-          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
           color: "rgba(255, 255, 255, 0.9)",
           fontSize: "0.9em",
           lineHeight: "1.6",
         }}
       >
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          tabIndex={0}
-          onFocus={() => setCloseFocused(true)}
-          onBlur={() => setCloseFocused(false)}
-          style={{
-            position: "absolute", top: "12px", right: "14px",
-            background: "none", border: "none",
-            color: closeFocused ? accent : "rgba(255,255,255,0.5)",
-            cursor: "pointer", fontSize: "1.2em",
-            outline: closeFocused ? `2px solid ${accent}` : "none",
-            outlineOffset: "2px", borderRadius: "4px",
-          }}
-        >✕</button>
+        {/* Sticky header */}
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "16px 24px 14px",
+          borderBottom: `1px solid ${accentBorder}`,
+          flexShrink: 0,
+        }}>
+          <h3 style={{ color: accent, margin: 0, fontSize: "1em" }}>
+            {game.title}
+          </h3>
+          <button
+            onClick={onClose}
+            tabIndex={0}
+            onFocus={() => setCloseFocused(true)}
+            onBlur={() => setCloseFocused(false)}
+            style={{
+              background: "none", border: "none",
+              color: closeFocused ? accent : "rgba(255,255,255,0.5)",
+              cursor: "pointer", fontSize: "1.2em",
+              outline: closeFocused ? `2px solid ${accent}` : "none",
+              outlineOffset: "2px", borderRadius: "4px",
+              marginLeft: "12px", flexShrink: 0,
+            }}
+          >&#x2715;</button>
+        </div>
 
-        <h3 style={{ color: accent, margin: "0 0 16px", fontSize: "1em" }}>
-          {game.title}
-        </h3>
+        {/* Scrollable body */}
+        <div style={{ overflowY: "auto", padding: "16px 24px 20px" }}>
 
-        {/* Case 1: not installed */}
-        {!installed && (
-          <p style={{ margin: 0 }}>
-            Jokoa euskaraz jartzeko, <strong>lehenengo instalatu</strong> egin beharko duzu. Instala ezazu, eta sakatu berriro botoia.
-          </p>
-        )}
-
-        {/* Case 2: official */}
-        {installed && game.official && (
-          <p style={{ margin: 0 }}>
-            Jokoaren euskarazko <strong>itzulpena ofizialki gehituta</strong> dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan.
-          </p>
-        )}
-
-        {/* Case 3: no installers, not official */}
-        {installed && !game.official && game.installers.length === 0 && (
-          <>
-            <p style={{ margin: "0 0 12px" }}>
-              Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako <strong>argibideak</strong>, zeure kabuz instala dezazun:
+          {/* Case 1: not installed */}
+          {!installed && (
+            <p style={{ margin: 0 }}>
+              Jokoa euskaraz jartzeko, <strong>lehenengo instalatu</strong> egin beharko duzu. Instala ezazu, eta sakatu berriro botoia.
             </p>
-            <p style={{ margin: 0, opacity: 0.8 }}>{game.instructions}</p>
-          </>
-        )}
+          )}
 
-        {/* Case 4: has installers */}
-        {installed && !game.official && game.installers.length > 0 && (
-          <div style={{ display: "flex", flexDirection: "column" }}>
+          {/* Case 2: official */}
+          {installed && game.official && (
+            <p style={{ margin: 0 }}>
+              Jokoaren euskarazko <strong>itzulpena ofizialki gehituta</strong> dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan.
+            </p>
+          )}
 
-            {/* Installing: loading bars */}
-            {(phase === 'downloading' || phase === 'running') && (
-              <LoadingBar label={phase === 'downloading' ? "Deskargatzen..." : "Instalatzen..."} />
-            )}
+          {/* Case 3: no installers, not official */}
+          {installed && !game.official && game.installers.length === 0 && (
+            <>
+              <p style={{ margin: "0 0 12px" }}>
+                Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako <strong>argibideak</strong>, zeure kabuz instala dezazun:
+              </p>
+              <p style={{ margin: 0, opacity: 0.8 }}>{game.instructions}</p>
+            </>
+          )}
 
-            {/* Done: result */}
-            {phase === 'done' && result && (
-              <>
-                <p style={{
-                  margin: "0 0 10px",
-                  fontSize: "1em",
-                  fontWeight: "bold",
-                  color: result.success ? "#4caf50" : "#f44336",
+          {/* Case 4: has installers */}
+          {installed && !game.official && game.installers.length > 0 && (
+            <div style={{ display: "flex", flexDirection: "column" }}>
+
+              {/* Already installed notice */}
+              {registryEntry?.state === 'installed' && phase === 'idle' && (
+                <div style={{
+                  marginBottom: "16px",
+                  padding: "12px",
                 }}>
-                  {result.success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!"}
-                </p>
-                <p style={{ margin: 0, opacity: 0.8, fontSize: "0.9em" }}>
-                  {result.success
-                    ? (result.postInstallInstructions || "Orain jokoa euskaraz erabili ahalko duzu.")
-                    : "Saiatu berriro, edo jarri gurekin harremanetan, arazoa konpontzen lagundu ahal izateko."}
-                </p>
-                {result.errorMsg && (
-                  <pre style={{
-                    margin: "12px 0 0",
-                    padding: "8px 10px",
-                    background: "rgba(255,255,255,0.05)",
-                    borderRadius: "4px",
-                    fontSize: "0.75em",
-                    color: "#f44336",
-                    whiteSpace: "pre-wrap",
-                    wordBreak: "break-all",
-                  }}>
-                    {result.errorMsg}
-                  </pre>
-                )}
-              </>
-            )}
-
-            {/* Idle: installer buttons */}
-            {phase === 'idle' && game.installers.map((installer, idx) => (
-              <div key={idx} style={{ marginBottom: "20px" }}>
-                <button
-                  onClick={() => runInstaller(installer)}
-                  tabIndex={0}
-                  onFocus={() => setFocusedInstallerIdx(idx)}
-                  onBlur={() => setFocusedInstallerIdx(null)}
-                  style={{
-                    background: accentFaint,
-                    border: `1px solid ${focusedInstallerIdx === idx ? accent : accentBorder}`,
-                    borderRadius: "6px",
-                    color: accent,
-                    padding: "8px 16px",
-                    cursor: "pointer",
-                    fontSize: "0.95em",
-                    fontWeight: "bold",
-                    width: "100%",
-                    marginBottom: "8px",
-                    outline: focusedInstallerIdx === idx ? `2px solid ${accent}` : "none",
-                    outlineOffset: "2px",
-                  }}
-                >
-                  {installer.label}
-                </button>
-                {installer.description && (
-                  <p style={{ margin: "0 0 10px", opacity: 0.75, fontSize: "0.85em" }}>
-                    {installer.description}
+                  <p style={{ margin: "0 0 8px", fontWeight: "bold" }}>
+                    Dagoeneko instalatu duzu itzulpena
                   </p>
-                )}
-                {installer.instructions && (
-                  <>
-                    <p style={{ margin: "0 0 4px", color: accent, opacity: 0.8, fontSize: "0.85em" }}>
-                      Jarraibideak:
-                    </p>
-                    <p style={{ margin: 0, opacity: 0.75, fontSize: "0.85em" }}>
-                      {installer.instructions}
-                    </p>
-                  </>
-                )}
-              </div>
-            ))}
+                  <p style={{ margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }}>
+                    Jokoa edo itzulpena ez badabil behar bezala, <strong>itzulpena berrinstala dezakezu</strong>. Halere ez bada arazoa konpontzen, leheneratu jokoaren fitxategiak Steam-ek eskaintzen dituen aukerak erabilita, eta jarri gurekin harremanetan arazoa konpontzen lagun zaitzagun.
+                  </p>
+                </div>
+              )}
 
-          </div>
-        )}
+              {/* Update available notice */}
+              {registryEntry?.state === 'updateAvailable' && phase === 'idle' && (
+                <div style={{
+                  marginBottom: "16px",
+                  padding: "12px",
+                }}>
+                  <p style={{ margin: "0 0 8px", fontWeight: "bold" }}>
+                    Itzulpenaren eguneratze bat eskuragarri dago.
+                  </p>
+                  <p style={{ margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }}>
+                    Eguneratzea instalatzea gomendatzen dizugu. Baliteke jokoaren bertsio bat argitaratu delako beharrezkoa izatea, edo itzulpenak zituen akatsak zuzentzea.
+                  </p>
+                </div>
+              )}
+
+              {/* Installing: loading bars */}
+              {(phase === 'downloading' || phase === 'running') && (
+                <LoadingBar label={phase === 'downloading' ? "Deskargatzen..." : "Instalatzen..."} />
+              )}
+
+              {/* Done: result */}
+              {phase === 'done' && result && (
+                <>
+                  <p style={{
+                    margin: "0 0 10px",
+                    fontSize: "1em",
+                    fontWeight: "bold",
+                    color: result.success ? "#4caf50" : "#f44336",
+                  }}>
+                    {result.success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!"}
+                  </p>
+                  <p style={{ margin: 0, opacity: 0.8, fontSize: "0.9em" }}>
+                    {result.success
+                      ? (result.postInstallInstructions || "Orain jokoa euskaraz erabili ahalko duzu.")
+                      : "Saiatu berriro, edo jarri gurekin harremanetan, arazoa konpontzen lagundu ahal izateko."}
+                  </p>
+                  {result.errorMsg && (
+                    <pre style={{
+                      margin: "12px 0 0",
+                      padding: "8px 10px",
+                      background: "rgba(255,255,255,0.05)",
+                      borderRadius: "4px",
+                      fontSize: "0.75em",
+                      color: "#f44336",
+                      whiteSpace: "pre-wrap",
+                      wordBreak: "break-all",
+                    }}>
+                      {result.errorMsg}
+                    </pre>
+                  )}
+                </>
+              )}
+
+              {/* Idle: installer buttons */}
+              {phase === 'idle' && game.installers.map((installer, idx) => (
+                <div key={idx} style={{ marginBottom: "20px" }}>
+                  <button
+                    onClick={() => runInstaller(installer)}
+                    tabIndex={0}
+                    onFocus={() => setFocusedInstallerIdx(idx)}
+                    onBlur={() => setFocusedInstallerIdx(null)}
+                    style={{
+                      background: accentFaint,
+                      border: `1px solid ${focusedInstallerIdx === idx ? accent : accentBorder}`,
+                      borderRadius: "6px",
+                      color: accent,
+                      padding: "8px 16px",
+                      cursor: "pointer",
+                      fontSize: "0.95em",
+                      fontWeight: "bold",
+                      width: "100%",
+                      marginBottom: "8px",
+                      outline: focusedInstallerIdx === idx ? `2px solid ${accent}` : "none",
+                      outlineOffset: "2px",
+                    }}
+                  >
+                    {installer.label}
+                  </button>
+                  {installer.description && (
+                    <p style={{ margin: "0 0 10px", opacity: 0.75, fontSize: "0.85em" }}>
+                      {installer.description}
+                    </p>
+                  )}
+                  {installer.instructions && (
+                    <>
+                      <p style={{ margin: "0 0 4px", color: accent, opacity: 0.8, fontSize: "0.85em" }}>
+                        Jarraibideak:
+                      </p>
+                      <p style={{ margin: 0, opacity: 0.75, fontSize: "0.85em" }}>
+                        {installer.instructions}
+                      </p>
+                    </>
+                  )}
+                </div>
+              ))}
+
+            </div>
+          )}
+
+        </div>
       </div>
     </div>
   );
-  return content;
 }
 
 // --- Badge (addGlobalComponent) ---
@@ -348,6 +426,9 @@ function LocalizationBadge() {
   const [popupGame, setPopupGame] = useState<LocalizedGame | undefined>();
   const [confirmed, setConfirmed] = useState(false);
   const [badgeFocused, setBadgeFocused] = useState(false);
+  const [badgeRegEntry, setBadgeRegEntry] = useState<RegistryEntry | undefined>(
+    () => currentLocalizedSteamId ? loadRegistry().get(currentLocalizedSteamId) : undefined
+  );
 
   useEffect(() => {
     onGameChange = (id) => {
@@ -355,6 +436,7 @@ function LocalizationBadge() {
       setPopupOpen(false);
       setPopupGame(undefined);
       setConfirmed(false);
+      setBadgeRegEntry(id ? loadRegistry().get(id) : undefined);
     };
     return () => { onGameChange = null; };
   }, []);
@@ -381,6 +463,16 @@ function LocalizationBadge() {
 
   const game = popupGame ?? localizedGamesMap.get(steamId);
 
+  const badgeLabel =
+    badgeRegEntry?.state === 'installed' ? "Itzulpena instalatuta dago!" :
+    badgeRegEntry?.state === 'updateAvailable' ? "Eguneratzea eskuragarri dago!" :
+    "Joko hau euskaraz dago!";
+
+  const buttonLabel =
+    (badgeRegEntry?.state === 'installed' || badgeRegEntry?.state === 'updateAvailable')
+      ? "Eguneratu / Desinstalatu"
+      : "Jarri euskaraz";
+
   return (
     <>
       <div style={{
@@ -399,7 +491,7 @@ function LocalizationBadge() {
         minWidth: "180px",
       }}>
         <span style={{ fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }}>
-          Joko hau euskaraz dago!
+          {badgeLabel}
         </span>
         <button
           onClick={() => setPopupOpen(true)}
@@ -419,7 +511,7 @@ function LocalizationBadge() {
             outlineOffset: "2px",
           }}
         >
-          <ImEllo />&nbsp;&nbsp;&nbsp;Jarri euskaraz
+          <ImEllo />&nbsp;&nbsp;&nbsp;{buttonLabel}
         </button>
       </div>
 
@@ -427,7 +519,10 @@ function LocalizationBadge() {
         <InstallPopup
           game={game}
           steamId={steamId}
-          onClose={() => setPopupOpen(false)}
+          onClose={() => {
+            setPopupOpen(false);
+            setBadgeRegEntry(steamId ? loadRegistry().get(steamId) : undefined);
+          }}
         />
       )}
     </>
@@ -493,7 +588,50 @@ function Content() {
       );
 
       for (const game of json.data) localizedGamesMap.set(game.steamId, game);
-      setLocalizedGames(json.data.filter(g => installedIds.has(g.steamId)));
+
+      const foundGames = json.data.filter(g => installedIds.has(g.steamId));
+
+      const reg = loadRegistry();
+      let hasNew = false;
+      let hasUpdate = false;
+      for (const game of foundGames) {
+        const existing = reg.get(game.steamId);
+        if (!existing) {
+          reg.set(game.steamId, {
+            id: game.id,
+            steamId: game.steamId,
+            lastUpdated: game.lastUpdated,
+            state: 'discovered',
+          });
+          hasNew = true;
+        } else if (
+          existing.lastInstalled &&
+          game.lastUpdated !== existing.lastUpdated &&
+          new Date(game.lastUpdated) > new Date(existing.lastInstalled)
+        ) {
+          existing.lastUpdated = game.lastUpdated;
+          existing.state = 'updateAvailable';
+          hasUpdate = true;
+        }
+      }
+      saveRegistry(reg);
+
+      if (hasNew && toaster) {
+        toaster.toast({
+          title: "Euskarazko joko berriak daude!",
+          body: "Aztertu euskarazko jokoak pluginaren menuan, edo liburutegian jokor sartuta.",
+          duration: 7000,
+        });
+      }
+      if (hasUpdate && toaster) {
+        toaster.toast({
+          title: "Joko batzuen itzulpenak eguneratu dira",
+          body: "Itzulpena eguneratzeko, sartu jokoaren orrira, edo erabili pluginaren menua.",
+          duration: 7000,
+        });
+      }
+
+      setLocalizedGames(foundGames);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Errore ezezaguna");
     } finally {
