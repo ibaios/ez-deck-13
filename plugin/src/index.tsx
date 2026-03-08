@@ -685,7 +685,7 @@ function Content() {
 // --- Plugin entry ---
 
 export default definePlugin(() => {
-  initPlugin();
+  setTimeout(() => initPlugin(), 5000);
 
   routerHook.addGlobalComponent("EzDeck13Badge", LocalizationBadge);
   routerHook.addGlobalComponent("EzDeck13GamePopup", GameInstallPopupGlobal);
