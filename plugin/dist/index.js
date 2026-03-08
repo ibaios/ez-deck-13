@@ -109,10 +109,61 @@ function saveRegistry(reg) {
 }
 // Map steamId -> full game data
 const localizedGamesMap = new Map();
-let fetchPromise = null;
-function ensureLocalizedGames() {
-    if (!fetchPromise) {
-        fetchPromise = (async () => {
+let initPromise = null;
+const registryUpdateListeners = new Set();
+function notifyRegistryUpdate() { registryUpdateListeners.forEach(cb => cb()); }
+function updateRegistryFromData(apiData) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const allApps = window.appStore?.allApps ?? [];
+    const installedIds = new Set(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    allApps.filter((app) => app.installed).map((app) => String(app.appid)));
+    const foundGames = apiData.filter(g => installedIds.has(g.steamId));
+    const apiGameIds = new Set(apiData.map(g => g.steamId));
+    const reg = loadRegistry();
+    let hasNew = false;
+    let hasUpdate = false;
+    for (const game of foundGames) {
+        const existing = reg.get(game.steamId);
+        if (!existing) {
+            reg.set(game.steamId, { id: game.id, steamId: game.steamId, lastUpdated: game.lastUpdated, state: 'discovered' });
+            hasNew = true;
+        }
+        else if (existing.state === 'missing') {
+            existing.lastUpdated = game.lastUpdated;
+            if (!existing.lastInstalled) {
+                existing.state = 'discovered';
+                hasNew = true;
+            }
+            else if (new Date(game.lastUpdated) > new Date(existing.lastInstalled)) {
+                existing.state = 'updateAvailable';
+                hasUpdate = true;
+            }
+            else {
+                existing.state = 'installed';
+            }
+        }
+        else if (existing.lastInstalled && game.lastUpdated !== existing.lastUpdated && new Date(game.lastUpdated) > new Date(existing.lastInstalled)) {
+            existing.lastUpdated = game.lastUpdated;
+            existing.state = 'updateAvailable';
+            hasUpdate = true;
+        }
+    }
+    for (const [, entry] of reg) {
+        if (!apiGameIds.has(entry.steamId) && entry.state !== 'missing')
+            entry.state = 'missing';
+    }
+    saveRegistry(reg);
+    notifyRegistryUpdate();
+    if (hasNew && toaster)
+        toaster.toast({ title: "Euskarazko joko berriak daude!", body: "Aztertu euskarazko jokoak pluginaren menuan, edo liburutegian jokor sartuta.", duration: 7000 });
+    if (hasUpdate && toaster)
+        toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: "Itzulpena eguneratzeko, sartu jokoaren orrira, edo erabili pluginaren menua.", duration: 7000 });
+    return foundGames;
+}
+function initPlugin() {
+    if (!initPromise) {
+        initPromise = (async () => {
             try {
                 const resp = await fetch(`${API_BASE}/data/games`);
                 if (!resp.ok)
@@ -120,13 +171,15 @@ function ensureLocalizedGames() {
                 const json = await resp.json();
                 if (!json.success)
                     return;
+                localizedGamesMap.clear();
                 for (const game of json.data)
                     localizedGamesMap.set(game.steamId, game);
+                updateRegistryFromData(json.data);
             }
             catch { }
         })();
     }
-    return fetchPromise;
+    return initPromise;
 }
 function isGameInstalled(steamId) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -302,43 +355,39 @@ function InstallPopup({ game, steamId, onClose }) {
 // --- Badge (addGlobalComponent) ---
 function LocalizationBadge() {
     const [steamId, setSteamId] = SP_REACT.useState(currentLocalizedSteamId);
+    const [ready, setReady] = SP_REACT.useState(false);
     const [popupOpen, setPopupOpen] = SP_REACT.useState(false);
-    const [popupGame, setPopupGame] = SP_REACT.useState();
-    const [confirmed, setConfirmed] = SP_REACT.useState(false);
     const [badgeFocused, setBadgeFocused] = SP_REACT.useState(false);
-    const [badgeRegEntry, setBadgeRegEntry] = SP_REACT.useState(() => currentLocalizedSteamId ? loadRegistry().get(currentLocalizedSteamId) : undefined);
+    const [badgeRegEntry, setBadgeRegEntry] = SP_REACT.useState(undefined);
     SP_REACT.useEffect(() => {
         onGameChange = (id) => {
             setSteamId(id);
             setPopupOpen(false);
-            setPopupGame(undefined);
-            setConfirmed(false);
-            setBadgeRegEntry(id ? loadRegistry().get(id) : undefined);
+            setReady(false);
+            setBadgeRegEntry(undefined);
         };
         return () => { onGameChange = null; };
     }, []);
     SP_REACT.useEffect(() => {
         if (!steamId)
             return;
-        setConfirmed(false);
-        setPopupGame(undefined);
-        fetch(`${API_BASE}/data/games?steamId=${steamId}`, { cache: 'no-store' })
-            .then(resp => resp.ok ? resp.json() : null)
-            .then((json) => {
-            if (json?.success) {
-                localizedGamesMap.set(steamId, json.data);
-                setPopupGame(json.data);
-                setConfirmed(true);
-            }
-            else {
-                localizedGamesMap.delete(steamId);
-            }
-        })
-            .catch(() => { });
+        initPlugin().then(() => {
+            setBadgeRegEntry(loadRegistry().get(steamId));
+            setReady(true);
+        });
     }, [steamId]);
-    if (!steamId || !confirmed)
+    SP_REACT.useEffect(() => {
+        if (!steamId)
+            return;
+        const refresh = () => setBadgeRegEntry(loadRegistry().get(steamId));
+        registryUpdateListeners.add(refresh);
+        return () => { registryUpdateListeners.delete(refresh); };
+    }, [steamId]);
+    if (!steamId || !ready || badgeRegEntry?.state === 'missing')
         return null;
-    const game = popupGame ?? localizedGamesMap.get(steamId);
+    const game = localizedGamesMap.get(steamId);
+    if (!game)
+        return null;
     const badgeLabel = badgeRegEntry?.state === 'installed' ? "Itzulpena instalatuta dago!" :
         badgeRegEntry?.state === 'updateAvailable' ? "Eguneratzea eskuragarri dago!" :
             "Joko hau euskaraz dago!";
@@ -414,52 +463,12 @@ function Content() {
             const json = await resp.json();
             if (!json.success)
                 throw new Error("APIak errore bat itzuli du");
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const allApps = window.appStore?.allApps ?? [];
-            const installedIds = new Set(
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            allApps.filter((app) => app.installed).map((app) => String(app.appid)));
+            localizedGamesMap.clear();
             for (const game of json.data)
                 localizedGamesMap.set(game.steamId, game);
-            const foundGames = json.data.filter(g => installedIds.has(g.steamId));
-            const reg = loadRegistry();
-            let hasNew = false;
-            let hasUpdate = false;
-            for (const game of foundGames) {
-                const existing = reg.get(game.steamId);
-                if (!existing) {
-                    reg.set(game.steamId, {
-                        id: game.id,
-                        steamId: game.steamId,
-                        lastUpdated: game.lastUpdated,
-                        state: 'discovered',
-                    });
-                    hasNew = true;
-                }
-                else if (existing.lastInstalled &&
-                    game.lastUpdated !== existing.lastUpdated &&
-                    new Date(game.lastUpdated) > new Date(existing.lastInstalled)) {
-                    existing.lastUpdated = game.lastUpdated;
-                    existing.state = 'updateAvailable';
-                    hasUpdate = true;
-                }
-            }
-            saveRegistry(reg);
-            if (hasNew && toaster) {
-                toaster.toast({
-                    title: "Euskarazko joko berriak daude!",
-                    body: "Aztertu euskarazko jokoak pluginaren menuan, edo liburutegian jokor sartuta.",
-                    duration: 7000,
-                });
-            }
-            if (hasUpdate && toaster) {
-                toaster.toast({
-                    title: "Joko batzuen itzulpenak eguneratu dira",
-                    body: "Itzulpena eguneratzeko, sartu jokoaren orrira, edo erabili pluginaren menua.",
-                    duration: 7000,
-                });
-            }
-            setLocalizedGames(foundGames);
+            // Force re-run on next startup so fresh data is used next time
+            initPromise = null;
+            setLocalizedGames(updateRegistryFromData(json.data));
         }
         catch (e) {
             setError(e instanceof Error ? e.message : "Errore ezezaguna");
@@ -476,7 +485,7 @@ function Content() {
 }
 // --- Plugin entry ---
 var index = definePlugin(() => {
-    ensureLocalizedGames();
+    initPlugin();
     routerHook.addGlobalComponent("EzDeck13Badge", LocalizationBadge);
     routerHook.addGlobalComponent("EzDeck13GamePopup", GameInstallPopupGlobal);
     let lastPath = '';
