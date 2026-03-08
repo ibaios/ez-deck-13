@@ -142,7 +142,26 @@
     "demo": false,
     "author": "ibaios",
     "instructions": "",
-    "installers": [],
+    "installers": [
+      {
+        "type": "shell",
+        "label": "Instalatu gaztelania ordezkatuta",
+        "description": "Ordezkatu gaztelaniazko bertsioa",
+        "url": "https://ibaios.eus/itzulpenak/obradinn/obra-dinn-eu.sh",
+        "command": "bash ./obra-dinn-eu.sh es $(gamedir)/ObraDinn_Data",
+        "instructions": "Hauek dira jarraibideak.",
+        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      },
+      {
+        "type": "shell",
+        "label": "Instalatu frantsesa ordezkatuta",
+        "description": "Ordezkatu frantsesezko bertsioa",
+        "url": "https://ibaios.eus/itzulpenak/obradinn/obra-dinn-eu.sh",
+        "command": "bash ./obra-dinn-eu.sh fr $(gamedir)/ObraDinn_Data",
+        "instructions": "Hauek dira jarraibideak.",
+        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      }
+    ],
     "lastUpdated": "2026-01-30"
   },
   {

@@ -226,14 +226,14 @@ function InstallPopup({ game, steamId, onClose }: {
         {/* Case 1: not installed */}
         {!installed && (
           <p style={{ margin: 0 }}>
-            Jokoa euskaraz jartzeko, lehenengo instalatu egin beharko duzu. Instala ezazu, eta sakatu berriro botoia.
+            Jokoa euskaraz jartzeko, <strong>lehenengo instalatu</strong> egin beharko duzu. Instala ezazu, eta sakatu berriro botoia.
           </p>
         )}
 
         {/* Case 2: official */}
         {installed && game.official && (
           <p style={{ margin: 0 }}>
-            Jokoaren euskarazko itzulpena ofizialki gehituta dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan.
+            Jokoaren euskarazko <strong>itzulpena ofizialki gehituta</strong> dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan.
           </p>
         )}
 
@@ -241,7 +241,7 @@ function InstallPopup({ game, steamId, onClose }: {
         {installed && !game.official && game.installers.length === 0 && (
           <>
             <p style={{ margin: "0 0 12px" }}>
-              Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako argibideak, zeure kabuz instala dezazun:
+              Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako <strong>argibideak</strong>, zeure kabuz instala dezazun:
             </p>
             <p style={{ margin: 0, opacity: 0.8 }}>{game.instructions}</p>
           </>
@@ -374,13 +374,8 @@ function LocalizationBadge() {
           localizedGamesMap.delete(steamId);
         }
       })
-      .catch(() => {}); // Network error: keep badge hidden
+      .catch(() => {});
   }, [steamId]);
-
-  const openPopup = () => {
-    if (!steamId) return;
-    setPopupOpen(true);
-  };
 
   if (!steamId || !confirmed) return null;
 
@@ -407,7 +402,7 @@ function LocalizationBadge() {
           Joko hau euskaraz dago!
         </span>
         <button
-          onClick={openPopup}
+          onClick={() => setPopupOpen(true)}
           tabIndex={0}
           onFocus={() => setBadgeFocused(true)}
           onBlur={() => setBadgeFocused(false)}
