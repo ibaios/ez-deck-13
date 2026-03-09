@@ -156,9 +156,9 @@ function updateRegistryFromData(apiData) {
     saveRegistry(reg);
     notifyRegistryUpdate();
     if (newTitles.length > 0 && toaster)
-        toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 7000 });
+        toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 10000 });
     if (updatedTitles.length > 0 && toaster)
-        toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: updatedTitles.join(', '), duration: 7000 });
+        toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: updatedTitles.join(', '), duration: 10000 });
     return foundGames;
 }
 function initPlugin() {
