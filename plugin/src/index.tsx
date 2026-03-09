@@ -261,7 +261,7 @@ function InstallPopup({ game, steamId, onClose }: {
       style={{
         position: "fixed", inset: 0,
         background: "rgba(0, 0, 0, 0.75)",
-        zIndex: 10000,
+        zIndex: 8000,
         display: "flex", alignItems: "center", justifyContent: "center",
       }}
     >
@@ -345,7 +345,7 @@ function InstallPopup({ game, steamId, onClose }: {
               {registryEntry?.state === 'installed' && phase === 'idle' && (
                 <div style={{
                   marginBottom: "16px",
-                  padding: "12px",
+                  padding: "0",
                 }}>
                   <p style={{ margin: "0 0 8px", fontWeight: "bold" }}>
                     Dagoeneko instalatu duzu itzulpena
@@ -360,7 +360,7 @@ function InstallPopup({ game, steamId, onClose }: {
               {registryEntry?.state === 'updateAvailable' && phase === 'idle' && (
                 <div style={{
                   marginBottom: "16px",
-                  padding: "12px",
+                  padding: "0",
                 }}>
                   <p style={{ margin: "0 0 8px", fontWeight: "bold" }}>
                     Itzulpenaren eguneratze bat eskuragarri dago.
@@ -410,47 +410,51 @@ function InstallPopup({ game, steamId, onClose }: {
               )}
 
               {/* Idle: installer buttons */}
-              {phase === 'idle' && game.installers.map((installer, idx) => (
-                <div key={idx} style={{ marginBottom: "20px" }}>
-                  <button
-                    onClick={() => runInstaller(installer)}
-                    tabIndex={0}
-                    onFocus={() => setFocusedInstallerIdx(idx)}
-                    onBlur={() => setFocusedInstallerIdx(null)}
-                    style={{
-                      background: accentFaint,
-                      border: `1px solid ${focusedInstallerIdx === idx ? accent : accentBorder}`,
-                      borderRadius: "6px",
-                      color: accent,
-                      padding: "8px 16px",
-                      cursor: "pointer",
-                      fontSize: "0.95em",
-                      fontWeight: "bold",
-                      width: "100%",
-                      marginBottom: "8px",
-                      outline: focusedInstallerIdx === idx ? `2px solid ${accent}` : "none",
-                      outlineOffset: "2px",
-                    }}
-                  >
-                    {installer.label}
-                  </button>
-                  {installer.description && (
-                    <p style={{ margin: "0 0 10px", opacity: 0.75, fontSize: "0.85em" }}>
-                      {installer.description}
-                    </p>
-                  )}
-                  {installer.instructions && (
-                    <>
-                      <p style={{ margin: "0 0 4px", color: accent, opacity: 0.8, fontSize: "0.85em" }}>
-                        Jarraibideak:
-                      </p>
-                      <p style={{ margin: 0, opacity: 0.75, fontSize: "0.85em" }}>
-                        {installer.instructions}
-                      </p>
-                    </>
-                  )}
+              {phase === 'idle' && (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "30px" }}>
+                  {game.installers.map((installer, idx) => (
+                    <div key={idx}>
+                      <button
+                        onClick={() => runInstaller(installer)}
+                        tabIndex={0}
+                        onFocus={() => setFocusedInstallerIdx(idx)}
+                        onBlur={() => setFocusedInstallerIdx(null)}
+                        style={{
+                          background: accentFaint,
+                          border: `1px solid ${focusedInstallerIdx === idx ? accent : accentBorder}`,
+                          borderRadius: "6px",
+                          color: accent,
+                          padding: "8px 16px",
+                          cursor: "pointer",
+                          fontSize: "0.95em",
+                          fontWeight: "bold",
+                          width: "100%",
+                          marginBottom: "8px",
+                          outline: focusedInstallerIdx === idx ? `2px solid ${accent}` : "none",
+                          outlineOffset: "2px",
+                        }}
+                      >
+                        {installer.label}
+                      </button>
+                      {installer.description && (
+                        <p style={{ margin: "0 0 10px", opacity: 0.75, fontSize: "0.85em" }}>
+                          {installer.description}
+                        </p>
+                      )}
+                      {installer.instructions && (
+                        <>
+                          <p style={{ margin: "0 0 4px", color: accent, opacity: 0.8, fontSize: "0.85em" }}>
+                            Jarraibideak:
+                          </p>
+                          <p style={{ margin: 0, opacity: 0.75, fontSize: "0.85em" }}>
+                            {installer.instructions}
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
 
             </div>
           )}
@@ -520,16 +524,28 @@ function LocalizationBadge() {
         border: "1px solid rgba(255, 255, 255, 0.2)",
         borderRadius: "8px",
         padding: "10px 14px",
-        zIndex: 9999,
+        zIndex: 7999,
         display: "flex",
         flexDirection: "column",
         alignItems: "stretch",
         gap: "8px",
         minWidth: "180px",
       }}>
-        <span style={{ fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }}>
-          {badgeLabel}
-        </span>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+          <span style={{ fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }}>
+            {badgeLabel}
+          </span>
+          <button
+            onClick={() => setSteamId(null)}
+            tabIndex={0}
+            style={{
+              background: "none", border: "none",
+              color: "rgba(255,255,255,0.4)",
+              cursor: "pointer", fontSize: "0.85em",
+              padding: 0, lineHeight: 1, flexShrink: 0,
+            }}
+          >&#x2715;</button>
+        </div>
         <button
           onClick={() => setPopupOpen(true)}
           tabIndex={0}

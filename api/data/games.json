@@ -225,7 +225,7 @@
         "description": "Ordezkatu frantsesezko bertsioa",
         "url": "https://ibaios.eus/itzulpenak/pummelparty/pummel-party-eu.sh",
         "command": "bash ./pummel-party-eu.sh fr $(gamedir)/PummelParty_Data",
-        "instructions": "Hauek dira jarraibideak.",
+        "instructions": "",
         "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       }
     ],

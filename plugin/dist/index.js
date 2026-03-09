@@ -286,7 +286,7 @@ function InstallPopup({ game, steamId, onClose }) {
     return (SP_JSX.jsx("div", { onClick: onClose, style: {
             position: "fixed", inset: 0,
             background: "rgba(0, 0, 0, 0.75)",
-            zIndex: 10000,
+            zIndex: 8000,
             display: "flex", alignItems: "center", justifyContent: "center",
         }, children: SP_JSX.jsxs("div", { onClick: e => e.stopPropagation(), style: {
                 background: "rgba(10, 10, 10, 0.97)",
@@ -317,10 +317,10 @@ function InstallPopup({ game, steamId, onClose }) {
                                 marginLeft: "12px", flexShrink: 0,
                             }, children: "\u2715" })] }), SP_JSX.jsxs("div", { style: { overflowY: "auto", padding: "16px 24px 20px" }, children: [!installed && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoa euskaraz jartzeko, ", SP_JSX.jsx("strong", { children: "lehenengo instalatu" }), " egin beharko duzu. Instala ezazu, eta sakatu berriro botoia."] })), installed && game.official && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoaren euskarazko ", SP_JSX.jsx("strong", { children: "itzulpena ofizialki gehituta" }), " dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan."] })), installed && !game.official && game.installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("p", { style: { margin: "0 0 12px" }, children: ["Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako ", SP_JSX.jsx("strong", { children: "argibideak" }), ", zeure kabuz instala dezazun:"] }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && game.installers.length > 0 && (SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [registryEntry?.state === 'installed' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
                                         marginBottom: "16px",
-                                        padding: "12px",
+                                        padding: "0",
                                     }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Dagoeneko instalatu duzu itzulpena" }), SP_JSX.jsxs("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: ["Jokoa edo itzulpena ez badabil behar bezala, ", SP_JSX.jsx("strong", { children: "itzulpena berrinstala dezakezu" }), ". Halere ez bada arazoa konpontzen, leheneratu jokoaren fitxategiak Steam-ek eskaintzen dituen aukerak erabilita, eta jarri gurekin harremanetan arazoa konpontzen lagun zaitzagun."] })] })), registryEntry?.state === 'updateAvailable' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
                                         marginBottom: "16px",
-                                        padding: "12px",
+                                        padding: "0",
                                     }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Itzulpenaren eguneratze bat eskuragarri dago." }), SP_JSX.jsx("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: "Eguneratzea instalatzea gomendatzen dizugu. Baliteke jokoaren bertsio bat argitaratu delako beharrezkoa izatea, edo itzulpenak zituen akatsak zuzentzea." })] })), (phase === 'downloading' || phase === 'running') && (SP_JSX.jsx(LoadingBar, { label: phase === 'downloading' ? "Deskargatzen..." : "Instalatzen..." })), phase === 'done' && result && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: {
                                                 margin: "0 0 10px",
                                                 fontSize: "1em",
@@ -337,20 +337,20 @@ function InstallPopup({ game, steamId, onClose }) {
                                                 color: "#f44336",
                                                 whiteSpace: "pre-wrap",
                                                 wordBreak: "break-all",
-                                            }, children: result.errorMsg }))] })), phase === 'idle' && game.installers.map((installer, idx) => (SP_JSX.jsxs("div", { style: { marginBottom: "20px" }, children: [SP_JSX.jsx("button", { onClick: () => runInstaller(installer), tabIndex: 0, onFocus: () => setFocusedInstallerIdx(idx), onBlur: () => setFocusedInstallerIdx(null), style: {
-                                                background: accentFaint,
-                                                border: `1px solid ${focusedInstallerIdx === idx ? accent : accentBorder}`,
-                                                borderRadius: "6px",
-                                                color: accent,
-                                                padding: "8px 16px",
-                                                cursor: "pointer",
-                                                fontSize: "0.95em",
-                                                fontWeight: "bold",
-                                                width: "100%",
-                                                marginBottom: "8px",
-                                                outline: focusedInstallerIdx === idx ? `2px solid ${accent}` : "none",
-                                                outlineOffset: "2px",
-                                            }, children: installer.label }), installer.description && (SP_JSX.jsx("p", { style: { margin: "0 0 10px", opacity: 0.75, fontSize: "0.85em" }, children: installer.description })), installer.instructions && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 4px", color: accent, opacity: 0.8, fontSize: "0.85em" }, children: "Jarraibideak:" }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.75, fontSize: "0.85em" }, children: installer.instructions })] }))] }, idx)))] }))] })] }) }));
+                                            }, children: result.errorMsg }))] })), phase === 'idle' && (SP_JSX.jsx("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "30px" }, children: game.installers.map((installer, idx) => (SP_JSX.jsxs("div", { children: [SP_JSX.jsx("button", { onClick: () => runInstaller(installer), tabIndex: 0, onFocus: () => setFocusedInstallerIdx(idx), onBlur: () => setFocusedInstallerIdx(null), style: {
+                                                    background: accentFaint,
+                                                    border: `1px solid ${focusedInstallerIdx === idx ? accent : accentBorder}`,
+                                                    borderRadius: "6px",
+                                                    color: accent,
+                                                    padding: "8px 16px",
+                                                    cursor: "pointer",
+                                                    fontSize: "0.95em",
+                                                    fontWeight: "bold",
+                                                    width: "100%",
+                                                    marginBottom: "8px",
+                                                    outline: focusedInstallerIdx === idx ? `2px solid ${accent}` : "none",
+                                                    outlineOffset: "2px",
+                                                }, children: installer.label }), installer.description && (SP_JSX.jsx("p", { style: { margin: "0 0 10px", opacity: 0.75, fontSize: "0.85em" }, children: installer.description })), installer.instructions && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 4px", color: accent, opacity: 0.8, fontSize: "0.85em" }, children: "Jarraibideak:" }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.75, fontSize: "0.85em" }, children: installer.instructions })] }))] }, idx))) }))] }))] })] }) }));
 }
 // --- Badge (addGlobalComponent) ---
 function LocalizationBadge() {
@@ -402,13 +402,18 @@ function LocalizationBadge() {
                     border: "1px solid rgba(255, 255, 255, 0.2)",
                     borderRadius: "8px",
                     padding: "10px 14px",
-                    zIndex: 9999,
+                    zIndex: 7999,
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "stretch",
                     gap: "8px",
                     minWidth: "180px",
-                }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }, children: badgeLabel }), SP_JSX.jsxs("button", { onClick: () => setPopupOpen(true), tabIndex: 0, onFocus: () => setBadgeFocused(true), onBlur: () => setBadgeFocused(false), style: {
+                }, children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }, children: badgeLabel }), SP_JSX.jsx("button", { onClick: () => setSteamId(null), tabIndex: 0, style: {
+                                    background: "none", border: "none",
+                                    color: "rgba(255,255,255,0.4)",
+                                    cursor: "pointer", fontSize: "0.85em",
+                                    padding: 0, lineHeight: 1, flexShrink: 0,
+                                }, children: "\u2715" })] }), SP_JSX.jsxs("button", { onClick: () => setPopupOpen(true), tabIndex: 0, onFocus: () => setBadgeFocused(true), onBlur: () => setBadgeFocused(false), style: {
                             background: accentFaint,
                             border: `1px solid ${badgeFocused ? accent : "rgba(255,255,255,0.3)"}`,
                             borderRadius: "4px",
@@ -485,7 +490,7 @@ function Content() {
 }
 // --- Plugin entry ---
 var index = definePlugin(() => {
-    setTimeout(() => initPlugin(), 3000);
+    setTimeout(() => initPlugin(), 5000);
     routerHook.addGlobalComponent("EzDeck13Badge", LocalizationBadge);
     routerHook.addGlobalComponent("EzDeck13GamePopup", GameInstallPopupGlobal);
     let lastPath = '';
