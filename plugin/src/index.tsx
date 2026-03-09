@@ -76,22 +76,22 @@ function updateRegistryFromData(apiData: LocalizedGame[]): LocalizedGame[] {
   const foundGames = apiData.filter(g => installedIds.has(g.steamId));
   const apiGameIds = new Set(apiData.map(g => g.steamId));
   const reg = loadRegistry();
-  let hasNew = false;
-  let hasUpdate = false;
+  const newTitles: string[] = [];
+  const updatedTitles: string[] = [];
   for (const game of foundGames) {
     const existing = reg.get(game.steamId);
     if (!existing) {
       reg.set(game.steamId, { id: game.id, steamId: game.steamId, lastUpdated: game.lastUpdated, state: 'discovered' });
-      hasNew = true;
+      newTitles.push(game.title);
     } else if (existing.state === 'missing') {
       existing.lastUpdated = game.lastUpdated;
-      if (!existing.lastInstalled) { existing.state = 'discovered'; hasNew = true; }
-      else if (new Date(game.lastUpdated) > new Date(existing.lastInstalled)) { existing.state = 'updateAvailable'; hasUpdate = true; }
+      if (!existing.lastInstalled) { existing.state = 'discovered'; newTitles.push(game.title); }
+      else if (new Date(game.lastUpdated) > new Date(existing.lastInstalled)) { existing.state = 'updateAvailable'; updatedTitles.push(game.title); }
       else { existing.state = 'installed'; }
     } else if (existing.lastInstalled && game.lastUpdated !== existing.lastUpdated && new Date(game.lastUpdated) > new Date(existing.lastInstalled)) {
       existing.lastUpdated = game.lastUpdated;
       existing.state = 'updateAvailable';
-      hasUpdate = true;
+      updatedTitles.push(game.title);
     }
   }
   for (const [, entry] of reg) {
@@ -99,8 +99,8 @@ function updateRegistryFromData(apiData: LocalizedGame[]): LocalizedGame[] {
   }
   saveRegistry(reg);
   notifyRegistryUpdate();
-  if (hasNew && toaster) toaster.toast({ title: "Euskarazko joko berriak daude!", body: "Aztertu euskarazko jokoak pluginaren menuan, edo liburutegian jokor sartuta.", duration: 7000 });
-  if (hasUpdate && toaster) toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: "Itzulpena eguneratzeko, sartu jokoaren orrira, edo erabili pluginaren menua.", duration: 7000 });
+  if (newTitles.length > 0 && toaster) toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 10000 });
+  if (updatedTitles.length > 0 && toaster) toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: updatedTitles.join(', '), duration: 10000 });
   return foundGames;
 }
 
@@ -108,7 +108,7 @@ function initPlugin(): Promise<void> {
   if (!initPromise) {
     initPromise = (async () => {
       try {
-        const resp = await fetch(`${API_BASE}/data/games`);
+        const resp = await fetch(`${API_BASE}/data/games`, { cache: 'no-store' });
         if (!resp.ok) return;
         const json = await resp.json() as { success: boolean; data: LocalizedGame[] };
         if (!json.success) return;
@@ -514,6 +514,43 @@ function LocalizationBadge() {
       ? "Eguneratu / Desinstalatu"
       : "Jarri euskaraz";
 
+  const closeBtn = (
+    <button
+      onClick={() => setSteamId(null)}
+      tabIndex={0}
+      style={{
+        background: "none", border: "none",
+        color: "rgba(255,255,255,0.4)",
+        cursor: "pointer", fontSize: "0.85em",
+        padding: 0, lineHeight: 1, flexShrink: 0,
+      }}
+    >&#x2715;</button>
+  );
+
+  if (game.official) {
+    return (
+      <div style={{
+        position: "fixed",
+        top: "52px",
+        right: "24px",
+        background: "rgba(10, 10, 10, 0.9)",
+        border: "1px solid rgba(255, 255, 255, 0.2)",
+        borderRadius: "8px",
+        padding: "10px 14px",
+        zIndex: 7999,
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        minWidth: "180px",
+      }}>
+        <span style={{ fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500, flex: 1 }}>
+          Joko hau <strong style={{ color: accent }}>ofizialki euskaraz</strong> dago!
+        </span>
+        {closeBtn}
+      </div>
+    );
+  }
+
   return (
     <>
       <div style={{
@@ -535,16 +572,7 @@ function LocalizationBadge() {
           <span style={{ fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }}>
             {badgeLabel}
           </span>
-          <button
-            onClick={() => setSteamId(null)}
-            tabIndex={0}
-            style={{
-              background: "none", border: "none",
-              color: "rgba(255,255,255,0.4)",
-              cursor: "pointer", fontSize: "0.85em",
-              padding: 0, lineHeight: 1, flexShrink: 0,
-            }}
-          >&#x2715;</button>
+          {closeBtn}
         </div>
         <button
           onClick={() => setPopupOpen(true)}
@@ -628,7 +656,7 @@ function Content() {
     setError(null);
 
     try {
-      const resp = await fetch(`${API_BASE}/data/games`);
+      const resp = await fetch(`${API_BASE}/data/games`, { cache: 'no-store' });
       if (!resp.ok) throw new Error(`APIko errorea: ${resp.status}`);
       const json = await resp.json() as { success: boolean; data: LocalizedGame[] };
       if (!json.success) throw new Error("APIak errore bat itzuli du");
@@ -701,13 +729,22 @@ function Content() {
 // --- Plugin entry ---
 
 export default definePlugin(() => {
-  setTimeout(() => initPlugin(), 5000);
-
   routerHook.addGlobalComponent("EzDeck13Badge", LocalizationBadge);
   routerHook.addGlobalComponent("EzDeck13GamePopup", GameInstallPopupGlobal);
 
+  let initTriggered = false;
   let lastPath = '';
   const interval = setInterval(() => {
+    // Delay init until appStore is populated so toasts render correctly
+    if (!initTriggered) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const allApps: any[] = (window as any).appStore?.allApps ?? [];
+      if (allApps.length > 0) {
+        initTriggered = true;
+        initPlugin();
+      }
+    }
+
     const path = window.location.pathname;
     if (path === lastPath) return;
     lastPath = path;

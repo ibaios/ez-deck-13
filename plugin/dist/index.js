@@ -121,23 +121,23 @@ function updateRegistryFromData(apiData) {
     const foundGames = apiData.filter(g => installedIds.has(g.steamId));
     const apiGameIds = new Set(apiData.map(g => g.steamId));
     const reg = loadRegistry();
-    let hasNew = false;
-    let hasUpdate = false;
+    const newTitles = [];
+    const updatedTitles = [];
     for (const game of foundGames) {
         const existing = reg.get(game.steamId);
         if (!existing) {
             reg.set(game.steamId, { id: game.id, steamId: game.steamId, lastUpdated: game.lastUpdated, state: 'discovered' });
-            hasNew = true;
+            newTitles.push(game.title);
         }
         else if (existing.state === 'missing') {
             existing.lastUpdated = game.lastUpdated;
             if (!existing.lastInstalled) {
                 existing.state = 'discovered';
-                hasNew = true;
+                newTitles.push(game.title);
             }
             else if (new Date(game.lastUpdated) > new Date(existing.lastInstalled)) {
                 existing.state = 'updateAvailable';
-                hasUpdate = true;
+                updatedTitles.push(game.title);
             }
             else {
                 existing.state = 'installed';
@@ -146,7 +146,7 @@ function updateRegistryFromData(apiData) {
         else if (existing.lastInstalled && game.lastUpdated !== existing.lastUpdated && new Date(game.lastUpdated) > new Date(existing.lastInstalled)) {
             existing.lastUpdated = game.lastUpdated;
             existing.state = 'updateAvailable';
-            hasUpdate = true;
+            updatedTitles.push(game.title);
         }
     }
     for (const [, entry] of reg) {
@@ -155,17 +155,17 @@ function updateRegistryFromData(apiData) {
     }
     saveRegistry(reg);
     notifyRegistryUpdate();
-    if (hasNew && toaster)
-        toaster.toast({ title: "Euskarazko joko berriak daude!", body: "Aztertu euskarazko jokoak pluginaren menuan, edo liburutegian jokor sartuta.", duration: 7000 });
-    if (hasUpdate && toaster)
-        toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: "Itzulpena eguneratzeko, sartu jokoaren orrira, edo erabili pluginaren menua.", duration: 7000 });
+    if (newTitles.length > 0 && toaster)
+        toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 7000 });
+    if (updatedTitles.length > 0 && toaster)
+        toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: updatedTitles.join(', '), duration: 7000 });
     return foundGames;
 }
 function initPlugin() {
     if (!initPromise) {
         initPromise = (async () => {
             try {
-                const resp = await fetch(`${API_BASE}/data/games`);
+                const resp = await fetch(`${API_BASE}/data/games`, { cache: 'no-store' });
                 if (!resp.ok)
                     return;
                 const json = await resp.json();
@@ -394,6 +394,28 @@ function LocalizationBadge() {
     const buttonLabel = (badgeRegEntry?.state === 'installed' || badgeRegEntry?.state === 'updateAvailable')
         ? "Eguneratu / Desinstalatu"
         : "Jarri euskaraz";
+    const closeBtn = (SP_JSX.jsx("button", { onClick: () => setSteamId(null), tabIndex: 0, style: {
+            background: "none", border: "none",
+            color: "rgba(255,255,255,0.4)",
+            cursor: "pointer", fontSize: "0.85em",
+            padding: 0, lineHeight: 1, flexShrink: 0,
+        }, children: "\u2715" }));
+    if (game.official) {
+        return (SP_JSX.jsxs("div", { style: {
+                position: "fixed",
+                top: "52px",
+                right: "24px",
+                background: "rgba(10, 10, 10, 0.9)",
+                border: "1px solid rgba(255, 255, 255, 0.2)",
+                borderRadius: "8px",
+                padding: "10px 14px",
+                zIndex: 7999,
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                minWidth: "180px",
+            }, children: [SP_JSX.jsxs("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500, flex: 1 }, children: ["Joko hau ", SP_JSX.jsx("strong", { style: { color: accent }, children: "ofizialki euskaraz" }), " dago!"] }), closeBtn] }));
+    }
     return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: {
                     position: "fixed",
                     top: "52px",
@@ -408,12 +430,7 @@ function LocalizationBadge() {
                     alignItems: "stretch",
                     gap: "8px",
                     minWidth: "180px",
-                }, children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }, children: badgeLabel }), SP_JSX.jsx("button", { onClick: () => setSteamId(null), tabIndex: 0, style: {
-                                    background: "none", border: "none",
-                                    color: "rgba(255,255,255,0.4)",
-                                    cursor: "pointer", fontSize: "0.85em",
-                                    padding: 0, lineHeight: 1, flexShrink: 0,
-                                }, children: "\u2715" })] }), SP_JSX.jsxs("button", { onClick: () => setPopupOpen(true), tabIndex: 0, onFocus: () => setBadgeFocused(true), onBlur: () => setBadgeFocused(false), style: {
+                }, children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }, children: badgeLabel }), closeBtn] }), SP_JSX.jsxs("button", { onClick: () => setPopupOpen(true), tabIndex: 0, onFocus: () => setBadgeFocused(true), onBlur: () => setBadgeFocused(false), style: {
                             background: accentFaint,
                             border: `1px solid ${badgeFocused ? accent : "rgba(255,255,255,0.3)"}`,
                             borderRadius: "4px",
@@ -462,7 +479,7 @@ function Content() {
         setLoading(true);
         setError(null);
         try {
-            const resp = await fetch(`${API_BASE}/data/games`);
+            const resp = await fetch(`${API_BASE}/data/games`, { cache: 'no-store' });
             if (!resp.ok)
                 throw new Error(`APIko errorea: ${resp.status}`);
             const json = await resp.json();
@@ -490,11 +507,20 @@ function Content() {
 }
 // --- Plugin entry ---
 var index = definePlugin(() => {
-    setTimeout(() => initPlugin(), 5000);
     routerHook.addGlobalComponent("EzDeck13Badge", LocalizationBadge);
     routerHook.addGlobalComponent("EzDeck13GamePopup", GameInstallPopupGlobal);
+    let initTriggered = false;
     let lastPath = '';
     const interval = setInterval(() => {
+        // Delay init until appStore is populated so toasts render correctly
+        if (!initTriggered) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const allApps = window.appStore?.allApps ?? [];
+            if (allApps.length > 0) {
+                initTriggered = true;
+                initPlugin();
+            }
+        }
         const path = window.location.pathname;
         if (path === lastPath)
             return;
