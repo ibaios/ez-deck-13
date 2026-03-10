@@ -66,6 +66,26 @@ let initPromise: Promise<void> | null = null;
 const registryUpdateListeners = new Set<() => void>();
 function notifyRegistryUpdate(): void { registryUpdateListeners.forEach(cb => cb()); }
 
+// Module-level install progress (survives popup close/reopen)
+interface InstallProgress {
+  phase: 'downloading' | 'running' | 'done';
+  result?: InstallResult;
+}
+const installProgress = new Map<string, InstallProgress>();
+const installProgressListeners = new Map<string, Set<() => void>>();
+
+function setInstallProgress(steamId: string, progress: InstallProgress | null): void {
+  if (progress === null) installProgress.delete(steamId);
+  else installProgress.set(steamId, progress);
+  installProgressListeners.get(steamId)?.forEach(cb => cb());
+}
+
+function subscribeInstall(steamId: string, cb: () => void): () => void {
+  if (!installProgressListeners.has(steamId)) installProgressListeners.set(steamId, new Set());
+  installProgressListeners.get(steamId)!.add(cb);
+  return () => { installProgressListeners.get(steamId)?.delete(cb); };
+}
+
 function updateRegistryFromData(apiData: LocalizedGame[]): LocalizedGame[] {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allApps: any[] = (window as any).appStore?.allApps ?? [];
@@ -99,8 +119,8 @@ function updateRegistryFromData(apiData: LocalizedGame[]): LocalizedGame[] {
   }
   saveRegistry(reg);
   notifyRegistryUpdate();
-  if (newTitles.length > 0 && toaster) toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 10000 });
-  if (updatedTitles.length > 0 && toaster) toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: updatedTitles.join(', '), duration: 10000 });
+  if (newTitles.length > 0 && toaster) toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 7000 });
+  if (updatedTitles.length > 0 && toaster) toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: updatedTitles.join(', '), duration: 7000 });
   return foundGames;
 }
 
@@ -179,81 +199,110 @@ function LoadingBar({ label }: { label: string }) {
   );
 }
 
+async function startInstaller(installer: Installer, steamId: string): Promise<void> {
+  const current = installProgress.get(steamId);
+  if (current && current.phase !== 'done') return; // already in progress
+
+  setInstallProgress(steamId, { phase: 'downloading' });
+  try {
+    const fetchResp = await fetchNoCors(installer.url);
+    if (!fetchResp.ok) {
+      setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[DESKARGA] HTTP ${fetchResp.status}\nURL: ${installer.url}` } });
+      return;
+    }
+    const buffer = await fetchResp.arrayBuffer();
+    const b64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
+    const filename = installer.url.split("/").pop() ?? "installer.sh";
+    const dlResult = await call<[string, string], { ok: boolean; path?: string; error?: string }>("save_installer", filename, b64);
+    if (!dlResult.ok) {
+      setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[GORDETZEA] ${dlResult.error}` } });
+      return;
+    }
+    const localPath = dlResult.path!;
+
+    setInstallProgress(steamId, { phase: 'running' });
+
+    const gamePath = await call<[string], string | null>("get_game_install_path", steamId);
+    if (installer.command.includes('$(gamedir)') && !gamePath) {
+      setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Jokoaren karpeta ez da aurkitu (steamId: ${steamId})` } });
+      return;
+    }
+
+    const cwd = localPath.substring(0, localPath.lastIndexOf('/'));
+    const safeGamePath = (gamePath ?? '').replace(/([^a-zA-Z0-9_./-])/g, '\\$1');
+    const command = installer.command.replace(/\$\(gamedir\)/g, safeGamePath);
+
+    const runResult = await call<[string, string], { ok: boolean; returncode?: number; error?: string; stdout?: string; stderr?: string }>("run_command", command, cwd);
+    if (!runResult.ok) {
+      setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${runResult.error}\nKomandoa: ${command}\nKarpeta: ${cwd}` } });
+      return;
+    }
+
+    const returnCode = runResult.returncode ?? -1;
+    const output = [runResult.stdout, runResult.stderr].filter(Boolean).join('\n--- stderr ---\n');
+    if (returnCode === 0) {
+      const reg = loadRegistry();
+      const entry = reg.get(steamId);
+      if (entry) {
+        entry.state = 'installed';
+        entry.lastInstalled = new Date().toISOString().split('T')[0];
+        saveRegistry(reg);
+        notifyRegistryUpdate();
+      }
+    }
+    setInstallProgress(steamId, {
+      phase: 'done',
+      result: {
+        success: returnCode === 0,
+        postInstallInstructions: installer.postInstallInstructions,
+        errorMsg: returnCode !== 0 ? `[EXEKUZIOA] Komandoak ${returnCode} itzuli du.\nKomandoa: ${command}\n\n${output}` : undefined,
+      },
+    });
+  } catch (e) {
+    setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EZEZAGUNA] ${e}` } });
+  }
+}
+
 function InstallPopup({ game, steamId, onClose }: {
   game: LocalizedGame;
   steamId: string;
   onClose: () => void;
 }) {
-  const [phase, setPhase] = useState<InstallPhase>('idle');
-  const [result, setResult] = useState<InstallResult | null>(null);
+  const getPhase = (): InstallPhase => installProgress.get(steamId)?.phase ?? 'idle';
+  const [phase, setPhase] = useState<InstallPhase>(getPhase);
+  const [result, setResult] = useState<InstallResult | null>(() => installProgress.get(steamId)?.result ?? null);
+  const [showSlowMsg, setShowSlowMsg] = useState(false);
   const [closeFocused, setCloseFocused] = useState(false);
   const [focusedInstallerIdx, setFocusedInstallerIdx] = useState<number | null>(null);
   const [registryEntry, setRegistryEntry] = useState<RegistryEntry | undefined>(() => loadRegistry().get(steamId));
   const installed = isGameInstalled(steamId);
 
-  const runInstaller = async (installer: Installer) => {
-    setPhase('downloading');
-    try {
-      const fetchResp = await fetchNoCors(installer.url);
-      if (!fetchResp.ok) {
-        setPhase('done');
-        setResult({ success: false, errorMsg: `[DESKARGA] HTTP ${fetchResp.status}\nURL: ${installer.url}` });
-        return;
-      }
-      const buffer = await fetchResp.arrayBuffer();
-      const b64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
-      const filename = installer.url.split("/").pop() ?? "installer.sh";
-      const dlResult = await call<[string, string], { ok: boolean; path?: string; error?: string }>("save_installer", filename, b64);
-      if (!dlResult.ok) {
-        setPhase('done');
-        setResult({ success: false, errorMsg: `[GORDETZEA] ${dlResult.error}` });
-        return;
-      }
-      const localPath = dlResult.path!;
+  // Sync with module-level install progress
+  useEffect(() => {
+    return subscribeInstall(steamId, () => {
+      const progress = installProgress.get(steamId);
+      setPhase(progress?.phase ?? 'idle');
+      setResult(progress?.result ?? null);
+    });
+  }, [steamId]);
 
-      setPhase('running');
+  // Sync registry changes (e.g. install success updates state)
+  useEffect(() => {
+    const refresh = () => setRegistryEntry(loadRegistry().get(steamId));
+    registryUpdateListeners.add(refresh);
+    return () => { registryUpdateListeners.delete(refresh); };
+  }, [steamId]);
 
-      const gamePath = await call<[string], string | null>("get_game_install_path", steamId);
-      if (installer.command.includes('$(gamedir)') && !gamePath) {
-        setPhase('done');
-        setResult({ success: false, errorMsg: `[BIDEA] Jokoaren karpeta ez da aurkitu (steamId: ${steamId})` });
-        return;
-      }
-
-      const cwd = localPath.substring(0, localPath.lastIndexOf('/'));
-      const safeGamePath = (gamePath ?? '').replace(/([^a-zA-Z0-9_./-])/g, '\\$1');
-      const command = installer.command.replace(/\$\(gamedir\)/g, safeGamePath);
-
-      const runResult = await call<[string, string], { ok: boolean; returncode?: number; error?: string; stdout?: string; stderr?: string }>("run_command", command, cwd);
-      if (!runResult.ok) {
-        setPhase('done');
-        setResult({ success: false, errorMsg: `[EXEKUZIOA] ${runResult.error}\nKomandoa: ${command}\nKarpeta: ${cwd}` });
-        return;
-      }
-
-      const returnCode = runResult.returncode ?? -1;
-      const output = [runResult.stdout, runResult.stderr].filter(Boolean).join('\n--- stderr ---\n');
-      if (returnCode === 0) {
-        const reg = loadRegistry();
-        const entry = reg.get(steamId);
-        if (entry) {
-          entry.state = 'installed';
-          entry.lastInstalled = new Date().toISOString().split('T')[0];
-          saveRegistry(reg);
-          setRegistryEntry({ ...entry });
-        }
-      }
-      setPhase('done');
-      setResult({
-        success: returnCode === 0,
-        postInstallInstructions: installer.postInstallInstructions,
-        errorMsg: returnCode !== 0 ? `[EXEKUZIOA] Komandoak ${returnCode} itzuli du.\nKomandoa: ${command}\n\n${output}` : undefined,
-      });
-    } catch (e) {
-      setPhase('done');
-      setResult({ success: false, errorMsg: `[EZEZAGUNA] ${e}` });
+  useEffect(() => {
+    if (phase === 'downloading' || phase === 'running') {
+      setShowSlowMsg(false);
+      const t = setTimeout(() => setShowSlowMsg(true), 5000);
+      return () => clearTimeout(t);
+    } else {
+      setShowSlowMsg(false);
+      return;
     }
-  };
+  }, [phase]);
 
   return (
     <div
@@ -373,7 +422,14 @@ function InstallPopup({ game, steamId, onClose }: {
 
               {/* Installing: loading bars */}
               {(phase === 'downloading' || phase === 'running') && (
-                <LoadingBar label={phase === 'downloading' ? "Deskargatzen..." : "Instalatzen..."} />
+                <>
+                  <LoadingBar label={phase === 'downloading' ? "Deskargatzen..." : "Instalatzen..."} />
+                  {showSlowMsg && (
+                    <p style={{ margin: "4px 0 0", fontSize: "0.8em", opacity: 0.6 }}>
+                      Honek bere denbora beharko du...
+                    </p>
+                  )}
+                </>
               )}
 
               {/* Done: result */}
@@ -415,7 +471,7 @@ function InstallPopup({ game, steamId, onClose }: {
                   {game.installers.map((installer, idx) => (
                     <div key={idx}>
                       <button
-                        onClick={() => runInstaller(installer)}
+                        onClick={() => startInstaller(installer, steamId)}
                         tabIndex={0}
                         onFocus={() => setFocusedInstallerIdx(idx)}
                         onBlur={() => setFocusedInstallerIdx(null)}

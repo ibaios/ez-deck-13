@@ -75,7 +75,7 @@ class Plugin:
                 stderr=asyncio.subprocess.PIPE,
                 env=env,
             )
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=300)
+            stdout, stderr = await proc.communicate()
             if stdout:
                 decky.logger.info(f"stdout: {stdout.decode(errors='replace')}")
             if stderr:
@@ -86,13 +86,6 @@ class Plugin:
                 "stdout": stdout.decode(errors="replace"),
                 "stderr": stderr.decode(errors="replace"),
             }
-        except asyncio.TimeoutError:
-            decky.logger.error("Command timed out")
-            try:
-                proc.kill()
-            except Exception:
-                pass
-            return {"ok": False, "error": "Komandoak denbora-muga gainditu du (5 min)"}
         except Exception as e:
             decky.logger.error(f"run_command error: {e}")
             return {"ok": False, "error": str(e)}

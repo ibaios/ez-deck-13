@@ -15,7 +15,6 @@
         "description": "Ordezkatu gaztelaniazko bertsioa",
         "url": "https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu.sh",
         "command": "bash ./hollow-knight-eu.sh es $(gamedir)/hollow_knight_Data",
-        "instructions": "Hauek dira jarraibideak.",
         "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       },
       {
@@ -24,11 +23,10 @@
         "description": "Ordezkatu frantsesezko bertsioa",
         "url": "https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu.sh",
         "command": "bash ./hollow-knight-eu.sh fr $(gamedir)/hollow_knight_Data",
-        "instructions": "Hauek dira jarraibideak.",
         "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       }
     ],
-    "lastUpdated": "2026-03-13"
+    "lastUpdated": "2026-03-14"
   },
   {
     "id": 2,
@@ -94,7 +92,6 @@
         "description": "Ordezkatu gaztelaniazko bertsioa",
         "url": "https://ibaios.eus/itzulpenak/deathsdoor/deaths-door-eu.sh",
         "command": "bash ./deaths-door-eu.sh es $(gamedir)/DeathsDoor_Data",
-        "instructions": "Hauek dira jarraibideak.",
         "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       },
       {
@@ -103,11 +100,10 @@
         "description": "Ordezkatu frantsesezko bertsioa",
         "url": "https://ibaios.eus/itzulpenak/deathsdoor/deaths-door-eu.sh",
         "command": "bash ./deaths-door-eu.sh fr $(gamedir)/DeathsDoor_Data",
-        "instructions": "Hauek dira jarraibideak.",
         "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       }
     ],
-    "lastUpdated": "2026-03-11"
+    "lastUpdated": "2026-03-12"
   },
   {
     "id": 7,
@@ -162,7 +158,7 @@
         "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       }
     ],
-    "lastUpdated": "2026-03-10"
+    "lastUpdated": "2026-03-11"
   },
   {
     "id": 10,
@@ -185,8 +181,41 @@
     "demo": false,
     "author": "ibaios",
     "instructions": "",
-    "installers": [],
-    "lastUpdated": "2026-03-09"
+    "installers": [
+      {
+        "type": "shell",
+        "label": "Instalatu gaztelania ordezkatuta",
+        "description": "Ordezkatu gaztelaniazko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
+        "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
+        "command": "bash ./signalis-eu.sh es true false $(gamedir)/SIGNALIS_Data",
+        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      },
+      {
+        "type": "shell",
+        "label": "Instalatu frantsesa ordezkatuta",
+        "description": "Ordezkatu frantsesezko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
+        "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
+        "command": "bash ./signalis-eu.sh fr true false $(gamedir)/SIGNALIS_Data",
+        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      },
+      {
+        "type": "shell",
+        "label": "Instalatu gaztelania ordezkatuta (bizkorra)",
+        "description": "Ordezkatu gaztelaniazko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
+        "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
+        "command": "bash ./signalis-eu.sh es true false $(gamedir)/SIGNALIS_Data",
+        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      },
+      {
+        "type": "shell",
+        "label": "Instalatu frantsesa ordezkatuta (bizkorra)",
+        "description": "Ordezkatu frantsesezko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
+        "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
+        "command": "bash ./signalis-eu.sh fr true false $(gamedir)/SIGNALIS_Data",
+        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      }
+    ],
+    "lastUpdated": "2026-03-11"
   },
   {
     "id": 12,
@@ -216,7 +245,6 @@
         "description": "Ordezkatu gaztelaniazko bertsioa",
         "url": "https://ibaios.eus/itzulpenak/pummelparty/pummel-party-eu.sh",
         "command": "bash ./pummel-party-eu.sh es $(gamedir)/PummelParty_Data",
-        "instructions": "Hauek dira jarraibideak.",
         "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       },
       {
@@ -225,7 +253,6 @@
         "description": "Ordezkatu frantsesezko bertsioa",
         "url": "https://ibaios.eus/itzulpenak/pummelparty/pummel-party-eu.sh",
         "command": "bash ./pummel-party-eu.sh fr $(gamedir)/PummelParty_Data",
-        "instructions": "",
         "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       }
     ],

@@ -31,9 +31,40 @@
             },
         },
         {
+            "label": "Local Deploy Plugin",
+            "command": "echo '${input:pwd}' | sudo cp plugin/dist/index.js ~/homebrew/plugins/ez-deck-13/dist/ && echo '${input:pwd}' | sudo cp plugin/main.py ~/homebrew/plugins/ez-deck-13/",
+            "type": "shell",
+            "presentation": {
+                "close": true,
+                "focus": true
+            },
+        },
+        {
+            "label": "Local Restart Plugin Loader",
+            "command": "echo '${input:pwd}' | sudo -S systemctl restart plugin_loader",
+            "type": "shell",
+            "presentation": {
+                "close": true,
+                "focus": true
+            },
+        },
+        {
             "label": "Build + Deploy + Restart",
             "dependsOrder": "sequence",
             "dependsOn": ["Deploy Plugin", "SSH Restart Plugin Loader"],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "close": false,
+                "focus": true
+            },
+        },
+        {
+            "label": "Local Deploy + Restart",
+            "dependsOrder": "sequence",
+            "dependsOn": ["Local Deploy Plugin", "Local Restart Plugin Loader"],
             "group": {
                 "kind": "build",
                 "isDefault": true
