@@ -112,21 +112,34 @@ function createOrUpdateCollection(steamIds: string[]): void {
     const collectionStore = (window as any).collectionStore;
     if (!collectionStore) return;
     const appIds = steamIds.map(id => parseInt(id, 10)).filter(id => !isNaN(id));
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const syncApps = (col: any): void => {
+      try {
+        const currentApps: number[] = Array.from(col.allApps ?? []);
+        const toAdd = appIds.filter(id => !currentApps.includes(id));
+        const toRemove = currentApps.filter(id => !appIds.includes(id));
+        if (toAdd.length === 0 && toRemove.length === 0) return;
+        if (toAdd.length > 0) col.AddApps?.(toAdd);
+        if (toRemove.length > 0) col.RemoveApps?.(toRemove);
+        col.Save?.();
+      } catch {}
+    };
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const existing = (collectionStore.userCollections as any[])?.find((c: any) => c.displayName === COLLECTION_NAME);
     if (existing) {
-      const currentApps: number[] = existing.allApps ?? [];
-      const toAdd = appIds.filter(id => !currentApps.includes(id));
-      const toRemove = currentApps.filter(id => !appIds.includes(id));
-      if (toAdd.length === 0 && toRemove.length === 0) return;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const mutable: any = existing.AsMutableCollection?.();
-      if (!mutable) return;
-      if (toAdd.length > 0) mutable.AddApps?.(toAdd);
-      if (toRemove.length > 0) mutable.RemoveApps?.(toRemove);
-      mutable.Save?.();
+      syncApps(existing);
     } else {
-      collectionStore.CreateCollection?.(COLLECTION_NAME, appIds);
+      // CreateCollection typically creates an empty collection; add apps after a tick
+      collectionStore.CreateCollection?.(COLLECTION_NAME);
+      setTimeout(() => {
+        try {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const newCol = (collectionStore.userCollections as any[])?.find((c: any) => c.displayName === COLLECTION_NAME);
+          if (newCol) syncApps(newCol);
+        } catch {}
+      }, 1000);
     }
   } catch {}
 }
@@ -207,7 +220,8 @@ let onGlobalPopupChange: ((game: LocalizedGame | null) => void) | null = null;
 const accent = "rgba(255, 155, 0, 1)";
 const accentFaint = "rgba(255, 155, 0, 0.15)";
 const accentBorder = "rgba(255, 155, 0, 0.45)";
-const blueFaint = "rgba(0, 155, 255, 0.15)";
+const blueAccent = "rgb(0, 155, 255)";
+const blueFaint = "rgba(0, 0, 55, 0.15)";
 const blueBorder = "rgba(0, 255, 255, 0.45)";
 
 type InstallPhase = 'idle' | 'downloading' | 'running' | 'done';
@@ -420,7 +434,8 @@ function InstallPopup({ game, steamId, onClose }: {
       <div
         onClick={e => e.stopPropagation()}
         style={{
-          background: "rgba(10, 10, 10, 0.97)",
+          background: "rgba(10, 10, 10, 0.3)",
+          backdropFilter: "blur(10px)",
           border: `1px solid ${accentBorder}`,
           borderRadius: "12px",
           maxWidth: "90vw",
@@ -440,10 +455,9 @@ function InstallPopup({ game, steamId, onClose }: {
           alignItems: "center",
           justifyContent: "space-between",
           padding: "16px 24px 14px",
-          borderBottom: `1px solid ${accentBorder}`,
           flexShrink: 0,
         }}>
-          <h3 style={{ color: accent, margin: 0, fontSize: "1em" }}>
+          <h3 style={{ color: accent, margin: 0, fontSize: "1.2em" }}>
             {game.title}
           </h3>
           <button
@@ -457,7 +471,7 @@ function InstallPopup({ game, steamId, onClose }: {
               cursor: "pointer", fontSize: "1.2em",
               outline: closeFocused ? `2px solid ${accent}` : "none",
               outlineOffset: "2px", borderRadius: "4px",
-              marginLeft: "0", flexShrink: 0,
+              marginLeft: "0", flexShrink: 0, padding: 0,
             }}
           >&#x2715;</button>
         </div>
@@ -630,13 +644,13 @@ function InstallPopup({ game, steamId, onClose }: {
                         flexDirection: "column",
                         gap: "8px",
                         padding: "14px 16px",
-                        border: `1px solid ${blueBorder}`,
-                        borderRadius: "2px",
+                        borderTop: `1px solid ${blueBorder}`,
+                        borderRadius: "4px",
                         boxShadow: `0 2px 12px rgba(0, 155, 255, 0.12)`,
                         background: blueFaint,
                       }}
                     >
-                      <p style={{ margin: 0, color: accent, fontWeight: "bold", fontSize: "0.95em" }}>
+                      <p style={{ margin: 0, color: blueAccent, fontWeight: "bold", fontSize: "0.95em" }}>
                         {installer.label}
                       </p>
                       {installer.description && (
@@ -661,7 +675,7 @@ function InstallPopup({ game, steamId, onClose }: {
                         onBlur={() => setFocusedInstallerIdx(null)}
                         style={{
                           marginTop: "4px",
-                          background: accent,
+                          background: blueAccent,
                           border: "none",
                           borderRadius: "2px",
                           color: "#000",
