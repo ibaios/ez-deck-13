@@ -2,6 +2,7 @@ import asyncio
 import os
 import re
 import tempfile
+import uuid
 
 import decky
 
@@ -61,8 +62,8 @@ class Plugin:
             decky.logger.error(f"save_installer failed: {e}")
             return {"ok": False, "error": str(e)}
 
-    async def run_command(self, command: str, cwd: str):
-        """Run a shell command. Returns {"ok": true, "returncode": N} or {"ok": false, "error": "..."}."""
+    async def start_command(self, command: str, cwd: str):
+        """Start a shell command in the background. Returns {"ok": true, "job_id": "..."}."""
         try:
             env = os.environ.copy()
             env["PATH"] = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:" + env.get("PATH", "")
@@ -75,22 +76,73 @@ class Plugin:
                 stderr=asyncio.subprocess.PIPE,
                 env=env,
             )
-            stdout, stderr = await proc.communicate()
-            if stdout:
-                decky.logger.info(f"stdout: {stdout.decode(errors='replace')}")
-            if stderr:
-                decky.logger.warning(f"stderr: {stderr.decode(errors='replace')}")
-            return {
-                "ok": True,
-                "returncode": proc.returncode if proc.returncode is not None else -1,
-                "stdout": stdout.decode(errors="replace"),
-                "stderr": stderr.decode(errors="replace"),
-            }
+            job_id = str(uuid.uuid4())[:8]
+            job = {"proc": proc, "stdout": [], "stderr": [], "done": False, "returncode": None}
+            self._jobs[job_id] = job
+            asyncio.create_task(self._watch_job(job_id))
+            return {"ok": True, "job_id": job_id}
         except Exception as e:
-            decky.logger.error(f"run_command error: {e}")
+            decky.logger.error(f"start_command error: {e}")
             return {"ok": False, "error": str(e)}
 
+    async def _watch_job(self, job_id: str):
+        job = self._jobs.get(job_id)
+        if not job:
+            return
+        proc = job["proc"]
+
+        MAX_LINES = 5000
+
+        async def read_stream(stream, lines, label):
+            while True:
+                line = await stream.readline()
+                if not line:
+                    break
+                decoded = line.decode(errors="replace")
+                lines.append(decoded)
+                if len(lines) > MAX_LINES:
+                    del lines[:len(lines) - MAX_LINES]
+                decky.logger.info(f"[job:{job_id}:{label}] {decoded.rstrip()}")
+
+        await asyncio.gather(
+            read_stream(proc.stdout, job["stdout"], "out"),
+            read_stream(proc.stderr, job["stderr"], "err"),
+        )
+        await proc.wait()
+        job["returncode"] = proc.returncode
+        job["done"] = True
+        decky.logger.info(f"[job:{job_id}] done, returncode={proc.returncode}")
+
+    async def get_job_status(self, job_id: str):
+        """Returns current accumulated output and completion status of a job."""
+        job = self._jobs.get(job_id)
+        if not job:
+            return {"ok": False, "error": "Job not found"}
+        return {
+            "ok": True,
+            "done": job["done"],
+            "returncode": job["returncode"],
+            "stdout": "".join(job["stdout"]),
+            "stderr": "".join(job["stderr"]),
+        }
+
+    async def cleanup_job(self, job_id: str):
+        """Remove a finished job from memory."""
+        self._jobs.pop(job_id, None)
+        return {"ok": True}
+
+    async def cancel_job(self, job_id: str):
+        """Kill a running job and remove it from memory."""
+        job = self._jobs.pop(job_id, None)
+        if job:
+            try:
+                job["proc"].kill()
+            except Exception:
+                pass
+        return {"ok": True}
+
     async def _main(self):
+        self._jobs: dict = {}
         decky.logger.info("Ez Deck 13 loaded")
 
     async def _unload(self):

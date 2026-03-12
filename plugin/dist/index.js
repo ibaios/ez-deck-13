@@ -114,6 +114,7 @@ const registryUpdateListeners = new Set();
 function notifyRegistryUpdate() { registryUpdateListeners.forEach(cb => cb()); }
 const installProgress = new Map();
 const installProgressListeners = new Map();
+const cancelFlags = new Map();
 function setInstallProgress(steamId, progress) {
     if (progress === null)
         installProgress.delete(steamId);
@@ -126,6 +127,21 @@ function subscribeInstall(steamId, cb) {
         installProgressListeners.set(steamId, new Set());
     installProgressListeners.get(steamId).add(cb);
     return () => { installProgressListeners.get(steamId)?.delete(cb); };
+}
+function cancelInstall(steamId) {
+    const jobId = installProgress.get(steamId)?.jobId;
+    if (jobId)
+        call("cancel_job", jobId);
+    cancelFlags.set(steamId, true);
+    setInstallProgress(steamId, null);
+}
+// Call after each await in startInstaller. If cancelled, also resets state to idle.
+function checkCancelled(steamId) {
+    if (!cancelFlags.get(steamId))
+        return false;
+    cancelFlags.delete(steamId);
+    setInstallProgress(steamId, null);
+    return true;
 }
 function updateRegistryFromData(apiData) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -238,22 +254,33 @@ async function startInstaller(installer, steamId) {
         return; // already in progress
     setInstallProgress(steamId, { phase: 'downloading' });
     try {
-        const fetchResp = await fetchNoCors(installer.url);
+        const cacheBustedUrl = `${installer.url}?_t=${Date.now()}`;
+        const fetchResp = await fetchNoCors(cacheBustedUrl);
         if (!fetchResp.ok) {
             setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[DESKARGA] HTTP ${fetchResp.status}\nURL: ${installer.url}` } });
             return;
         }
         const buffer = await fetchResp.arrayBuffer();
-        const b64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
+        if (checkCancelled(steamId))
+            return;
+        const bytes = new Uint8Array(buffer);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 8192) {
+            binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        }
+        const b64 = btoa(binary);
         const filename = installer.url.split("/").pop() ?? "installer.sh";
         const dlResult = await call("save_installer", filename, b64);
+        if (checkCancelled(steamId))
+            return;
         if (!dlResult.ok) {
             setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[GORDETZEA] ${dlResult.error}` } });
             return;
         }
         const localPath = dlResult.path;
-        setInstallProgress(steamId, { phase: 'running' });
         const gamePath = await call("get_game_install_path", steamId);
+        if (checkCancelled(steamId))
+            return;
         if (installer.command.includes('$(gamedir)') && !gamePath) {
             setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Jokoaren karpeta ez da aurkitu (steamId: ${steamId})` } });
             return;
@@ -261,31 +288,62 @@ async function startInstaller(installer, steamId) {
         const cwd = localPath.substring(0, localPath.lastIndexOf('/'));
         const safeGamePath = (gamePath ?? '').replace(/([^a-zA-Z0-9_./-])/g, '\\$1');
         const command = installer.command.replace(/\$\(gamedir\)/g, safeGamePath);
-        const runResult = await call("run_command", command, cwd);
-        if (!runResult.ok) {
-            setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${runResult.error}\nKomandoa: ${command}\nKarpeta: ${cwd}` } });
+        setInstallProgress(steamId, { phase: 'running', liveOutput: '' });
+        const startResult = await call("start_command", command, cwd);
+        if (checkCancelled(steamId))
+            return;
+        if (!startResult.ok) {
+            setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${startResult.error}\nKomandoa: ${command}\nKarpeta: ${cwd}` } });
             return;
         }
-        const returnCode = runResult.returncode ?? -1;
-        const output = [runResult.stdout, runResult.stderr].filter(Boolean).join('\n--- stderr ---\n');
-        if (returnCode === 0) {
-            const reg = loadRegistry();
-            const entry = reg.get(steamId);
-            if (entry) {
-                entry.state = 'installed';
-                entry.lastInstalled = new Date().toISOString().split('T')[0];
-                saveRegistry(reg);
-                notifyRegistryUpdate();
+        const jobId = startResult.job_id;
+        // Poll until the job finishes
+        while (true) {
+            await new Promise(r => setTimeout(r, 1000));
+            if (checkCancelled(steamId)) {
+                call("cancel_job", jobId);
+                break;
             }
+            const status = await call("get_job_status", jobId);
+            if (checkCancelled(steamId)) {
+                call("cancel_job", jobId);
+                break;
+            }
+            if (!status.ok) {
+                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${status.error}` } });
+                break;
+            }
+            const rawOutput = [status.stdout, status.stderr].filter(Boolean).join('\n--- stderr ---\n');
+            const MAX_OUTPUT = 100000;
+            const liveOutput = rawOutput.length > MAX_OUTPUT ? '(...)\n' + rawOutput.slice(-MAX_OUTPUT) : rawOutput;
+            if (!status.done) {
+                setInstallProgress(steamId, { phase: 'running', liveOutput, jobId });
+                continue;
+            }
+            // Job finished
+            call("cleanup_job", jobId);
+            const returnCode = status.returncode ?? -1;
+            if (returnCode === 0) {
+                const reg = loadRegistry();
+                const entry = reg.get(steamId);
+                if (entry) {
+                    entry.state = 'installed';
+                    entry.lastInstalled = new Date().toISOString().split('T')[0];
+                    saveRegistry(reg);
+                    notifyRegistryUpdate();
+                }
+            }
+            setInstallProgress(steamId, {
+                phase: 'done',
+                liveOutput,
+                result: {
+                    success: returnCode === 0,
+                    postInstallInstructions: installer.postInstallInstructions,
+                    errorMsg: returnCode !== 0 ? `[EXEKUZIOA] Komandoak ${returnCode} itzuli du.\nKomandoa: ${command}\n\n${liveOutput}` : undefined,
+                },
+            });
+            break;
         }
-        setInstallProgress(steamId, {
-            phase: 'done',
-            result: {
-                success: returnCode === 0,
-                postInstallInstructions: installer.postInstallInstructions,
-                errorMsg: returnCode !== 0 ? `[EXEKUZIOA] Komandoak ${returnCode} itzuli du.\nKomandoa: ${command}\n\n${output}` : undefined,
-            },
-        });
     }
     catch (e) {
         setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EZEZAGUNA] ${e}` } });
@@ -295,7 +353,14 @@ function InstallPopup({ game, steamId, onClose }) {
     const getPhase = () => installProgress.get(steamId)?.phase ?? 'idle';
     const [phase, setPhase] = SP_REACT.useState(getPhase);
     const [result, setResult] = SP_REACT.useState(() => installProgress.get(steamId)?.result ?? null);
-    const [showSlowMsg, setShowSlowMsg] = SP_REACT.useState(false);
+    const [liveOutput, setLiveOutput] = SP_REACT.useState(() => installProgress.get(steamId)?.liveOutput ?? '');
+    const [showSlowMsg, setShowSlowMsg] = SP_REACT.useState(() => {
+        const p = installProgress.get(steamId)?.phase;
+        return p === 'downloading' || p === 'running';
+    });
+    const [showDetails, setShowDetails] = SP_REACT.useState(false);
+    const [cancelling, setCancelling] = SP_REACT.useState(false);
+    const outputRef = SP_REACT.useRef(null);
     const [closeFocused, setCloseFocused] = SP_REACT.useState(false);
     const [focusedInstallerIdx, setFocusedInstallerIdx] = SP_REACT.useState(null);
     const [registryEntry, setRegistryEntry] = SP_REACT.useState(() => loadRegistry().get(steamId));
@@ -306,7 +371,18 @@ function InstallPopup({ game, steamId, onClose }) {
             const progress = installProgress.get(steamId);
             setPhase(progress?.phase ?? 'idle');
             setResult(progress?.result ?? null);
+            setLiveOutput(progress?.liveOutput ?? '');
+            if (!progress)
+                setCancelling(false);
         });
+    }, [steamId]);
+    // Clear done state on unmount so next open starts fresh
+    SP_REACT.useEffect(() => {
+        return () => {
+            if (installProgress.get(steamId)?.phase === 'done') {
+                setInstallProgress(steamId, null);
+            }
+        };
     }, [steamId]);
     // Sync registry changes (e.g. install success updates state)
     SP_REACT.useEffect(() => {
@@ -316,7 +392,6 @@ function InstallPopup({ game, steamId, onClose }) {
     }, [steamId]);
     SP_REACT.useEffect(() => {
         if (phase === 'downloading' || phase === 'running') {
-            setShowSlowMsg(false);
             const t = setTimeout(() => setShowSlowMsg(true), 5000);
             return () => clearTimeout(t);
         }
@@ -325,6 +400,11 @@ function InstallPopup({ game, steamId, onClose }) {
             return;
         }
     }, [phase]);
+    SP_REACT.useEffect(() => {
+        if (outputRef.current) {
+            outputRef.current.scrollTop = outputRef.current.scrollHeight;
+        }
+    }, [liveOutput]);
     return (SP_JSX.jsx("div", { onClick: onClose, style: {
             position: "fixed", inset: 0,
             background: "rgba(0, 0, 0, 0.75)",
@@ -356,14 +436,39 @@ function InstallPopup({ game, steamId, onClose }) {
                                 cursor: "pointer", fontSize: "1.2em",
                                 outline: closeFocused ? `2px solid ${accent}` : "none",
                                 outlineOffset: "2px", borderRadius: "4px",
-                                marginLeft: "12px", flexShrink: 0,
+                                marginLeft: "0", flexShrink: 0,
                             }, children: "\u2715" })] }), SP_JSX.jsxs("div", { style: { overflowY: "auto", padding: "16px 24px 20px" }, children: [!installed && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoa euskaraz jartzeko, ", SP_JSX.jsx("strong", { children: "lehenengo instalatu" }), " egin beharko duzu. Instala ezazu, eta sakatu berriro botoia."] })), installed && game.official && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoaren euskarazko ", SP_JSX.jsx("strong", { children: "itzulpena ofizialki gehituta" }), " dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan."] })), installed && !game.official && game.installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("p", { style: { margin: "0 0 12px" }, children: ["Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako ", SP_JSX.jsx("strong", { children: "argibideak" }), ", zeure kabuz instala dezazun:"] }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && game.installers.length > 0 && (SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [registryEntry?.state === 'installed' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
                                         marginBottom: "16px",
                                         padding: "0",
                                     }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Dagoeneko instalatu duzu itzulpena" }), SP_JSX.jsxs("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: ["Jokoa edo itzulpena ez badabil behar bezala, ", SP_JSX.jsx("strong", { children: "itzulpena berrinstala dezakezu" }), ". Halere ez bada arazoa konpontzen, leheneratu jokoaren fitxategiak Steam-ek eskaintzen dituen aukerak erabilita, eta jarri gurekin harremanetan arazoa konpontzen lagun zaitzagun."] })] })), registryEntry?.state === 'updateAvailable' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
                                         marginBottom: "16px",
                                         padding: "0",
-                                    }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Itzulpenaren eguneratze bat eskuragarri dago." }), SP_JSX.jsx("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: "Eguneratzea instalatzea gomendatzen dizugu. Baliteke jokoaren bertsio bat argitaratu delako beharrezkoa izatea, edo itzulpenak zituen akatsak zuzentzea." })] })), (phase === 'downloading' || phase === 'running') && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(LoadingBar, { label: phase === 'downloading' ? "Deskargatzen..." : "Instalatzen..." }), showSlowMsg && (SP_JSX.jsx("p", { style: { margin: "4px 0 0", fontSize: "0.8em", opacity: 0.6 }, children: "Honek bere denbora beharko du..." }))] })), phase === 'done' && result && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: {
+                                    }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Itzulpenaren eguneratze bat eskuragarri dago." }), SP_JSX.jsx("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: "Eguneratzea instalatzea gomendatzen dizugu. Baliteke jokoaren bertsio bat argitaratu delako beharrezkoa izatea, edo itzulpenak zituen akatsak zuzentzea." })] })), (phase === 'downloading' || phase === 'running') && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(LoadingBar, { label: phase === 'downloading' ? "Deskargatzen..." : "Instalatzen..." }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginTop: "8px", gap: "12px" }, children: [SP_JSX.jsx("div", { style: { flex: 1 }, children: showSlowMsg && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 2px", fontSize: "0.8em", opacity: 0.6 }, children: "Honek bere denbora beharko du..." }), phase === 'running' && (SP_JSX.jsx("button", { onClick: () => setShowDetails(d => !d), style: {
+                                                                    background: "none", border: "none",
+                                                                    color: accent, cursor: "pointer",
+                                                                    fontSize: "0.8em", padding: "0",
+                                                                    textDecoration: "underline", textAlign: "left",
+                                                                }, children: showDetails ? "Ezkutatu xehetasunak" : "Erakutsi xehetasunak" }))] })) }), SP_JSX.jsx("button", { onClick: () => { setCancelling(true); cancelInstall(steamId); }, disabled: cancelling, style: {
+                                                        flexShrink: 0,
+                                                        background: "none",
+                                                        border: `1px solid rgba(255,255,255,0.25)`,
+                                                        borderRadius: "4px",
+                                                        color: cancelling ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.6)",
+                                                        padding: "3px 12px",
+                                                        cursor: cancelling ? "default" : "pointer",
+                                                        fontSize: "0.85em",
+                                                    }, children: cancelling ? "Uzten..." : "Utzi" })] }), showDetails && phase === 'running' && (SP_JSX.jsx("pre", { ref: outputRef, style: {
+                                                margin: "6px 0 0",
+                                                padding: "8px 10px",
+                                                background: "rgba(255,255,255,0.05)",
+                                                borderRadius: "4px",
+                                                fontSize: "0.72em",
+                                                color: "rgba(255,255,255,0.7)",
+                                                whiteSpace: "pre-wrap",
+                                                wordBreak: "break-all",
+                                                maxHeight: "180px",
+                                                overflowY: "auto",
+                                            }, children: liveOutput || "Ez dago irteerarik oraindik..." }))] })), phase === 'done' && result && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: {
                                                 margin: "0 0 10px",
                                                 fontSize: "1em",
                                                 fontWeight: "bold",

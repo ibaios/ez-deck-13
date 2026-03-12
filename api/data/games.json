@@ -203,7 +203,7 @@
         "label": "Instalatu gaztelania ordezkatuta (bizkorra)",
         "description": "Ordezkatu gaztelaniazko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
         "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
-        "command": "bash ./signalis-eu.sh es true false $(gamedir)/SIGNALIS_Data",
+        "command": "bash ./signalis-eu.sh es false false $(gamedir)/SIGNALIS_Data",
         "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       },
       {
@@ -211,7 +211,7 @@
         "label": "Instalatu frantsesa ordezkatuta (bizkorra)",
         "description": "Ordezkatu frantsesezko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
         "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
-        "command": "bash ./signalis-eu.sh fr true false $(gamedir)/SIGNALIS_Data",
+        "command": "bash ./signalis-eu.sh fr false false $(gamedir)/SIGNALIS_Data",
         "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       }
     ],
@@ -226,8 +226,41 @@
     "demo": false,
     "author": "ibaios",
     "instructions": "",
-    "installers": [],
-    "lastUpdated": "2026-01-30"
+    "installers": [
+      {
+        "type": "shell",
+        "label": "Instalatu gaztelania ordezkatuta",
+        "description": "Ordezkatu gaztelaniazko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
+        "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
+        "command": "bash ./tunic-eu.sh es true false $(gamedir)/Tunic_Data",
+        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      },
+      {
+        "type": "shell",
+        "label": "Instalatu frantsesa ordezkatuta",
+        "description": "Ordezkatu frantsesezko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
+        "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
+        "command": "bash ./tunic-eu.sh fr true false $(gamedir)/Tunic_Data",
+        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      },
+      {
+        "type": "shell",
+        "label": "Instalatu gaztelania ordezkatuta (bizkorra)",
+        "description": "Ordezkatu gaztelaniazko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
+        "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
+        "command": "bash ./tunic-eu.sh es false false $(gamedir)/Tunic_Data",
+        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      },
+      {
+        "type": "shell",
+        "label": "Instalatu frantsesa ordezkatuta (bizkorra)",
+        "description": "Ordezkatu frantsesezko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
+        "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
+        "command": "bash ./tunic-eu.sh fr false false $(gamedir)/Tunic_Data",
+        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      }
+    ],
+    "lastUpdated": "2026-03-11"
   },
   {
     "id": 13,
@@ -270,7 +303,7 @@
     "installers": [],
     "lastUpdated": "2026-01-30"
   },
-  {
+   {
     "id": 15,
     "steamId": "1390350",
     "title": "Webbed",
@@ -279,8 +312,17 @@
     "demo": false,
     "author": "ibaios",
     "instructions": "",
-    "installers": [],
-    "lastUpdated": "2026-01-30"
+    "installers": [
+      {
+        "type": "shell",
+        "label": "Instalatu ingelesa ordezkatuta",
+        "description": "Ordezkatu ingelesezko bertsioa",
+        "url": "https://ibaios.eus/itzulpenak/webbed/webbed-eu.sh",
+        "command": "bash ./webbed-eu.sh $(gamedir)",
+        "postInstallInstructions": "Jokoa ingelesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      }
+    ],
+    "lastUpdated": "2026-03-12"
   },
   {
     "id": 16,
@@ -291,8 +333,27 @@
     "demo": false,
     "author": "ibaios",
     "instructions": "",
-    "installers": [],
-    "lastUpdated": "2026-01-30"
+    "installers": [
+      {
+        "type": "shell",
+        "label": "Instalatu gaztelania ordezkatuta",
+        "description": "Ordezkatu gaztelaniazko bertsioa",
+        "url": "https://ibaios.eus/itzulpenak/untitledgoosegame/untitled-goose-game-eu.sh",
+        "command": "bash ./untitled-goose-game-eu.sh es $(gamedir)/Untitled_Data",
+        "instructions": "Hauek dira jarraibideak.",
+        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      },
+      {
+        "type": "shell",
+        "label": "Instalatu frantsesa ordezkatuta",
+        "description": "Ordezkatu frantsesezko bertsioa",
+        "url": "https://ibaios.eus/itzulpenak/untitledgoosegame/untitled-goose-game-eu.sh",
+        "command": "bash ./untitled-goose-game-eu.sh fr $(gamedir)/Untitled_Data",
+        "instructions": "Hauek dira jarraibideak.",
+        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      }
+    ],
+    "lastUpdated": "2026-03-11"
   },
   {
     "id": 17,

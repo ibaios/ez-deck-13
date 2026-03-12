@@ -6,7 +6,7 @@ import {
   Navigation,
 } from "@decky/ui";
 import { call, definePlugin, fetchNoCors, routerHook, toaster } from "@decky/api";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ImEllo } from "react-icons/im";
 
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
@@ -70,9 +70,12 @@ function notifyRegistryUpdate(): void { registryUpdateListeners.forEach(cb => cb
 interface InstallProgress {
   phase: 'downloading' | 'running' | 'done';
   result?: InstallResult;
+  liveOutput?: string;
+  jobId?: string;
 }
 const installProgress = new Map<string, InstallProgress>();
 const installProgressListeners = new Map<string, Set<() => void>>();
+const cancelFlags = new Map<string, boolean>();
 
 function setInstallProgress(steamId: string, progress: InstallProgress | null): void {
   if (progress === null) installProgress.delete(steamId);
@@ -84,6 +87,21 @@ function subscribeInstall(steamId: string, cb: () => void): () => void {
   if (!installProgressListeners.has(steamId)) installProgressListeners.set(steamId, new Set());
   installProgressListeners.get(steamId)!.add(cb);
   return () => { installProgressListeners.get(steamId)?.delete(cb); };
+}
+
+function cancelInstall(steamId: string): void {
+  const jobId = installProgress.get(steamId)?.jobId;
+  if (jobId) call<[string], { ok: boolean }>("cancel_job", jobId);
+  cancelFlags.set(steamId, true);
+  setInstallProgress(steamId, null);
+}
+
+// Call after each await in startInstaller. If cancelled, also resets state to idle.
+function checkCancelled(steamId: string): boolean {
+  if (!cancelFlags.get(steamId)) return false;
+  cancelFlags.delete(steamId);
+  setInstallProgress(steamId, null);
+  return true;
 }
 
 function updateRegistryFromData(apiData: LocalizedGame[]): LocalizedGame[] {
@@ -205,24 +223,31 @@ async function startInstaller(installer: Installer, steamId: string): Promise<vo
 
   setInstallProgress(steamId, { phase: 'downloading' });
   try {
-    const fetchResp = await fetchNoCors(installer.url);
+    const cacheBustedUrl = `${installer.url}?_t=${Date.now()}`;
+    const fetchResp = await fetchNoCors(cacheBustedUrl);
     if (!fetchResp.ok) {
       setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[DESKARGA] HTTP ${fetchResp.status}\nURL: ${installer.url}` } });
       return;
     }
     const buffer = await fetchResp.arrayBuffer();
-    const b64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
+    if (checkCancelled(steamId)) return;
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 8192) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    }
+    const b64 = btoa(binary);
     const filename = installer.url.split("/").pop() ?? "installer.sh";
     const dlResult = await call<[string, string], { ok: boolean; path?: string; error?: string }>("save_installer", filename, b64);
+    if (checkCancelled(steamId)) return;
     if (!dlResult.ok) {
       setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[GORDETZEA] ${dlResult.error}` } });
       return;
     }
     const localPath = dlResult.path!;
 
-    setInstallProgress(steamId, { phase: 'running' });
-
     const gamePath = await call<[string], string | null>("get_game_install_path", steamId);
+    if (checkCancelled(steamId)) return;
     if (installer.command.includes('$(gamedir)') && !gamePath) {
       setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Jokoaren karpeta ez da aurkitu (steamId: ${steamId})` } });
       return;
@@ -232,32 +257,57 @@ async function startInstaller(installer: Installer, steamId: string): Promise<vo
     const safeGamePath = (gamePath ?? '').replace(/([^a-zA-Z0-9_./-])/g, '\\$1');
     const command = installer.command.replace(/\$\(gamedir\)/g, safeGamePath);
 
-    const runResult = await call<[string, string], { ok: boolean; returncode?: number; error?: string; stdout?: string; stderr?: string }>("run_command", command, cwd);
-    if (!runResult.ok) {
-      setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${runResult.error}\nKomandoa: ${command}\nKarpeta: ${cwd}` } });
+    setInstallProgress(steamId, { phase: 'running', liveOutput: '' });
+
+    const startResult = await call<[string, string], { ok: boolean; job_id?: string; error?: string }>("start_command", command, cwd);
+    if (checkCancelled(steamId)) return;
+    if (!startResult.ok) {
+      setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${startResult.error}\nKomandoa: ${command}\nKarpeta: ${cwd}` } });
       return;
     }
 
-    const returnCode = runResult.returncode ?? -1;
-    const output = [runResult.stdout, runResult.stderr].filter(Boolean).join('\n--- stderr ---\n');
-    if (returnCode === 0) {
-      const reg = loadRegistry();
-      const entry = reg.get(steamId);
-      if (entry) {
-        entry.state = 'installed';
-        entry.lastInstalled = new Date().toISOString().split('T')[0];
-        saveRegistry(reg);
-        notifyRegistryUpdate();
+    const jobId = startResult.job_id!;
+    // Poll until the job finishes
+    while (true) {
+      await new Promise<void>(r => setTimeout(r, 1000));
+      if (checkCancelled(steamId)) { call<[string], { ok: boolean }>("cancel_job", jobId); break; }
+      const status = await call<[string], { ok: boolean; done: boolean; returncode?: number | null; stdout?: string; stderr?: string; error?: string }>("get_job_status", jobId);
+      if (checkCancelled(steamId)) { call<[string], { ok: boolean }>("cancel_job", jobId); break; }
+      if (!status.ok) {
+        setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${status.error}` } });
+        break;
       }
+      const rawOutput = [status.stdout, status.stderr].filter(Boolean).join('\n--- stderr ---\n');
+      const MAX_OUTPUT = 100000;
+      const liveOutput = rawOutput.length > MAX_OUTPUT ? '(...)\n' + rawOutput.slice(-MAX_OUTPUT) : rawOutput;
+      if (!status.done) {
+        setInstallProgress(steamId, { phase: 'running', liveOutput, jobId });
+        continue;
+      }
+      // Job finished
+      call<[string], { ok: boolean }>("cleanup_job", jobId);
+      const returnCode = status.returncode ?? -1;
+      if (returnCode === 0) {
+        const reg = loadRegistry();
+        const entry = reg.get(steamId);
+        if (entry) {
+          entry.state = 'installed';
+          entry.lastInstalled = new Date().toISOString().split('T')[0];
+          saveRegistry(reg);
+          notifyRegistryUpdate();
+        }
+      }
+      setInstallProgress(steamId, {
+        phase: 'done',
+        liveOutput,
+        result: {
+          success: returnCode === 0,
+          postInstallInstructions: installer.postInstallInstructions,
+          errorMsg: returnCode !== 0 ? `[EXEKUZIOA] Komandoak ${returnCode} itzuli du.\nKomandoa: ${command}\n\n${liveOutput}` : undefined,
+        },
+      });
+      break;
     }
-    setInstallProgress(steamId, {
-      phase: 'done',
-      result: {
-        success: returnCode === 0,
-        postInstallInstructions: installer.postInstallInstructions,
-        errorMsg: returnCode !== 0 ? `[EXEKUZIOA] Komandoak ${returnCode} itzuli du.\nKomandoa: ${command}\n\n${output}` : undefined,
-      },
-    });
   } catch (e) {
     setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EZEZAGUNA] ${e}` } });
   }
@@ -271,7 +321,14 @@ function InstallPopup({ game, steamId, onClose }: {
   const getPhase = (): InstallPhase => installProgress.get(steamId)?.phase ?? 'idle';
   const [phase, setPhase] = useState<InstallPhase>(getPhase);
   const [result, setResult] = useState<InstallResult | null>(() => installProgress.get(steamId)?.result ?? null);
-  const [showSlowMsg, setShowSlowMsg] = useState(false);
+  const [liveOutput, setLiveOutput] = useState<string>(() => installProgress.get(steamId)?.liveOutput ?? '');
+  const [showSlowMsg, setShowSlowMsg] = useState<boolean>(() => {
+    const p = installProgress.get(steamId)?.phase;
+    return p === 'downloading' || p === 'running';
+  });
+  const [showDetails, setShowDetails] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const outputRef = useRef<HTMLPreElement>(null);
   const [closeFocused, setCloseFocused] = useState(false);
   const [focusedInstallerIdx, setFocusedInstallerIdx] = useState<number | null>(null);
   const [registryEntry, setRegistryEntry] = useState<RegistryEntry | undefined>(() => loadRegistry().get(steamId));
@@ -283,7 +340,18 @@ function InstallPopup({ game, steamId, onClose }: {
       const progress = installProgress.get(steamId);
       setPhase(progress?.phase ?? 'idle');
       setResult(progress?.result ?? null);
+      setLiveOutput(progress?.liveOutput ?? '');
+      if (!progress) setCancelling(false);
     });
+  }, [steamId]);
+
+  // Clear done state on unmount so next open starts fresh
+  useEffect(() => {
+    return () => {
+      if (installProgress.get(steamId)?.phase === 'done') {
+        setInstallProgress(steamId, null);
+      }
+    };
   }, [steamId]);
 
   // Sync registry changes (e.g. install success updates state)
@@ -295,7 +363,6 @@ function InstallPopup({ game, steamId, onClose }: {
 
   useEffect(() => {
     if (phase === 'downloading' || phase === 'running') {
-      setShowSlowMsg(false);
       const t = setTimeout(() => setShowSlowMsg(true), 5000);
       return () => clearTimeout(t);
     } else {
@@ -303,6 +370,12 @@ function InstallPopup({ game, steamId, onClose }: {
       return;
     }
   }, [phase]);
+
+  useEffect(() => {
+    if (outputRef.current) {
+      outputRef.current.scrollTop = outputRef.current.scrollHeight;
+    }
+  }, [liveOutput]);
 
   return (
     <div
@@ -320,8 +393,8 @@ function InstallPopup({ game, steamId, onClose }: {
           background: "rgba(10, 10, 10, 0.97)",
           border: `1px solid ${accentBorder}`,
           borderRadius: "12px",
-          maxWidth: "580px",
-          width: "90%",
+          maxWidth: "90vw",
+          width: "90vw",
           maxHeight: "75vh",
           display: "flex",
           flexDirection: "column",
@@ -354,7 +427,7 @@ function InstallPopup({ game, steamId, onClose }: {
               cursor: "pointer", fontSize: "1.2em",
               outline: closeFocused ? `2px solid ${accent}` : "none",
               outlineOffset: "2px", borderRadius: "4px",
-              marginLeft: "12px", flexShrink: 0,
+              marginLeft: "0", flexShrink: 0,
             }}
           >&#x2715;</button>
         </div>
@@ -424,10 +497,61 @@ function InstallPopup({ game, steamId, onClose }: {
               {(phase === 'downloading' || phase === 'running') && (
                 <>
                   <LoadingBar label={phase === 'downloading' ? "Deskargatzen..." : "Instalatzen..."} />
-                  {showSlowMsg && (
-                    <p style={{ margin: "4px 0 0", fontSize: "0.8em", opacity: 0.6 }}>
-                      Honek bere denbora beharko du...
-                    </p>
+                  <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginTop: "8px", gap: "12px" }}>
+                    <div style={{ flex: 1 }}>
+                      {showSlowMsg && (
+                        <>
+                          <p style={{ margin: "0 0 2px", fontSize: "0.8em", opacity: 0.6 }}>
+                            Honek bere denbora beharko du...
+                          </p>
+                          {phase === 'running' && (
+                            <button
+                              onClick={() => setShowDetails(d => !d)}
+                              style={{
+                                background: "none", border: "none",
+                                color: accent, cursor: "pointer",
+                                fontSize: "0.8em", padding: "0",
+                                textDecoration: "underline", textAlign: "left",
+                              }}
+                            >
+                              {showDetails ? "Ezkutatu xehetasunak" : "Erakutsi xehetasunak"}
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => { setCancelling(true); cancelInstall(steamId); }}
+                      disabled={cancelling}
+                      style={{
+                        flexShrink: 0,
+                        background: "none",
+                        border: `1px solid rgba(255,255,255,0.25)`,
+                        borderRadius: "4px",
+                        color: cancelling ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.6)",
+                        padding: "3px 12px",
+                        cursor: cancelling ? "default" : "pointer",
+                        fontSize: "0.85em",
+                      }}
+                    >
+                      {cancelling ? "Uzten..." : "Utzi"}
+                    </button>
+                  </div>
+                  {showDetails && phase === 'running' && (
+                    <pre ref={outputRef} style={{
+                      margin: "6px 0 0",
+                      padding: "8px 10px",
+                      background: "rgba(255,255,255,0.05)",
+                      borderRadius: "4px",
+                      fontSize: "0.72em",
+                      color: "rgba(255,255,255,0.7)",
+                      whiteSpace: "pre-wrap",
+                      wordBreak: "break-all",
+                      maxHeight: "180px",
+                      overflowY: "auto",
+                    }}>
+                      {liveOutput || "Ez dago irteerarik oraindik..."}
+                    </pre>
                   )}
                 </>
               )}
