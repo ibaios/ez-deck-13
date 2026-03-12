@@ -133,8 +133,9 @@ function updateRegistryFromData(apiData: LocalizedGame[]): LocalizedGame[] {
       updatedTitles.push(game.title);
     }
   }
-  for (const [, entry] of reg) {
-    if (!apiGameIds.has(entry.steamId) && entry.state !== 'missing') entry.state = 'missing';
+  for (const [steamId, entry] of reg) {
+    if (!installedIds.has(steamId)) { reg.delete(steamId); continue; }
+    if (!apiGameIds.has(steamId) && entry.state !== 'missing') entry.state = 'missing';
   }
   saveRegistry(reg);
   notifyRegistryUpdate();
@@ -952,7 +953,7 @@ export default definePlugin(() => {
     icon: <ImEllo />,
     onDismount() {
       clearInterval(interval);
-      routerHook.removeGlobalComponent("EzDeck13Badge");
+routerHook.removeGlobalComponent("EzDeck13Badge");
       routerHook.removeGlobalComponent("EzDeck13GamePopup");
     },
   };
