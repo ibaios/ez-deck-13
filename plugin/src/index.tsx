@@ -104,6 +104,33 @@ function checkCancelled(steamId: string): boolean {
   return true;
 }
 
+const COLLECTION_NAME = "Euskarazkoak";
+
+function createOrUpdateCollection(steamIds: string[]): void {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const collectionStore = (window as any).collectionStore;
+    if (!collectionStore) return;
+    const appIds = steamIds.map(id => parseInt(id, 10)).filter(id => !isNaN(id));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const existing = (collectionStore.userCollections as any[])?.find((c: any) => c.displayName === COLLECTION_NAME);
+    if (existing) {
+      const currentApps: number[] = existing.allApps ?? [];
+      const toAdd = appIds.filter(id => !currentApps.includes(id));
+      const toRemove = currentApps.filter(id => !appIds.includes(id));
+      if (toAdd.length === 0 && toRemove.length === 0) return;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const mutable: any = existing.AsMutableCollection?.();
+      if (!mutable) return;
+      if (toAdd.length > 0) mutable.AddApps?.(toAdd);
+      if (toRemove.length > 0) mutable.RemoveApps?.(toRemove);
+      mutable.Save?.();
+    } else {
+      collectionStore.CreateCollection?.(COLLECTION_NAME, appIds);
+    }
+  } catch {}
+}
+
 function updateRegistryFromData(apiData: LocalizedGame[]): LocalizedGame[] {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allApps: any[] = (window as any).appStore?.allApps ?? [];
@@ -137,6 +164,7 @@ function updateRegistryFromData(apiData: LocalizedGame[]): LocalizedGame[] {
   }
   saveRegistry(reg);
   notifyRegistryUpdate();
+  createOrUpdateCollection(apiData.map(g => g.steamId));
   if (newTitles.length > 0 && toaster) toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 7000 });
   if (updatedTitles.length > 0 && toaster) toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: updatedTitles.join(', '), duration: 7000 });
   return foundGames;
@@ -179,6 +207,8 @@ let onGlobalPopupChange: ((game: LocalizedGame | null) => void) | null = null;
 const accent = "rgba(255, 155, 0, 1)";
 const accentFaint = "rgba(255, 155, 0, 0.15)";
 const accentBorder = "rgba(255, 155, 0, 0.45)";
+const blueFaint = "rgba(0, 155, 255, 0.15)";
+const blueBorder = "rgba(0, 255, 255, 0.45)";
 
 type InstallPhase = 'idle' | 'downloading' | 'running' | 'done';
 
@@ -591,39 +621,32 @@ function InstallPopup({ game, steamId, onClose }: {
 
               {/* Idle: installer buttons */}
               {phase === 'idle' && (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "30px" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
                   {game.installers.map((installer, idx) => (
-                    <div key={idx}>
-                      <button
-                        onClick={() => startInstaller(installer, steamId)}
-                        tabIndex={0}
-                        onFocus={() => setFocusedInstallerIdx(idx)}
-                        onBlur={() => setFocusedInstallerIdx(null)}
-                        style={{
-                          background: accentFaint,
-                          border: `1px solid ${focusedInstallerIdx === idx ? accent : accentBorder}`,
-                          borderRadius: "6px",
-                          color: accent,
-                          padding: "8px 16px",
-                          cursor: "pointer",
-                          fontSize: "0.95em",
-                          fontWeight: "bold",
-                          width: "100%",
-                          marginBottom: "8px",
-                          outline: focusedInstallerIdx === idx ? `2px solid ${accent}` : "none",
-                          outlineOffset: "2px",
-                        }}
-                      >
+                    <div
+                      key={idx}
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "8px",
+                        padding: "14px 16px",
+                        border: `1px solid ${blueBorder}`,
+                        borderRadius: "2px",
+                        boxShadow: `0 2px 12px rgba(0, 155, 255, 0.12)`,
+                        background: blueFaint,
+                      }}
+                    >
+                      <p style={{ margin: 0, color: accent, fontWeight: "bold", fontSize: "0.95em" }}>
                         {installer.label}
-                      </button>
+                      </p>
                       {installer.description && (
-                        <p style={{ margin: "0 0 10px", opacity: 0.75, fontSize: "0.85em" }}>
+                        <p style={{ margin: 0, opacity: 0.8, fontSize: "0.85em" }}>
                           {installer.description}
                         </p>
                       )}
                       {installer.instructions && (
                         <>
-                          <p style={{ margin: "0 0 4px", color: accent, opacity: 0.8, fontSize: "0.85em" }}>
+                          <p style={{ margin: "4px 0 0", color: accent, opacity: 0.8, fontSize: "0.85em" }}>
                             Jarraibideak:
                           </p>
                           <p style={{ margin: 0, opacity: 0.75, fontSize: "0.85em" }}>
@@ -631,6 +654,28 @@ function InstallPopup({ game, steamId, onClose }: {
                           </p>
                         </>
                       )}
+                      <button
+                        onClick={() => startInstaller(installer, steamId)}
+                        tabIndex={0}
+                        onFocus={() => setFocusedInstallerIdx(idx)}
+                        onBlur={() => setFocusedInstallerIdx(null)}
+                        style={{
+                          marginTop: "4px",
+                          background: accent,
+                          border: "none",
+                          borderRadius: "2px",
+                          color: "#000",
+                          padding: "8px 16px",
+                          cursor: "pointer",
+                          fontSize: "0.9em",
+                          fontWeight: "bold",
+                          width: "100%",
+                          outline: focusedInstallerIdx === idx ? `2px solid #fff` : "none",
+                          outlineOffset: "2px",
+                        }}
+                      >
+                        INSTALATU
+                      </button>
                     </div>
                   ))}
                 </div>

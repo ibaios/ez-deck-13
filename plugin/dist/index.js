@@ -143,6 +143,38 @@ function checkCancelled(steamId) {
     setInstallProgress(steamId, null);
     return true;
 }
+const COLLECTION_NAME = "Euskarazkoak";
+function createOrUpdateCollection(steamIds) {
+    try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const collectionStore = window.collectionStore;
+        if (!collectionStore)
+            return;
+        const appIds = steamIds.map(id => parseInt(id, 10)).filter(id => !isNaN(id));
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const existing = collectionStore.userCollections?.find((c) => c.displayName === COLLECTION_NAME);
+        if (existing) {
+            const currentApps = existing.allApps ?? [];
+            const toAdd = appIds.filter(id => !currentApps.includes(id));
+            const toRemove = currentApps.filter(id => !appIds.includes(id));
+            if (toAdd.length === 0 && toRemove.length === 0)
+                return;
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const mutable = existing.AsMutableCollection?.();
+            if (!mutable)
+                return;
+            if (toAdd.length > 0)
+                mutable.AddApps?.(toAdd);
+            if (toRemove.length > 0)
+                mutable.RemoveApps?.(toRemove);
+            mutable.Save?.();
+        }
+        else {
+            collectionStore.CreateCollection?.(COLLECTION_NAME, appIds);
+        }
+    }
+    catch { }
+}
 function updateRegistryFromData(apiData) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const allApps = window.appStore?.allApps ?? [];
@@ -186,6 +218,7 @@ function updateRegistryFromData(apiData) {
     }
     saveRegistry(reg);
     notifyRegistryUpdate();
+    createOrUpdateCollection(apiData.map(g => g.steamId));
     if (newTitles.length > 0 && toaster)
         toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 7000 });
     if (updatedTitles.length > 0 && toaster)
@@ -228,6 +261,8 @@ let onGlobalPopupChange = null;
 const accent = "rgba(255, 155, 0, 1)";
 const accentFaint = "rgba(255, 155, 0, 0.15)";
 const accentBorder = "rgba(255, 155, 0, 0.45)";
+const blueFaint = "rgba(0, 155, 255, 0.15)";
+const blueBorder = "rgba(0, 255, 255, 0.45)";
 function LoadingBar({ label }) {
     return (SP_JSX.jsxs("div", { style: { marginBottom: "8px" }, children: [SP_JSX.jsx("style", { children: `
         @keyframes ezdeck-bar {
@@ -414,8 +449,8 @@ function InstallPopup({ game, steamId, onClose }) {
                 background: "rgba(10, 10, 10, 0.97)",
                 border: `1px solid ${accentBorder}`,
                 borderRadius: "12px",
-                maxWidth: "580px",
-                width: "90%",
+                maxWidth: "90vw",
+                width: "90vw",
                 maxHeight: "75vh",
                 display: "flex",
                 flexDirection: "column",
@@ -484,20 +519,29 @@ function InstallPopup({ game, steamId, onClose }) {
                                                 color: "#f44336",
                                                 whiteSpace: "pre-wrap",
                                                 wordBreak: "break-all",
-                                            }, children: result.errorMsg }))] })), phase === 'idle' && (SP_JSX.jsx("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "30px" }, children: game.installers.map((installer, idx) => (SP_JSX.jsxs("div", { children: [SP_JSX.jsx("button", { onClick: () => startInstaller(installer, steamId), tabIndex: 0, onFocus: () => setFocusedInstallerIdx(idx), onBlur: () => setFocusedInstallerIdx(null), style: {
-                                                    background: accentFaint,
-                                                    border: `1px solid ${focusedInstallerIdx === idx ? accent : accentBorder}`,
-                                                    borderRadius: "6px",
-                                                    color: accent,
+                                            }, children: result.errorMsg }))] })), phase === 'idle' && (SP_JSX.jsx("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }, children: game.installers.map((installer, idx) => (SP_JSX.jsxs("div", { style: {
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            gap: "8px",
+                                            padding: "14px 16px",
+                                            border: `1px solid ${blueBorder}`,
+                                            borderRadius: "2px",
+                                            boxShadow: `0 2px 12px rgba(0, 155, 255, 0.12)`,
+                                            background: blueFaint,
+                                        }, children: [SP_JSX.jsx("p", { style: { margin: 0, color: accent, fontWeight: "bold", fontSize: "0.95em" }, children: installer.label }), installer.description && (SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.85em" }, children: installer.description })), installer.instructions && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "4px 0 0", color: accent, opacity: 0.8, fontSize: "0.85em" }, children: "Jarraibideak:" }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.75, fontSize: "0.85em" }, children: installer.instructions })] })), SP_JSX.jsx("button", { onClick: () => startInstaller(installer, steamId), tabIndex: 0, onFocus: () => setFocusedInstallerIdx(idx), onBlur: () => setFocusedInstallerIdx(null), style: {
+                                                    marginTop: "4px",
+                                                    background: accent,
+                                                    border: "none",
+                                                    borderRadius: "2px",
+                                                    color: "#000",
                                                     padding: "8px 16px",
                                                     cursor: "pointer",
-                                                    fontSize: "0.95em",
+                                                    fontSize: "0.9em",
                                                     fontWeight: "bold",
                                                     width: "100%",
-                                                    marginBottom: "8px",
-                                                    outline: focusedInstallerIdx === idx ? `2px solid ${accent}` : "none",
+                                                    outline: focusedInstallerIdx === idx ? `2px solid #fff` : "none",
                                                     outlineOffset: "2px",
-                                                }, children: installer.label }), installer.description && (SP_JSX.jsx("p", { style: { margin: "0 0 10px", opacity: 0.75, fontSize: "0.85em" }, children: installer.description })), installer.instructions && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 4px", color: accent, opacity: 0.8, fontSize: "0.85em" }, children: "Jarraibideak:" }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.75, fontSize: "0.85em" }, children: installer.instructions })] }))] }, idx))) }))] }))] })] }) }));
+                                                }, children: "INSTALATU" })] }, idx))) }))] }))] })] }) }));
 }
 // --- Badge (addGlobalComponent) ---
 function LocalizationBadge() {
