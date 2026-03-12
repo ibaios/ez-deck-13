@@ -104,45 +104,6 @@ function checkCancelled(steamId: string): boolean {
   return true;
 }
 
-const COLLECTION_NAME = "Euskarazkoak";
-
-function createOrUpdateCollection(steamIds: string[]): void {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const collectionStore = (window as any).collectionStore;
-    if (!collectionStore) return;
-    const appIds = steamIds.map(id => parseInt(id, 10)).filter(id => !isNaN(id));
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const syncApps = (col: any): void => {
-      try {
-        const currentApps: number[] = Array.from(col.allApps ?? []);
-        const toAdd = appIds.filter(id => !currentApps.includes(id));
-        const toRemove = currentApps.filter(id => !appIds.includes(id));
-        if (toAdd.length === 0 && toRemove.length === 0) return;
-        if (toAdd.length > 0) col.AddApps?.(toAdd);
-        if (toRemove.length > 0) col.RemoveApps?.(toRemove);
-        col.Save?.();
-      } catch {}
-    };
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const existing = (collectionStore.userCollections as any[])?.find((c: any) => c.displayName === COLLECTION_NAME);
-    if (existing) {
-      syncApps(existing);
-    } else {
-      // CreateCollection typically creates an empty collection; add apps after a tick
-      collectionStore.CreateCollection?.(COLLECTION_NAME);
-      setTimeout(() => {
-        try {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const newCol = (collectionStore.userCollections as any[])?.find((c: any) => c.displayName === COLLECTION_NAME);
-          if (newCol) syncApps(newCol);
-        } catch {}
-      }, 1000);
-    }
-  } catch {}
-}
 
 function updateRegistryFromData(apiData: LocalizedGame[]): LocalizedGame[] {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -177,8 +138,7 @@ function updateRegistryFromData(apiData: LocalizedGame[]): LocalizedGame[] {
   }
   saveRegistry(reg);
   notifyRegistryUpdate();
-  createOrUpdateCollection(apiData.map(g => g.steamId));
-  if (newTitles.length > 0 && toaster) toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 7000 });
+if (newTitles.length > 0 && toaster) toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 7000 });
   if (updatedTitles.length > 0 && toaster) toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: updatedTitles.join(', '), duration: 7000 });
   return foundGames;
 }
@@ -373,8 +333,6 @@ function InstallPopup({ game, steamId, onClose }: {
   const [showDetails, setShowDetails] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const outputRef = useRef<HTMLPreElement>(null);
-  const [closeFocused, setCloseFocused] = useState(false);
-  const [focusedInstallerIdx, setFocusedInstallerIdx] = useState<number | null>(null);
   const [registryEntry, setRegistryEntry] = useState<RegistryEntry | undefined>(() => loadRegistry().get(steamId));
   const installed = isGameInstalled(steamId);
 
@@ -462,15 +420,11 @@ function InstallPopup({ game, steamId, onClose }: {
           </h3>
           <button
             onClick={onClose}
-            tabIndex={0}
-            onFocus={() => setCloseFocused(true)}
-            onBlur={() => setCloseFocused(false)}
             style={{
               background: "none", border: "none",
-              color: closeFocused ? accent : "rgba(255,255,255,0.5)",
+              color: "rgba(255,255,255,0.5)",
               cursor: "pointer", fontSize: "1.2em",
-              outline: closeFocused ? `2px solid ${accent}` : "none",
-              outlineOffset: "2px", borderRadius: "4px",
+              borderRadius: "4px",
               marginLeft: "0", flexShrink: 0, padding: 0,
             }}
           >&#x2715;</button>
@@ -635,7 +589,12 @@ function InstallPopup({ game, steamId, onClose }: {
 
               {/* Idle: installer buttons */}
               {phase === 'idle' && (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+                <div style={{
+                  display: "grid",
+                  gridTemplateColumns: game.installers.length === 1 ? "minmax(0, 1fr)" : "1fr 1fr",
+                  gap: "16px",
+                  ...(game.installers.length === 1 ? { maxWidth: "50%", margin: "0 auto" } : {}),
+                }}>
                   {game.installers.map((installer, idx) => (
                     <div
                       key={idx}
@@ -670,9 +629,6 @@ function InstallPopup({ game, steamId, onClose }: {
                       )}
                       <button
                         onClick={() => startInstaller(installer, steamId)}
-                        tabIndex={0}
-                        onFocus={() => setFocusedInstallerIdx(idx)}
-                        onBlur={() => setFocusedInstallerIdx(null)}
                         style={{
                           marginTop: "4px",
                           background: blueAccent,
@@ -684,8 +640,6 @@ function InstallPopup({ game, steamId, onClose }: {
                           fontSize: "0.9em",
                           fontWeight: "bold",
                           width: "100%",
-                          outline: focusedInstallerIdx === idx ? `2px solid #fff` : "none",
-                          outlineOffset: "2px",
                         }}
                       >
                         INSTALATU
@@ -710,7 +664,6 @@ function LocalizationBadge() {
   const [steamId, setSteamId] = useState<string | null>(currentLocalizedSteamId);
   const [ready, setReady] = useState(false);
   const [popupOpen, setPopupOpen] = useState(false);
-  const [badgeFocused, setBadgeFocused] = useState(false);
   const [badgeRegEntry, setBadgeRegEntry] = useState<RegistryEntry | undefined>(undefined);
 
   useEffect(() => {
@@ -815,20 +768,15 @@ function LocalizationBadge() {
         </div>
         <button
           onClick={() => setPopupOpen(true)}
-          tabIndex={0}
-          onFocus={() => setBadgeFocused(true)}
-          onBlur={() => setBadgeFocused(false)}
           style={{
             background: accentFaint,
-            border: `1px solid ${badgeFocused ? accent : "rgba(255,255,255,0.3)"}`,
+            border: `1px solid rgba(255,255,255,0.3)`,
             borderRadius: "4px",
             color: accent,
             padding: "6px 12px",
             cursor: "pointer",
             fontSize: "1em",
             fontWeight: "bold",
-            outline: badgeFocused ? `2px solid ${accent}` : "none",
-            outlineOffset: "2px",
           }}
         >
           <ImEllo />&nbsp;&nbsp;&nbsp;{buttonLabel}
