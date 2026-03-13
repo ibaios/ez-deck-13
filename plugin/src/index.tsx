@@ -17,7 +17,6 @@ interface Installer {
   description: string;
   url: string;
   command: string;
-  instructions: string;
   postInstallInstructions: string;
 }
 
@@ -395,8 +394,9 @@ function InstallPopup({ game, steamId, onClose }: {
         style={{
           background: "rgba(10, 10, 10, 0.3)",
           backdropFilter: "blur(10px)",
-          border: `1px solid ${accentBorder}`,
+          borderTop: `1px solid ${accentBorder}`,
           borderRadius: "12px",
+          boxShadow: `0 2px 12px ${accentBorder}`,
           maxWidth: "90vw",
           width: "90vw",
           maxHeight: "75vh",
@@ -487,7 +487,7 @@ function InstallPopup({ game, steamId, onClose }: {
                     Itzulpenaren eguneratze bat eskuragarri dago.
                   </p>
                   <p style={{ margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }}>
-                    Eguneratzea instalatzea gomendatzen dizugu. Baliteke jokoaren bertsio bat argitaratu delako beharrezkoa izatea, edo itzulpenak zituen akatsak zuzentzea.
+                    Eguneratze hau instalatzea gomendatzen dizugu. Baliteke jokoaren bertsio bat argitaratu delako beharrezkoa izatea, edo itzulpenak zituen akatsak zuzentzea.
                   </p>
                 </div>
               )}
@@ -590,6 +590,17 @@ function InstallPopup({ game, steamId, onClose }: {
 
               {/* Idle: installer buttons */}
               {phase === 'idle' && (
+                <>
+                  {registryEntry?.state !== 'installed' && registryEntry?.state !== 'updateAvailable' && (
+                    <>
+                      <p style={{ margin: "0 0 10px" }}>
+                        Instalatu itzulpena jokoa euskaraz erabili ahal izateko.
+                      </p>
+                      <p style={{ margin: "0 0 16px", opacity: 0.8, fontSize: "0.9em" }}>
+                        Itzulpena automatikoki instala dezakezu ondorengo instalazio aukeren bitartez.
+                      </p>
+                    </>
+                  )}
                 <div style={{
                   display: "grid",
                   gridTemplateColumns: game.installers.length === 1 ? "minmax(0, 1fr)" : "1fr 1fr",
@@ -618,16 +629,6 @@ function InstallPopup({ game, steamId, onClose }: {
                           {installer.description}
                         </p>
                       )}
-                      {installer.instructions && (
-                        <>
-                          <p style={{ margin: "4px 0 0", color: accent, opacity: 0.8, fontSize: "0.85em" }}>
-                            Jarraibideak:
-                          </p>
-                          <p style={{ margin: 0, opacity: 0.75, fontSize: "0.85em" }}>
-                            {installer.instructions}
-                          </p>
-                        </>
-                      )}
                       <button
                         onClick={() => startInstaller(installer, steamId)}
                         style={{
@@ -648,6 +649,7 @@ function InstallPopup({ game, steamId, onClose }: {
                     </div>
                   ))}
                 </div>
+                </>
               )}
 
             </div>
@@ -704,7 +706,7 @@ function LocalizationBadge() {
 
   const buttonLabel =
     (badgeRegEntry?.state === 'installed' || badgeRegEntry?.state === 'updateAvailable')
-      ? "Eguneratu / Desinstalatu"
+      ? "Kudeatu"
       : "Jarri euskaraz";
 
   const closeBtn = (
@@ -751,8 +753,9 @@ function LocalizationBadge() {
         top: "52px",
         right: "24px",
         background: "rgba(10, 10, 10, 0.9)",
-        border: "1px solid rgba(255, 255, 255, 0.2)",
+        borderTop: "1px solid rgba(0, 155, 255, 0.45)",
         borderRadius: "8px",
+        boxShadow: "rgba(0, 155, 255, 0.45) 0 2px 12px",
         padding: "10px 14px",
         zIndex: 7999,
         display: "flex",
@@ -771,16 +774,22 @@ function LocalizationBadge() {
           onClick={() => setPopupOpen(true)}
           style={{
             background: accentFaint,
-            border: `1px solid rgba(255,255,255,0.3)`,
+            border: "none",
+            borderTop: `1px solid rgba(255, 155, 0, 0.45)`,
             borderRadius: "4px",
+            boxShadow: "rgba(255, 155, 0, 0.45) 0 2px 12px",
             color: accent,
             padding: "6px 12px",
             cursor: "pointer",
             fontSize: "1em",
             fontWeight: "bold",
+            textTransform: "uppercase", 
           }}
         >
-          <ImEllo />&nbsp;&nbsp;&nbsp;{buttonLabel}
+          <ImEllo style={{
+            position: "relative",
+            top: "2px",
+          }} />&nbsp;&nbsp;&nbsp;{buttonLabel}
         </button>
       </div>
 
