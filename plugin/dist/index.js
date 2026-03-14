@@ -673,10 +673,154 @@ function Content() {
                         DFL.Navigation.CloseSideMenus();
                     }, children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: game.title }), SP_JSX.jsxs("span", { style: { fontSize: "0.75em", opacity: 0.6 }, children: ["Azken eguneratzea: ", game.lastUpdated] })] }) }) }, game.id)))] }));
 }
+// --- Library section: "Euskarazkoak" tab ---
+let cachedTabAppGrid = undefined;
+function buildEuskarazkoakCollection() {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const allGamesCollection = window.collectionStore?.GetCollection("type-games");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const allApps = allGamesCollection?.allApps ?? [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const filteredApps = allApps.filter((app) => localizedGamesMap.has(String(app.appid)));
+    return {
+        AsDeletableCollection: () => null,
+        AsDragDropCollection: () => null,
+        AsEditableCollection: () => null,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        GetAppCountWithToolsFilter: (appFilter) => 
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        filteredApps.filter((app) => appFilter.Matches(app)).length,
+        bAllowsDragAndDrop: false,
+        bIsDeletable: false,
+        bIsDynamic: false,
+        bIsEditable: false,
+        displayName: "Euskarazkoak",
+        id: "ezdeck13-euskarazkoak",
+        allApps: filteredApps,
+        visibleApps: [...filteredApps],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        apps: new Map(filteredApps.map((app) => [app.appid, app])),
+    };
+}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function patchLibrary() {
+    return routerHook.addPatch("/library", (props) => {
+        DFL.afterPatch(props.children, "type", (_, ret1) => {
+            if (!ret1?.type)
+                return ret1;
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            let innerPatch;
+            let memoCache;
+            SP_REACT.useEffect(() => {
+                return () => { if (innerPatch)
+                    innerPatch.unpatch(); };
+            });
+            DFL.afterPatch(ret1, "type", (_, ret2) => {
+                if (!ret2?.type)
+                    return ret2;
+                if (memoCache) {
+                    ret2.type = memoCache;
+                }
+                else {
+                    const origMemoComponent = ret2.type.type;
+                    DFL.wrapReactType(ret2);
+                    innerPatch = DFL.replacePatch(ret2.type, "type", (args) => {
+                        // Grab React's current dispatcher to intercept useMemo
+                        const hooks = 
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                        window.SP_REACT
+                            ?.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED
+                            ?.ReactCurrentDispatcher?.current ||
+                            Object.values(
+                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                            window.SP_REACT
+                                ?.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE || {}).find((p) => p?.useEffect);
+                        if (!hooks?.useMemo)
+                            return origMemoComponent(...args);
+                        const realUseMemo = hooks.useMemo;
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                        const fakeUseMemo = (fn, deps) => {
+                            return realUseMemo(() => {
+                                const result = fn();
+                                if (!Array.isArray(result))
+                                    return result;
+                                // Detect [tabsArray, ...rest] tuple or legacy direct array
+                                let tabs;
+                                let isTuple = false;
+                                let tupleRest = [];
+                                if (result.length >= 2 &&
+                                    Array.isArray(result[0]) &&
+                                    result[0].length > 0 &&
+                                    result[0][0]?.id &&
+                                    result[0][0]?.content) {
+                                    tabs = result[0];
+                                    isTuple = true;
+                                    tupleRest = result.slice(1);
+                                }
+                                else if (result.length > 0 && result[0]?.id && result[0]?.content) {
+                                    tabs = result;
+                                }
+                                else {
+                                    return result;
+                                }
+                                // Need API data to build the collection
+                                if (localizedGamesMap.size === 0)
+                                    return result;
+                                // Use AllGames as template to extract the TabAppGrid component
+                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                const tabTemplate = tabs.find((t) => t?.id === "AllGames");
+                                if (!tabTemplate)
+                                    return result;
+                                if (!cachedTabAppGrid) {
+                                    cachedTabAppGrid = DFL.findInReactTree(tabTemplate.content, 
+                                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                    (elt) => elt?.type?.toString?.().includes("Library_FilteredByHeader"))?.type;
+                                }
+                                if (!cachedTabAppGrid)
+                                    return result;
+                                const TabAppGrid = cachedTabAppGrid;
+                                const TabContext = tabTemplate.content.type?._context;
+                                const [eSortBy, setSortBy, showSortingContextMenu] = deps;
+                                const collectionsAppFilterGamepad = deps[6];
+                                const collection = buildEuskarazkoakCollection();
+                                if (collection.allApps.length === 0)
+                                    return result;
+                                const inner = (SP_JSX.jsx(TabAppGrid, { collection: collection, setSortBy: setSortBy, eSortBy: eSortBy, showSortingContextMenu: showSortingContextMenu }));
+                                const tabContent = TabContext
+                                    ? SP_JSX.jsx(TabContext.Provider, { value: { label: "Euskarazkoak" }, children: inner })
+                                    : inner;
+                                const euskarazkoakTab = {
+                                    title: "Euskarazkoak",
+                                    id: "ezdeck13-euskarazkoak",
+                                    footer: {},
+                                    content: tabContent,
+                                    renderTabAddon: () => (SP_JSX.jsx("span", { className: DFL.gamepadTabbedPageClasses?.TabCount || "", children: collection.GetAppCountWithToolsFilter(collectionsAppFilterGamepad) })),
+                                };
+                                const favIdx = tabs.findIndex((t) => t?.id === "Favorites");
+                                const insertAt = favIdx >= 0 ? favIdx + 1 : tabs.length;
+                                const merged = [...tabs.slice(0, insertAt), euskarazkoakTab, ...tabs.slice(insertAt)];
+                                return isTuple ? [merged, ...tupleRest] : merged;
+                            }, deps);
+                        };
+                        hooks.useMemo = fakeUseMemo;
+                        const res = origMemoComponent(...args);
+                        hooks.useMemo = realUseMemo;
+                        return res;
+                    });
+                    memoCache = ret2.type;
+                }
+                return ret2;
+            });
+            return ret1;
+        });
+        return props;
+    });
+}
 // --- Plugin entry ---
 var index = definePlugin(() => {
     routerHook.addGlobalComponent("EzDeck13Badge", LocalizationBadge);
     routerHook.addGlobalComponent("EzDeck13GamePopup", GameInstallPopupGlobal);
+    const libraryPatch = patchLibrary();
     let initTriggered = false;
     let lastPath = '';
     const interval = setInterval(() => {
@@ -707,6 +851,7 @@ var index = definePlugin(() => {
         icon: SP_JSX.jsx(ImEllo, {}),
         onDismount() {
             clearInterval(interval);
+            routerHook.removePatch("/library", libraryPatch);
             routerHook.removeGlobalComponent("EzDeck13Badge");
             routerHook.removeGlobalComponent("EzDeck13GamePopup");
         },
