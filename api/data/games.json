@@ -145,7 +145,6 @@
         "description": "Ordezkatu gaztelaniazko bertsioa",
         "url": "https://ibaios.eus/itzulpenak/obradinn/obra-dinn-eu.sh",
         "command": "bash ./obra-dinn-eu.sh es $(gamedir)/ObraDinn_Data",
-        "instructions": "Hauek dira jarraibideak.",
         "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       },
       {
@@ -154,7 +153,6 @@
         "description": "Ordezkatu frantsesezko bertsioa",
         "url": "https://ibaios.eus/itzulpenak/obradinn/obra-dinn-eu.sh",
         "command": "bash ./obra-dinn-eu.sh fr $(gamedir)/ObraDinn_Data",
-        "instructions": "Hauek dira jarraibideak.",
         "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       }
     ],
@@ -340,7 +338,6 @@
         "description": "Ordezkatu gaztelaniazko bertsioa",
         "url": "https://ibaios.eus/itzulpenak/untitledgoosegame/untitled-goose-game-eu.sh",
         "command": "bash ./untitled-goose-game-eu.sh es $(gamedir)/Untitled_Data",
-        "instructions": "Hauek dira jarraibideak.",
         "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       },
       {
@@ -349,7 +346,6 @@
         "description": "Ordezkatu frantsesezko bertsioa",
         "url": "https://ibaios.eus/itzulpenak/untitledgoosegame/untitled-goose-game-eu.sh",
         "command": "bash ./untitled-goose-game-eu.sh fr $(gamedir)/Untitled_Data",
-        "instructions": "Hauek dira jarraibideak.",
         "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
       }
     ],
