@@ -15,4 +15,4 @@ GAUZA BERRIAK:
 - REST API kanala?
 - Biltegi bat edo, euskaratutako jokoak jartzeko -> Instalatzeko komandoarekin bete, jokoa eguneratzen bada egoera berezian jarri, desinstalatzen bada kendu...
 - EGINDA: Nire instalatzailea konpondu erantzun kodea bidaltzeko, hasierako argumentuekin funtzionatzeko.
-- 
+- Konfigurazioa: badgea eskuinean/ezkerrean
