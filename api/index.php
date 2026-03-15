@@ -38,12 +38,68 @@ function parse_bool_param($value) {
     return null;
 }
 
+function fetch_url($url) {
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+        $result = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($result !== false && $httpCode === 200) return $result;
+        return null;
+    }
+    $ctx = stream_context_create(['http' => ['timeout' => 10]]);
+    $result = @file_get_contents($url, false, $ctx);
+    return $result !== false ? $result : null;
+}
+
+function apply_game_filters($data) {
+    if (!is_array($data)) return $data;
+
+    if (isset($_GET['steamId'])) {
+        $steamId = $_GET['steamId'];
+        foreach ($data as $item) {
+            if (isset($item['steamId']) && $item['steamId'] === $steamId) {
+                return $item;
+            }
+        }
+        return null;
+    }
+
+    $filters = [];
+    foreach (['official', 'dlc', 'demo'] as $field) {
+        if (isset($_GET[$field])) {
+            $val = parse_bool_param($_GET[$field]);
+            if ($val !== null) $filters[$field] = $val;
+        }
+    }
+
+    if (!empty($filters)) {
+        $data = array_values(array_filter($data, function($item) use ($filters) {
+            foreach ($filters as $field => $expected) {
+                $actual = isset($item[$field]) ? (bool)$item[$field] : false;
+                if ($actual !== $expected) return false;
+            }
+            return true;
+        }));
+    }
+
+    return $data;
+}
+
 // GET /
 if ($uri === '' || $uri === '/') {
     json_response([
         'message' => 'Welcome to the JSON REST API',
         'endpoints' => [
             'GET /api/files' => 'Get list of available JSON files',
+            'GET /api/hub/:hubname' => 'Get all games from a hub (merged from all sources)',
+            'GET /api/hub/:hubname?steamId=:steamId' => 'Find game by Steam App ID across hub',
+            'GET /api/hub/:hubname?official=true|false' => 'Filter hub games by official flag',
+            'GET /api/hub/:hubname?dlc=true|false' => 'Filter hub games by dlc flag',
+            'GET /api/hub/:hubname?demo=true|false' => 'Filter hub games by demo flag',
             'GET /api/data/:filename' => 'Get all data from a specific file',
             'GET /api/data/:filename?steamId=:steamId' => 'Get specific item by Steam App ID',
             'GET /api/data/:filename?official=true|false' => 'Filter by official flag',
@@ -59,6 +115,50 @@ if ($uri === '/api/files') {
     $files = glob($DATA_DIR . '/*.json');
     $names = array_map('basename', $files);
     json_response(['success' => true, 'files' => array_values($names)]);
+}
+
+// GET /api/hub/:hubname
+if (preg_match('#^/api/hub/([^/]+)$#', $uri, $m)) {
+    $hubname = $m[1];
+    if (!str_ends_with($hubname, '.json')) {
+        $hubname .= '.json';
+    }
+
+    $hub = read_json_file($hubname);
+    if ($hub === null || !isset($hub['sources'])) {
+        json_response(['success' => false, 'error' => "Hub $hubname not found"], 404);
+    }
+
+    $allGames = [];
+    $errors = [];
+    foreach ($hub['sources'] as $url) {
+        $content = fetch_url($url);
+        if ($content === null) {
+            $errors[] = "Could not fetch: $url";
+            continue;
+        }
+        $games = json_decode($content, true);
+        if (!is_array($games)) {
+            $errors[] = "Invalid JSON at: $url";
+            continue;
+        }
+        // Unwrap if source returned an API-format response { success: true, data: [...] }
+        if (isset($games['success']) && isset($games['data']) && is_array($games['data'])) {
+            $games = $games['data'];
+        }
+        $allGames = array_merge($allGames, $games);
+    }
+
+    $result = apply_game_filters($allGames);
+
+    if ($result === null) {
+        $steamId = $_GET['steamId'] ?? '';
+        json_response(['success' => false, 'error' => "Item with steamId $steamId not found"], 404);
+    }
+
+    $response = ['success' => true, 'hub' => $hub['name'] ?? $hubname, 'data' => $result];
+    if (!empty($errors)) $response['errors'] = $errors;
+    json_response($response);
 }
 
 // GET /api/data/:filename or /api/data/:filename/:id
@@ -87,46 +187,23 @@ if (preg_match('#^/api/data/([^/]+)(?:/(\d+))?$#', $uri, $m)) {
         json_response(['success' => false, 'error' => "Item with id $id not found"], 404);
     }
 
-    // /api/data/:filename?steamId=:steamId
-    if (isset($_GET['steamId'])) {
-        $steamId = $_GET['steamId'];
-        if (!is_array($data)) {
-            json_response(['success' => false, 'error' => 'Data is not an array'], 400);
-        }
-        foreach ($data as $item) {
-            if (isset($item['steamId']) && $item['steamId'] === $steamId) {
-                json_response(['success' => true, 'data' => $item]);
-            }
-        }
-        json_response(['success' => false, 'error' => "Item with steamId $steamId not found"], 404);
-    }
-
-    // /api/data/:filename (with optional boolean filters)
     if (!is_array($data)) {
         json_response(['success' => true, 'data' => $data]);
     }
 
-    $filters = [];
-    foreach (['official', 'dlc', 'demo'] as $field) {
-        if (isset($_GET[$field])) {
-            $val = parse_bool_param($_GET[$field]);
-            if ($val !== null) {
-                $filters[$field] = $val;
-            }
-        }
+    $result = apply_game_filters($data);
+
+    if ($result === null) {
+        $steamId = $_GET['steamId'] ?? '';
+        json_response(['success' => false, 'error' => "Item with steamId $steamId not found"], 404);
     }
 
-    if (!empty($filters)) {
-        $data = array_values(array_filter($data, function($item) use ($filters) {
-            foreach ($filters as $field => $expected) {
-                $actual = isset($item[$field]) ? (bool)$item[$field] : false;
-                if ($actual !== $expected) return false;
-            }
-            return true;
-        }));
+    // steamId returns a single item, not an array
+    if (isset($_GET['steamId'])) {
+        json_response(['success' => true, 'data' => $result]);
     }
 
-    json_response(['success' => true, 'data' => $data]);
+    json_response(['success' => true, 'data' => $result]);
 }
 
 // 404

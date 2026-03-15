@@ -182,7 +182,7 @@ function initPlugin(): Promise<void> {
   if (!initPromise) {
     initPromise = (async () => {
       try {
-        const resp = await fetch(`${API_BASE}/data/games`, { cache: 'no-store' });
+        const resp = await fetch(`${API_BASE}/hub/hub-ofiziala`, { cache: 'no-store' });
         if (!resp.ok) return;
         const json = await resp.json() as { success: boolean; data: LocalizedGame[] };
         if (!json.success) return;
@@ -941,7 +941,7 @@ function Content() {
     setError(null);
 
     try {
-      const resp = await fetch(`${API_BASE}/data/games`, { cache: 'no-store' });
+      const resp = await fetch(`${API_BASE}/hub/hub-ofiziala`, { cache: 'no-store' });
       if (!resp.ok) throw new Error(`APIko errorea: ${resp.status}`);
       const json = await resp.json() as { success: boolean; data: LocalizedGame[] };
       if (!json.success) throw new Error("APIak errore bat itzuli du");
@@ -980,7 +980,7 @@ function Content() {
               ) : (
                 <>
                   {localizedGames !== null ? <FaSync /> : <FaEye />}
-                  <span>{localizedGames !== null ? "Berritu zerrenda" : "Aztertu instalatutako jokoak"}</span>
+                  <span>{localizedGames !== null ? "Berritu zerrenda" : "Aztertu jokoak"}</span>
                 </>
               )}
             </DialogButton>

@@ -1,0 +1,7 @@
+{
+  "name": "Hub Ofiziala",
+  "description": "Euskarazko itzulpen ofizialak eta komunitatekoak",
+  "sources": [
+    "https://ibaios.eus/ez-deck-13/api/data/games.json"
+  ]
+}
