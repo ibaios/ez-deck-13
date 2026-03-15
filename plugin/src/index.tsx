@@ -1,7 +1,10 @@
 import {
   ButtonItem,
+  DialogButton,
+  Focusable,
   PanelSection,
   PanelSectionRow,
+  ToggleField,
   staticClasses,
   Navigation,
   afterPatch,
@@ -13,6 +16,7 @@ import {
 import { call, definePlugin, fetchNoCors, routerHook, toaster } from "@decky/api";
 import { useState, useEffect, useRef } from "react";
 import { ImEllo } from "react-icons/im";
+import { FaEye, FaSync, FaCog } from "react-icons/fa";
 
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
 
@@ -47,6 +51,32 @@ interface RegistryEntry {
 }
 
 const REGISTRY_KEY = 'ezdeck13_registry';
+const CONFIG_KEY = 'ezdeck13_config';
+
+interface PluginConfig {
+  showNotifications: boolean;
+  showEuskarazSection: boolean;
+  euskarazInstalledOnly: boolean;
+}
+
+const defaultConfig: PluginConfig = { showNotifications: true, showEuskarazSection: true, euskarazInstalledOnly: false };
+
+function loadConfig(): PluginConfig {
+  try {
+    const raw = localStorage.getItem(CONFIG_KEY);
+    if (!raw) return { ...defaultConfig };
+    return { ...defaultConfig, ...JSON.parse(raw) };
+  } catch { return { ...defaultConfig }; }
+}
+
+function saveConfig(cfg: PluginConfig): void {
+  try { localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg)); } catch {}
+}
+
+let pluginConfig: PluginConfig = loadConfig();
+
+const configListeners = new Set<() => void>();
+function notifyConfigUpdate(): void { configListeners.forEach(cb => cb()); }
 
 function loadRegistry(): Map<string, RegistryEntry> {
   try {
@@ -143,8 +173,8 @@ function updateRegistryFromData(apiData: LocalizedGame[]): LocalizedGame[] {
   }
   saveRegistry(reg);
   notifyRegistryUpdate();
-if (newTitles.length > 0 && toaster) toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 7000 });
-  if (updatedTitles.length > 0 && toaster) toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: updatedTitles.join(', '), duration: 7000 });
+if (newTitles.length > 0 && toaster && pluginConfig.showNotifications) toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 7000 });
+  if (updatedTitles.length > 0 && toaster && pluginConfig.showNotifications) toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: updatedTitles.join(', '), duration: 7000 });
   return foundGames;
 }
 
@@ -848,10 +878,61 @@ function getInstalledFromCache(): LocalizedGame[] | null {
   return Array.from(localizedGamesMap.values()).filter(g => installedIds.has(g.steamId));
 }
 
+function ConfigView({ onClose }: { onClose: () => void }) {
+  const [cfg, setCfg] = useState<PluginConfig>(loadConfig);
+
+  const updateCfg = (partial: Partial<PluginConfig>) => {
+    const next = { ...cfg, ...partial };
+    setCfg(next);
+    pluginConfig = next;
+    saveConfig(next);
+    notifyConfigUpdate();
+  };
+
+  return (
+    <>
+      <PanelSection title="Ezarpenak">
+        <PanelSectionRow>
+          <ToggleField
+            label="Erakutsi jakinarazpenak"
+            checked={cfg.showNotifications}
+            onChange={(v: boolean) => updateCfg({ showNotifications: v })}
+          />
+        </PanelSectionRow>
+      </PanelSection>
+      <PanelSection title="Liburutegia">
+        <PanelSectionRow>
+          <ToggleField
+            label="Erakutsi 'Euskaraz' atala"
+            checked={cfg.showEuskarazSection}
+            onChange={(v: boolean) => updateCfg({ showEuskarazSection: v })}
+          />
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <ToggleField
+            label='Erakutsi instalatutakoak soilik "Euskaraz" atalean'
+            checked={cfg.euskarazInstalledOnly}
+            disabled={!cfg.showEuskarazSection}
+            onChange={(v: boolean) => updateCfg({ euskarazInstalledOnly: v })}
+          />
+        </PanelSectionRow>
+      </PanelSection>
+      <PanelSection>
+        <PanelSectionRow>
+          <ButtonItem layout="below" onClick={onClose}>
+            ← Itzuli
+          </ButtonItem>
+        </PanelSectionRow>
+      </PanelSection>
+    </>
+  );
+}
+
 function Content() {
   const [localizedGames, setLocalizedGames] = useState<LocalizedGame[] | null>(getInstalledFromCache);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showConfig, setShowConfig] = useState(false);
 
   const analyzeGames = async () => {
     setLoading(true);
@@ -875,15 +956,42 @@ function Content() {
     }
   };
 
+  if (showConfig) {
+    return <ConfigView onClose={() => setShowConfig(false)} />;
+  }
+
   return (
     <PanelSection title="Euskarazko jokoak">
       <PanelSectionRow>
         <div style={{ opacity: 0.7, fontSize: "0.85em" }}>
           Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea.
         </div>
-        <ButtonItem layout="below" onClick={analyzeGames} disabled={loading}>
-          {loading ? "Aztertzen..." : localizedGames !== null ? "Berritu zerrenda" : "Aztertu instalatutako jokoak"}
-        </ButtonItem>
+        <Focusable style={{ display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px" }} flow-children="horizontal">
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <DialogButton
+              onClick={analyzeGames}
+              disabled={loading}
+              style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }}
+            >
+              {loading ? (
+                <span>Aztertzen...</span>
+              ) : (
+                <>
+                  {localizedGames !== null ? <FaSync /> : <FaEye />}
+                  <span>{localizedGames !== null ? "Berritu zerrenda" : "Aztertu instalatutako jokoak"}</span>
+                </>
+              )}
+            </DialogButton>
+          </div>
+          <div style={{ flexShrink: 0, display: "flex" }}>
+            <DialogButton
+              onClick={() => setShowConfig(true)}
+              style={{ minWidth: "unset", padding: "8px 12px", height: "100%" }}
+            >
+              <FaCog />
+            </DialogButton>
+          </div>
+        </Focusable>
       </PanelSectionRow>
 
       {error && (
@@ -928,17 +1036,27 @@ function Content() {
   );
 }
 
-// --- Library section: "Euskarazkoak" tab ---
+// --- Library section: "Euskaraz" tab ---
 
 let cachedTabAppGrid: any = undefined;
 
-function buildEuskarazkoakCollection() {
+function buildEuskarazCollection() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allGamesCollection = (window as any).collectionStore?.GetCollection("type-games");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allApps: any[] = allGamesCollection?.allApps ?? [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const filteredApps = allApps.filter((app: any) => localizedGamesMap.has(String(app.appid)));
+  let filteredApps = allApps.filter((app: any) => localizedGamesMap.has(String(app.appid)));
+  if (pluginConfig.euskarazInstalledOnly) {
+    const reg = loadRegistry();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    filteredApps = filteredApps.filter((app: any) => {
+      const game = localizedGamesMap.get(String(app.appid));
+      if (game?.official) return true;
+      const entry = reg.get(String(app.appid));
+      return entry && (entry.state === 'installed' || entry.state === 'updateAvailable');
+    });
+  }
 
   return {
     AsDeletableCollection: () => null,
@@ -952,8 +1070,8 @@ function buildEuskarazkoakCollection() {
     bIsDeletable: false,
     bIsDynamic: false,
     bIsEditable: false,
-    displayName: "Euskarazkoak",
-    id: "ezdeck13-euskarazkoak",
+    displayName: "Euskaraz",
+    id: "ezdeck13-euskaraz",
     allApps: filteredApps,
     visibleApps: [...filteredApps],
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1001,6 +1119,21 @@ function patchLibrary(): any {
             if (!hooks?.useMemo) return origMemoComponent(...args);
 
             const realUseMemo = hooks.useMemo;
+            const realUseState = hooks.useState;
+            const realUseEffect = hooks.useEffect;
+
+            // Subscribe to config changes so the tab updates live
+            let configVer = 0;
+            if (realUseState && realUseEffect) {
+              const [ver, setVer] = realUseState(0);
+              configVer = ver;
+              realUseEffect(() => {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const cb = () => setVer((v: any) => v + 1);
+                configListeners.add(cb);
+                return () => { configListeners.delete(cb); };
+              }, []);
+            }
 
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const fakeUseMemo = (fn: () => any, deps: any[]) => {
@@ -1032,6 +1165,9 @@ function patchLibrary(): any {
                 // Need API data to build the collection
                 if (localizedGamesMap.size === 0) return result;
 
+                // Config: hide Euskaraz section
+                if (!pluginConfig.showEuskarazSection) return result;
+
                 // Use AllGames as template to extract the TabAppGrid component
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const tabTemplate = tabs.find((t: any) => t?.id === "AllGames");
@@ -1051,7 +1187,7 @@ function patchLibrary(): any {
                 const [eSortBy, setSortBy, showSortingContextMenu] = deps;
                 const collectionsAppFilterGamepad = deps[6];
 
-                const collection = buildEuskarazkoakCollection();
+                const collection = buildEuskarazCollection();
                 if (collection.allApps.length === 0) return result;
 
                 const inner = (
@@ -1064,12 +1200,12 @@ function patchLibrary(): any {
                 );
 
                 const tabContent = TabContext
-                  ? <TabContext.Provider value={{ label: "Euskarazkoak" }}>{inner}</TabContext.Provider>
+                  ? <TabContext.Provider value={{ label: "Euskaraz" }}>{inner}</TabContext.Provider>
                   : inner;
 
-                const euskarazkoakTab = {
-                  title: "Euskarazkoak",
-                  id: "ezdeck13-euskarazkoak",
+                const euskarazTab = {
+                  title: "Euskaraz",
+                  id: "ezdeck13-euskaraz",
                   footer: {},
                   content: tabContent,
                   renderTabAddon: () => (
@@ -1081,9 +1217,9 @@ function patchLibrary(): any {
 
                 const favIdx = tabs.findIndex((t: any) => t?.id === "Favorites");
                 const insertAt = favIdx >= 0 ? favIdx + 1 : tabs.length;
-                const merged = [...tabs.slice(0, insertAt), euskarazkoakTab, ...tabs.slice(insertAt)];
+                const merged = [...tabs.slice(0, insertAt), euskarazTab, ...tabs.slice(insertAt)];
                 return isTuple ? [merged, ...tupleRest] : merged;
-              }, deps);
+              }, [...deps, configVer]);
             };
 
             hooks.useMemo = fakeUseMemo;

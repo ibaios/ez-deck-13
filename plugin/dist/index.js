@@ -87,8 +87,39 @@ function ImEllo (props) {
   return GenIcon({"attr":{"version":"1.1","viewBox":"0 0 16 16"},"child":[{"tag":"path","attr":{"d":"M8 0c-4.418 0-8 3.582-8 8s3.582 8 8 8 8-3.582 8-8-3.582-8-8-8zM12.885 9.212c-0.575 2.23-2.584 3.788-4.885 3.788s-4.31-1.558-4.885-3.788c-0.097-0.377 0.131-0.764 0.508-0.861 0.058-0.015 0.118-0.023 0.177-0.023 0.322 0 0.604 0.218 0.684 0.531 0.414 1.605 1.86 2.727 3.516 2.727s3.102-1.121 3.516-2.727c0.081-0.313 0.362-0.531 0.684-0.531 0.060 0 0.12 0.008 0.178 0.023 0.183 0.047 0.336 0.163 0.432 0.326s0.123 0.353 0.075 0.536z"},"child":[]}]})(props);
 }
 
+// THIS FILE IS AUTO GENERATED
+function FaCog (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 512 512"},"child":[{"tag":"path","attr":{"d":"M487.4 315.7l-42.6-24.6c4.3-23.2 4.3-47 0-70.2l42.6-24.6c4.9-2.8 7.1-8.6 5.5-14-11.1-35.6-30-67.8-54.7-94.6-3.8-4.1-10-5.1-14.8-2.3L380.8 110c-17.9-15.4-38.5-27.3-60.8-35.1V25.8c0-5.6-3.9-10.5-9.4-11.7-36.7-8.2-74.3-7.8-109.2 0-5.5 1.2-9.4 6.1-9.4 11.7V75c-22.2 7.9-42.8 19.8-60.8 35.1L88.7 85.5c-4.9-2.8-11-1.9-14.8 2.3-24.7 26.7-43.6 58.9-54.7 94.6-1.7 5.4.6 11.2 5.5 14L67.3 221c-4.3 23.2-4.3 47 0 70.2l-42.6 24.6c-4.9 2.8-7.1 8.6-5.5 14 11.1 35.6 30 67.8 54.7 94.6 3.8 4.1 10 5.1 14.8 2.3l42.6-24.6c17.9 15.4 38.5 27.3 60.8 35.1v49.2c0 5.6 3.9 10.5 9.4 11.7 36.7 8.2 74.3 7.8 109.2 0 5.5-1.2 9.4-6.1 9.4-11.7v-49.2c22.2-7.9 42.8-19.8 60.8-35.1l42.6 24.6c4.9 2.8 11 1.9 14.8-2.3 24.7-26.7 43.6-58.9 54.7-94.6 1.5-5.5-.7-11.3-5.6-14.1zM256 336c-44.1 0-80-35.9-80-80s35.9-80 80-80 80 35.9 80 80-35.9 80-80 80z"},"child":[]}]})(props);
+}function FaEye (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 576 512"},"child":[{"tag":"path","attr":{"d":"M572.52 241.4C518.29 135.59 410.93 64 288 64S57.68 135.64 3.48 241.41a32.35 32.35 0 0 0 0 29.19C57.71 376.41 165.07 448 288 448s230.32-71.64 284.52-177.41a32.35 32.35 0 0 0 0-29.19zM288 400a144 144 0 1 1 144-144 143.93 143.93 0 0 1-144 144zm0-240a95.31 95.31 0 0 0-25.31 3.79 47.85 47.85 0 0 1-66.9 66.9A95.78 95.78 0 1 0 288 160z"},"child":[]}]})(props);
+}function FaSync (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 512 512"},"child":[{"tag":"path","attr":{"d":"M440.65 12.57l4 82.77A247.16 247.16 0 0 0 255.83 8C134.73 8 33.91 94.92 12.29 209.82A12 12 0 0 0 24.09 224h49.05a12 12 0 0 0 11.67-9.26 175.91 175.91 0 0 1 317-56.94l-101.46-4.86a12 12 0 0 0-12.57 12v47.41a12 12 0 0 0 12 12H500a12 12 0 0 0 12-12V12a12 12 0 0 0-12-12h-47.37a12 12 0 0 0-11.98 12.57zM255.83 432a175.61 175.61 0 0 1-146-77.8l101.8 4.87a12 12 0 0 0 12.57-12v-47.4a12 12 0 0 0-12-12H12a12 12 0 0 0-12 12V500a12 12 0 0 0 12 12h47.35a12 12 0 0 0 12-12.6l-4.15-82.57A247.17 247.17 0 0 0 255.83 504c121.11 0 221.93-86.92 243.55-201.82a12 12 0 0 0-11.8-14.18h-49.05a12 12 0 0 0-11.67 9.26A175.86 175.86 0 0 1 255.83 432z"},"child":[]}]})(props);
+}
+
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
 const REGISTRY_KEY = 'ezdeck13_registry';
+const CONFIG_KEY = 'ezdeck13_config';
+const defaultConfig = { showNotifications: true, showEuskarazSection: true, euskarazInstalledOnly: false };
+function loadConfig() {
+    try {
+        const raw = localStorage.getItem(CONFIG_KEY);
+        if (!raw)
+            return { ...defaultConfig };
+        return { ...defaultConfig, ...JSON.parse(raw) };
+    }
+    catch {
+        return { ...defaultConfig };
+    }
+}
+function saveConfig(cfg) {
+    try {
+        localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+    }
+    catch { }
+}
+let pluginConfig = loadConfig();
+const configListeners = new Set();
+function notifyConfigUpdate() { configListeners.forEach(cb => cb()); }
 function loadRegistry() {
     try {
         const raw = localStorage.getItem(REGISTRY_KEY);
@@ -190,9 +221,9 @@ function updateRegistryFromData(apiData) {
     }
     saveRegistry(reg);
     notifyRegistryUpdate();
-    if (newTitles.length > 0 && toaster)
+    if (newTitles.length > 0 && toaster && pluginConfig.showNotifications)
         toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 7000 });
-    if (updatedTitles.length > 0 && toaster)
+    if (updatedTitles.length > 0 && toaster && pluginConfig.showNotifications)
         toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: updatedTitles.join(', '), duration: 7000 });
     return foundGames;
 }
@@ -639,10 +670,22 @@ function getInstalledFromCache() {
     allApps.filter((app) => app.installed).map((app) => String(app.appid)));
     return Array.from(localizedGamesMap.values()).filter(g => installedIds.has(g.steamId));
 }
+function ConfigView({ onClose }) {
+    const [cfg, setCfg] = SP_REACT.useState(loadConfig);
+    const updateCfg = (partial) => {
+        const next = { ...cfg, ...partial };
+        setCfg(next);
+        pluginConfig = next;
+        saveConfig(next);
+        notifyConfigUpdate();
+    };
+    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.PanelSection, { title: "Ezarpenak", children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi jakinarazpenak", checked: cfg.showNotifications, onChange: (v) => updateCfg({ showNotifications: v }) }) }) }), SP_JSX.jsxs(DFL.PanelSection, { title: "Liburutegia", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi 'Euskaraz' atala", checked: cfg.showEuskarazSection, onChange: (v) => updateCfg({ showEuskarazSection: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi instalatutakoak soilik "Euskaraz" atalean', checked: cfg.euskarazInstalledOnly, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazInstalledOnly: v }) }) })] }), SP_JSX.jsx(DFL.PanelSection, { children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onClose, children: "\u2190 Itzuli" }) }) })] }));
+}
 function Content() {
     const [localizedGames, setLocalizedGames] = SP_REACT.useState(getInstalledFromCache);
     const [loading, setLoading] = SP_REACT.useState(false);
     const [error, setError] = SP_REACT.useState(null);
+    const [showConfig, setShowConfig] = SP_REACT.useState(false);
     const analyzeGames = async () => {
         setLoading(true);
         setError(null);
@@ -667,21 +710,35 @@ function Content() {
             setLoading(false);
         }
     };
-    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: analyzeGames, disabled: loading, children: loading ? "Aztertzen..." : localizedGames !== null ? "Berritu zerrenda" : "Aztertu instalatutako jokoak" })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), localizedGames !== null && localizedGames.length === 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Ez da euskarazko itzulpenik aurkitu instalatuta dituzun jokoentzako." }) })), localizedGames !== null && localizedGames.length > 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: [localizedGames.length, " jokok dute euskarazko itzulpena erabilgarri:"] }) })), localizedGames?.map((game) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => {
+    if (showConfig) {
+        return SP_JSX.jsx(ConfigView, { onClose: () => setShowConfig(false) });
+    }
+    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px" }, "flow-children": "horizontal", children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0 }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: analyzeGames, disabled: loading, style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }, children: loading ? (SP_JSX.jsx("span", { children: "Aztertzen..." })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [localizedGames !== null ? SP_JSX.jsx(FaSync, {}) : SP_JSX.jsx(FaEye, {}), SP_JSX.jsx("span", { children: localizedGames !== null ? "Berritu zerrenda" : "Aztertu instalatutako jokoak" })] })) }) }), SP_JSX.jsx("div", { style: { flexShrink: 0, display: "flex" }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: () => setShowConfig(true), style: { minWidth: "unset", padding: "8px 12px", height: "100%" }, children: SP_JSX.jsx(FaCog, {}) }) })] })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), localizedGames !== null && localizedGames.length === 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Ez da euskarazko itzulpenik aurkitu instalatuta dituzun jokoentzako." }) })), localizedGames !== null && localizedGames.length > 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: [localizedGames.length, " jokok dute euskarazko itzulpena erabilgarri:"] }) })), localizedGames?.map((game) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => {
                         globalPopupGame = game;
                         onGlobalPopupChange?.(game);
                         DFL.Navigation.CloseSideMenus();
                     }, children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: game.title }), SP_JSX.jsxs("span", { style: { fontSize: "0.75em", opacity: 0.6 }, children: ["Azken eguneratzea: ", game.lastUpdated] })] }) }) }, game.id)))] }));
 }
-// --- Library section: "Euskarazkoak" tab ---
+// --- Library section: "Euskaraz" tab ---
 let cachedTabAppGrid = undefined;
-function buildEuskarazkoakCollection() {
+function buildEuskarazCollection() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const allGamesCollection = window.collectionStore?.GetCollection("type-games");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const allApps = allGamesCollection?.allApps ?? [];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const filteredApps = allApps.filter((app) => localizedGamesMap.has(String(app.appid)));
+    let filteredApps = allApps.filter((app) => localizedGamesMap.has(String(app.appid)));
+    if (pluginConfig.euskarazInstalledOnly) {
+        const reg = loadRegistry();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        filteredApps = filteredApps.filter((app) => {
+            const game = localizedGamesMap.get(String(app.appid));
+            if (game?.official)
+                return true;
+            const entry = reg.get(String(app.appid));
+            return entry && (entry.state === 'installed' || entry.state === 'updateAvailable');
+        });
+    }
     return {
         AsDeletableCollection: () => null,
         AsDragDropCollection: () => null,
@@ -694,8 +751,8 @@ function buildEuskarazkoakCollection() {
         bIsDeletable: false,
         bIsDynamic: false,
         bIsEditable: false,
-        displayName: "Euskarazkoak",
-        id: "ezdeck13-euskarazkoak",
+        displayName: "Euskaraz",
+        id: "ezdeck13-euskaraz",
         allApps: filteredApps,
         visibleApps: [...filteredApps],
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -738,6 +795,20 @@ function patchLibrary() {
                         if (!hooks?.useMemo)
                             return origMemoComponent(...args);
                         const realUseMemo = hooks.useMemo;
+                        const realUseState = hooks.useState;
+                        const realUseEffect = hooks.useEffect;
+                        // Subscribe to config changes so the tab updates live
+                        let configVer = 0;
+                        if (realUseState && realUseEffect) {
+                            const [ver, setVer] = realUseState(0);
+                            configVer = ver;
+                            realUseEffect(() => {
+                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                const cb = () => setVer((v) => v + 1);
+                                configListeners.add(cb);
+                                return () => { configListeners.delete(cb); };
+                            }, []);
+                        }
                         // eslint-disable-next-line @typescript-eslint/no-explicit-any
                         const fakeUseMemo = (fn, deps) => {
                             return realUseMemo(() => {
@@ -766,6 +837,9 @@ function patchLibrary() {
                                 // Need API data to build the collection
                                 if (localizedGamesMap.size === 0)
                                     return result;
+                                // Config: hide Euskaraz section
+                                if (!pluginConfig.showEuskarazSection)
+                                    return result;
                                 // Use AllGames as template to extract the TabAppGrid component
                                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                 const tabTemplate = tabs.find((t) => t?.id === "AllGames");
@@ -782,25 +856,25 @@ function patchLibrary() {
                                 const TabContext = tabTemplate.content.type?._context;
                                 const [eSortBy, setSortBy, showSortingContextMenu] = deps;
                                 const collectionsAppFilterGamepad = deps[6];
-                                const collection = buildEuskarazkoakCollection();
+                                const collection = buildEuskarazCollection();
                                 if (collection.allApps.length === 0)
                                     return result;
                                 const inner = (SP_JSX.jsx(TabAppGrid, { collection: collection, setSortBy: setSortBy, eSortBy: eSortBy, showSortingContextMenu: showSortingContextMenu }));
                                 const tabContent = TabContext
-                                    ? SP_JSX.jsx(TabContext.Provider, { value: { label: "Euskarazkoak" }, children: inner })
+                                    ? SP_JSX.jsx(TabContext.Provider, { value: { label: "Euskaraz" }, children: inner })
                                     : inner;
-                                const euskarazkoakTab = {
-                                    title: "Euskarazkoak",
-                                    id: "ezdeck13-euskarazkoak",
+                                const euskarazTab = {
+                                    title: "Euskaraz",
+                                    id: "ezdeck13-euskaraz",
                                     footer: {},
                                     content: tabContent,
                                     renderTabAddon: () => (SP_JSX.jsx("span", { className: DFL.gamepadTabbedPageClasses?.TabCount || "", children: collection.GetAppCountWithToolsFilter(collectionsAppFilterGamepad) })),
                                 };
                                 const favIdx = tabs.findIndex((t) => t?.id === "Favorites");
                                 const insertAt = favIdx >= 0 ? favIdx + 1 : tabs.length;
-                                const merged = [...tabs.slice(0, insertAt), euskarazkoakTab, ...tabs.slice(insertAt)];
+                                const merged = [...tabs.slice(0, insertAt), euskarazTab, ...tabs.slice(insertAt)];
                                 return isTuple ? [merged, ...tupleRest] : merged;
-                            }, deps);
+                            }, [...deps, configVer]);
                         };
                         hooks.useMemo = fakeUseMemo;
                         const res = origMemoComponent(...args);
