@@ -114,8 +114,25 @@
     "demo": false,
     "author": "ibaios",
     "instructions": "",
-    "installers": [],
-    "lastUpdated": "2026-01-30"
+    "installers": [
+      {
+        "type": "shell",
+        "label": "Instalatu gaztelania ordezkatuta",
+        "description": "Ordezkatu gaztelaniazko bertsioa",
+        "url": "https://ibaios.eus/itzulpenak/hyperlightdrifter/hyper-light-drifter-eu.sh",
+        "command": "bash ./hyper-light-drifter-eu.sh es $(gamedir)",
+        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      },
+      {
+        "type": "shell",
+        "label": "Instalatu frantsesa ordezkatuta",
+        "description": "Ordezkatu frantsesezko bertsioa",
+        "url": "https://ibaios.eus/itzulpenak/hyperlightdrifter/hyper-light-drifter-eu.sh",
+        "command": "bash ./hyper-light-drifter-eu.sh fr $(gamedir)",
+        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+      }
+    ],
+    "lastUpdated": "2026-03-15"
   },
   {
     "id": 8,
