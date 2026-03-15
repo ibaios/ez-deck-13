@@ -143,8 +143,17 @@
     "demo": false,
     "author": "ibaios",
     "instructions": "",
-    "installers": [],
-    "lastUpdated": "2026-01-30"
+    "installers": [
+      {
+        "type": "shell",
+        "label": "Instalatu euskarazko itzulpena",
+        "description": "Gehitu euskarazko itzulpena.",
+        "url": "https://ibaios.eus/itzulpenak/kopanito/kopanito-eu.sh",
+        "command": "bash ./kopanito-eu.sh $(gamedir)",
+        "postInstallInstructions": "Aldatu jokoaren hizkuntza ezarpenetan, euskaraz jolastu ahal izateko."
+      }
+    ],
+    "lastUpdated": "2026-03-15"
   },
   {
     "id": 9,
