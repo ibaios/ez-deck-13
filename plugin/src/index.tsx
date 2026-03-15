@@ -805,27 +805,29 @@ function LocalizationBadge() {
           </span>
           {closeBtn}
         </div>
-        <button
-          onClick={() => setPopupOpen(true)}
-          style={{
-            background: accentFaint,
-            border: "none",
-            borderTop: `1px solid rgba(255, 155, 0, 0.45)`,
-            borderRadius: "4px",
-            boxShadow: "rgba(255, 155, 0, 0.45) 0 2px 12px",
-            color: accent,
-            padding: "6px 12px",
-            cursor: "pointer",
-            fontSize: "1em",
-            fontWeight: "bold",
-            textTransform: "uppercase", 
-          }}
-        >
-          <ImEllo style={{
-            position: "relative",
-            top: "2px",
-          }} />&nbsp;&nbsp;&nbsp;{buttonLabel}
-        </button>
+        {badgeRegEntry && (
+          <button
+            onClick={() => setPopupOpen(true)}
+            style={{
+              background: accentFaint,
+              border: "none",
+              borderTop: `1px solid rgba(255, 155, 0, 0.45)`,
+              borderRadius: "4px",
+              boxShadow: "rgba(255, 155, 0, 0.45) 0 2px 12px",
+              color: accent,
+              padding: "6px 12px",
+              cursor: "pointer",
+              fontSize: "1em",
+              fontWeight: "bold",
+              textTransform: "uppercase",
+            }}
+          >
+            <ImEllo style={{
+              position: "relative",
+              top: "2px",
+            }} />&nbsp;&nbsp;&nbsp;{buttonLabel}
+          </button>
+        )}
       </div>
 
       {popupOpen && game && (

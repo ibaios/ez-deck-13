@@ -625,7 +625,7 @@ function LocalizationBadge() {
                     alignItems: "stretch",
                     gap: "8px",
                     minWidth: "180px",
-                }, children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }, children: badgeLabel }), closeBtn] }), SP_JSX.jsxs("button", { onClick: () => setPopupOpen(true), style: {
+                }, children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }, children: badgeLabel }), closeBtn] }), badgeRegEntry && (SP_JSX.jsxs("button", { onClick: () => setPopupOpen(true), style: {
                             background: accentFaint,
                             border: "none",
                             borderTop: `1px solid rgba(255, 155, 0, 0.45)`,
@@ -640,7 +640,7 @@ function LocalizationBadge() {
                         }, children: [SP_JSX.jsx(ImEllo, { style: {
                                     position: "relative",
                                     top: "2px",
-                                } }), "\u00A0\u00A0\u00A0", buttonLabel] })] }), popupOpen && game && (SP_JSX.jsx(InstallPopup, { game: game, steamId: steamId, onClose: () => {
+                                } }), "\u00A0\u00A0\u00A0", buttonLabel] }))] }), popupOpen && game && (SP_JSX.jsx(InstallPopup, { game: game, steamId: steamId, onClose: () => {
                     setPopupOpen(false);
                     setBadgeRegEntry(steamId ? loadRegistry().get(steamId) : undefined);
                 } }))] }));
