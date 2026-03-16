@@ -99,7 +99,7 @@ function FaCog (props) {
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
 const REGISTRY_KEY = 'ezdeck13_registry';
 const CONFIG_KEY = 'ezdeck13_config';
-const defaultConfig = { showNotifications: true, showEuskarazSection: true, euskarazInstalledOnly: false };
+const defaultConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazInstalledOnly: false };
 function loadConfig() {
     try {
         const raw = localStorage.getItem(CONFIG_KEY);
@@ -253,9 +253,6 @@ function isGameInstalled(steamId) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return allApps.some((app) => String(app.appid) === steamId && app.installed);
 }
-// Shared state: module-level interval notifies the global badge component
-let currentLocalizedSteamId = null;
-let onGameChange = null;
 // Global popup (sidebar-triggered): renders outside sidebar stacking context
 let globalPopupGame = null;
 let onGlobalPopupChange = null;
@@ -547,103 +544,115 @@ function InstallPopup({ game, steamId, onClose }) {
                                                             width: "100%",
                                                         }, children: "INSTALATU" })] }, idx))) })] }))] }))] })] }) }));
 }
-// --- Badge (addGlobalComponent) ---
-function LocalizationBadge() {
-    const [steamId, setSteamId] = SP_REACT.useState(currentLocalizedSteamId);
+// --- Badge (injected into game header via route patch) ---
+function InlineGameBadge({ steamId }) {
     const [ready, setReady] = SP_REACT.useState(false);
-    const [popupOpen, setPopupOpen] = SP_REACT.useState(false);
-    const [badgeRegEntry, setBadgeRegEntry] = SP_REACT.useState(undefined);
+    const [regEntry, setRegEntry] = SP_REACT.useState(undefined);
+    const [badgeOnRight, setBadgeOnRight] = SP_REACT.useState(() => pluginConfig.badgeOnRight);
     SP_REACT.useEffect(() => {
-        onGameChange = (id) => {
-            setSteamId(id);
-            setPopupOpen(false);
-            setReady(false);
-            setBadgeRegEntry(undefined);
-        };
-        return () => { onGameChange = null; };
-    }, []);
-    SP_REACT.useEffect(() => {
-        if (!steamId)
-            return;
         initPlugin().then(() => {
-            setBadgeRegEntry(loadRegistry().get(steamId));
+            setRegEntry(loadRegistry().get(steamId));
             setReady(true);
         });
     }, [steamId]);
     SP_REACT.useEffect(() => {
-        if (!steamId)
-            return;
-        const refresh = () => setBadgeRegEntry(loadRegistry().get(steamId));
+        const refresh = () => setRegEntry(loadRegistry().get(steamId));
         registryUpdateListeners.add(refresh);
         return () => { registryUpdateListeners.delete(refresh); };
     }, [steamId]);
-    if (!steamId || !ready || badgeRegEntry?.state === 'missing')
+    SP_REACT.useEffect(() => {
+        const refresh = () => setBadgeOnRight(pluginConfig.badgeOnRight);
+        configListeners.add(refresh);
+        return () => { configListeners.delete(refresh); };
+    }, []);
+    if (!ready || regEntry?.state === 'missing')
         return null;
     const game = localizedGamesMap.get(steamId);
     if (!game)
         return null;
-    const badgeLabel = badgeRegEntry?.state === 'installed' ? "Itzulpena instalatuta dago!" :
-        badgeRegEntry?.state === 'updateAvailable' ? "Eguneratzea eskuragarri dago!" :
+    const badgeLabel = regEntry?.state === 'installed' ? "Itzulpena instalatuta dago!" :
+        regEntry?.state === 'updateAvailable' ? "Eguneratzea eskuragarri dago!" :
             "Joko hau euskaraz dago!";
-    const buttonLabel = (badgeRegEntry?.state === 'installed' || badgeRegEntry?.state === 'updateAvailable')
+    const buttonLabel = (regEntry?.state === 'installed' || regEntry?.state === 'updateAvailable')
         ? "Kudeatu"
         : "Jarri euskaraz";
-    const closeBtn = (SP_JSX.jsx("button", { onClick: () => setSteamId(null), tabIndex: 0, style: {
-            background: "none", border: "none",
-            color: "rgba(255,255,255,0.4)",
-            cursor: "pointer", fontSize: "0.85em",
-            padding: 0, lineHeight: 1, flexShrink: 0,
-        }, children: "\u2715" }));
+    const badgeSide = badgeOnRight ? { right: "24px" } : { left: "24px" };
     if (game.official) {
-        return (SP_JSX.jsxs("div", { style: {
-                position: "fixed",
-                top: "52px",
-                right: "24px",
+        return (SP_JSX.jsx("div", { style: {
+                position: "absolute",
+                top: "46px",
+                ...badgeSide,
+                zIndex: 9999,
                 background: "rgba(10, 10, 10, 0.9)",
                 border: "1px solid rgba(255, 255, 255, 0.2)",
                 borderRadius: "8px",
                 padding: "10px 14px",
-                zIndex: 7999,
                 display: "flex",
                 alignItems: "center",
+                minWidth: "180px",
+            }, children: SP_JSX.jsxs("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }, children: ["Joko hau ", SP_JSX.jsx("strong", { style: { color: accent }, children: "ofizialki euskaraz" }), " dago!"] }) }));
+    }
+    return (SP_JSX.jsx(SP_JSX.Fragment, { children: SP_JSX.jsxs("div", { style: {
+                position: "absolute",
+                top: "46px",
+                ...badgeSide,
+                zIndex: 9999,
+                background: "rgba(10, 10, 10, 0.9)",
+                borderTop: `1px solid ${blueBorder}`,
+                borderRadius: "8px",
+                boxShadow: `${blueBorder} 0 2px 12px`,
+                padding: "10px 14px",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "stretch",
                 gap: "8px",
                 minWidth: "180px",
-            }, children: [SP_JSX.jsxs("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500, flex: 1 }, children: ["Joko hau ", SP_JSX.jsx("strong", { style: { color: accent }, children: "ofizialki euskaraz" }), " dago!"] }), closeBtn] }));
-    }
-    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: {
-                    position: "fixed",
-                    top: "52px",
-                    right: "24px",
-                    background: "rgba(10, 10, 10, 0.9)",
-                    borderTop: "1px solid rgba(0, 155, 255, 0.45)",
-                    borderRadius: "8px",
-                    boxShadow: "rgba(0, 155, 255, 0.45) 0 2px 12px",
-                    padding: "10px 14px",
-                    zIndex: 7999,
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "stretch",
-                    gap: "8px",
-                    minWidth: "180px",
-                }, children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }, children: badgeLabel }), closeBtn] }), badgeRegEntry && (SP_JSX.jsxs("button", { onClick: () => setPopupOpen(true), style: {
+            }, children: [SP_JSX.jsx("style", { children: `.ez13-badge-btn:focus { box-shadow: 0 0 0 2px ${accent}, 0 0 18px 4px ${accentFaint} !important; outline: none; }` }), SP_JSX.jsx("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }, children: badgeLabel }), regEntry && (SP_JSX.jsx(DFL.Focusable, { "flow-children": "row", children: SP_JSX.jsxs(DFL.DialogButton, { className: "ez13-badge-btn", onClick: () => { globalPopupGame = game; onGlobalPopupChange?.(game); }, style: {
                             background: accentFaint,
-                            border: "none",
                             borderTop: `1px solid rgba(255, 155, 0, 0.45)`,
-                            borderRadius: "4px",
                             boxShadow: "rgba(255, 155, 0, 0.45) 0 2px 12px",
                             color: accent,
-                            padding: "6px 12px",
-                            cursor: "pointer",
                             fontSize: "1em",
                             fontWeight: "bold",
                             textTransform: "uppercase",
-                        }, children: [SP_JSX.jsx(ImEllo, { style: {
-                                    position: "relative",
-                                    top: "2px",
-                                } }), "\u00A0\u00A0\u00A0", buttonLabel] }))] }), popupOpen && game && (SP_JSX.jsx(InstallPopup, { game: game, steamId: steamId, onClose: () => {
-                    setPopupOpen(false);
-                    setBadgeRegEntry(steamId ? loadRegistry().get(steamId) : undefined);
-                } }))] }));
+                        }, children: [SP_JSX.jsx(ImEllo, { style: { position: "relative", top: "2px" } }), "\u00A0\u00A0\u00A0", buttonLabel] }) }))] }) }));
+}
+// --- Route patch: inject InlineGameBadge into game header ---
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function patchGameDetailsRoute() {
+    return routerHook.addPatch("/library/app/:appid", (routerTree) => {
+        const routeProps = DFL.findInReactTree(routerTree, (x) => x?.renderFunc);
+        if (!routeProps || routeProps.renderFunc.__ezdeck13Patched)
+            return routerTree;
+        const patchHandler = DFL.createReactTreePatcher([
+            (tree) => DFL.findInReactTree(tree, (x) => x?.props?.children?.props?.overview)?.props?.children,
+        ], (_args, ret) => {
+            const overview = DFL.findInReactTree(ret, (x) => x?.props?.children?.props?.overview)?.props?.children?.props?.overview;
+            const steamIdStr = overview?.appid?.toString();
+            if (!steamIdStr)
+                return ret;
+            const innerContainer = DFL.findInReactTree(ret, (x) => Array.isArray(x?.props?.children) &&
+                x?.props?.className?.includes?.(DFL.appDetailsClasses?.InnerContainer));
+            const headerContainer = DFL.findInReactTree(ret, (x) => Array.isArray(x?.props?.children) &&
+                (x?.props?.className?.includes?.(DFL.appDetailsClasses?.Header) ||
+                    x?.props?.className?.includes?.(DFL.appDetailsHeaderClasses?.TopCapsule)));
+            const container = innerContainer || headerContainer;
+            if (!container)
+                return ret;
+            if (!Array.isArray(container.props.children)) {
+                container.props.children = [container.props.children];
+            }
+            const key = `ezdeck13-badge-${steamIdStr}`;
+            const alreadyHas = container.props.children.some((c) => c?.key === key);
+            if (!alreadyHas) {
+                container.props.children.splice(0, 0, SP_JSX.jsx(InlineGameBadge, { steamId: steamIdStr }, key));
+            }
+            return ret;
+        });
+        DFL.afterPatch(routeProps, "renderFunc", patchHandler);
+        routeProps.renderFunc.__ezdeck13Patched = true;
+        return routerTree;
+    });
 }
 // --- Global popup (triggered from sidebar) ---
 function GameInstallPopupGlobal() {
@@ -679,7 +688,10 @@ function ConfigView({ onClose }) {
         saveConfig(next);
         notifyConfigUpdate();
     };
-    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.PanelSection, { title: "Ezarpenak", children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi jakinarazpenak", checked: cfg.showNotifications, onChange: (v) => updateCfg({ showNotifications: v }) }) }) }), SP_JSX.jsxs(DFL.PanelSection, { title: "Liburutegia", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi 'Euskaraz' atala", checked: cfg.showEuskarazSection, onChange: (v) => updateCfg({ showEuskarazSection: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi instalatutakoak soilik "Euskaraz" atalean', checked: cfg.euskarazInstalledOnly, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazInstalledOnly: v }) }) })] }), SP_JSX.jsx(DFL.PanelSection, { children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onClose, children: "\u2190 Itzuli" }) }) })] }));
+    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs(DFL.PanelSection, { title: "Ezarpenak", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi jakinarazpenak", checked: cfg.showNotifications, onChange: (v) => updateCfg({ showNotifications: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.DropdownItem, { label: "Burbuilaren posizioa", rgOptions: [
+                                { data: true, label: "Eskuinean" },
+                                { data: false, label: "Ezkerrean" },
+                            ], selectedOption: cfg.badgeOnRight, onChange: (o) => updateCfg({ badgeOnRight: o.data }) }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "Liburutegia", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi 'Euskaraz' atala", checked: cfg.showEuskarazSection, onChange: (v) => updateCfg({ showEuskarazSection: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi instalatutakoak soilik "Euskaraz" atalean', checked: cfg.euskarazInstalledOnly, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazInstalledOnly: v }) }) })] }), SP_JSX.jsx(DFL.PanelSection, { children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onClose, children: "\u2190 Itzuli" }) }) })] }));
 }
 function Content() {
     const [localizedGames, setLocalizedGames] = SP_REACT.useState(getInstalledFromCache);
@@ -892,30 +904,19 @@ function patchLibrary() {
 }
 // --- Plugin entry ---
 var index = definePlugin(() => {
-    routerHook.addGlobalComponent("EzDeck13Badge", LocalizationBadge);
     routerHook.addGlobalComponent("EzDeck13GamePopup", GameInstallPopupGlobal);
     const libraryPatch = patchLibrary();
+    const gameDetailsPatch = patchGameDetailsRoute();
     let initTriggered = false;
-    let lastPath = '';
     const interval = setInterval(() => {
-        // Delay init until appStore is populated so toasts render correctly
         if (!initTriggered) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const allApps = window.appStore?.allApps ?? [];
             if (allApps.length > 0) {
                 initTriggered = true;
                 initPlugin();
+                clearInterval(interval);
             }
-        }
-        const path = window.location.pathname;
-        if (path === lastPath)
-            return;
-        lastPath = path;
-        const match = path.match(/^\/routes\/library\/app\/(\d+)/);
-        const steamId = match ? match[1] : null;
-        if (steamId !== currentLocalizedSteamId) {
-            currentLocalizedSteamId = steamId;
-            onGameChange?.(steamId);
         }
     }, 500);
     return {
@@ -926,7 +927,7 @@ var index = definePlugin(() => {
         onDismount() {
             clearInterval(interval);
             routerHook.removePatch("/library", libraryPatch);
-            routerHook.removeGlobalComponent("EzDeck13Badge");
+            routerHook.removePatch("/library/app/:appid", gameDetailsPatch);
             routerHook.removeGlobalComponent("EzDeck13GamePopup");
         },
     };

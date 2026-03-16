@@ -9,6 +9,10 @@ import {
   Navigation,
   afterPatch,
   findInReactTree,
+  createReactTreePatcher,
+  appDetailsClasses,
+  appDetailsHeaderClasses,
+  DropdownItem,
   gamepadTabbedPageClasses,
   wrapReactType,
   replacePatch,
@@ -55,11 +59,12 @@ const CONFIG_KEY = 'ezdeck13_config';
 
 interface PluginConfig {
   showNotifications: boolean;
+  badgeOnRight: boolean;
   showEuskarazSection: boolean;
   euskarazInstalledOnly: boolean;
 }
 
-const defaultConfig: PluginConfig = { showNotifications: true, showEuskarazSection: true, euskarazInstalledOnly: false };
+const defaultConfig: PluginConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazInstalledOnly: false };
 
 function loadConfig(): PluginConfig {
   try {
@@ -201,10 +206,6 @@ function isGameInstalled(steamId: string): boolean {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return allApps.some((app: any) => String(app.appid) === steamId && app.installed);
 }
-
-// Shared state: module-level interval notifies the global badge component
-let currentLocalizedSteamId: string | null = null;
-let onGameChange: ((steamId: string | null) => void) | null = null;
 
 // Global popup (sidebar-triggered): renders outside sidebar stacking context
 let globalPopupGame: LocalizedGame | null = null;
@@ -696,87 +697,67 @@ function InstallPopup({ game, steamId, onClose }: {
   );
 }
 
-// --- Badge (addGlobalComponent) ---
+// --- Badge (injected into game header via route patch) ---
 
-function LocalizationBadge() {
-  const [steamId, setSteamId] = useState<string | null>(currentLocalizedSteamId);
+function InlineGameBadge({ steamId }: { steamId: string }) {
   const [ready, setReady] = useState(false);
-  const [popupOpen, setPopupOpen] = useState(false);
-  const [badgeRegEntry, setBadgeRegEntry] = useState<RegistryEntry | undefined>(undefined);
+  const [regEntry, setRegEntry] = useState<RegistryEntry | undefined>(undefined);
+  const [badgeOnRight, setBadgeOnRight] = useState(() => pluginConfig.badgeOnRight);
 
   useEffect(() => {
-    onGameChange = (id) => {
-      setSteamId(id);
-      setPopupOpen(false);
-      setReady(false);
-      setBadgeRegEntry(undefined);
-    };
-    return () => { onGameChange = null; };
-  }, []);
-
-  useEffect(() => {
-    if (!steamId) return;
     initPlugin().then(() => {
-      setBadgeRegEntry(loadRegistry().get(steamId));
+      setRegEntry(loadRegistry().get(steamId));
       setReady(true);
     });
   }, [steamId]);
 
   useEffect(() => {
-    if (!steamId) return;
-    const refresh = () => setBadgeRegEntry(loadRegistry().get(steamId));
+    const refresh = () => setRegEntry(loadRegistry().get(steamId));
     registryUpdateListeners.add(refresh);
     return () => { registryUpdateListeners.delete(refresh); };
   }, [steamId]);
 
-  if (!steamId || !ready || badgeRegEntry?.state === 'missing') return null;
+  useEffect(() => {
+    const refresh = () => setBadgeOnRight(pluginConfig.badgeOnRight);
+    configListeners.add(refresh);
+    return () => { configListeners.delete(refresh); };
+  }, []);
+
+  if (!ready || regEntry?.state === 'missing') return null;
 
   const game = localizedGamesMap.get(steamId);
   if (!game) return null;
 
   const badgeLabel =
-    badgeRegEntry?.state === 'installed' ? "Itzulpena instalatuta dago!" :
-    badgeRegEntry?.state === 'updateAvailable' ? "Eguneratzea eskuragarri dago!" :
+    regEntry?.state === 'installed' ? "Itzulpena instalatuta dago!" :
+    regEntry?.state === 'updateAvailable' ? "Eguneratzea eskuragarri dago!" :
     "Joko hau euskaraz dago!";
 
   const buttonLabel =
-    (badgeRegEntry?.state === 'installed' || badgeRegEntry?.state === 'updateAvailable')
+    (regEntry?.state === 'installed' || regEntry?.state === 'updateAvailable')
       ? "Kudeatu"
       : "Jarri euskaraz";
 
-  const closeBtn = (
-    <button
-      onClick={() => setSteamId(null)}
-      tabIndex={0}
-      style={{
-        background: "none", border: "none",
-        color: "rgba(255,255,255,0.4)",
-        cursor: "pointer", fontSize: "0.85em",
-        padding: 0, lineHeight: 1, flexShrink: 0,
-      }}
-    >&#x2715;</button>
-  );
+  const badgeSide = badgeOnRight ? { right: "24px" } : { left: "24px" };
 
   if (game.official) {
     return (
       <div style={{
-        position: "fixed",
-        top: "52px",
-        right: "24px",
+        position: "absolute",
+        top: "46px",
+        ...badgeSide,
+        zIndex: 9999,
         background: "rgba(10, 10, 10, 0.9)",
         border: "1px solid rgba(255, 255, 255, 0.2)",
         borderRadius: "8px",
         padding: "10px 14px",
-        zIndex: 7999,
         display: "flex",
         alignItems: "center",
-        gap: "8px",
         minWidth: "180px",
       }}>
-        <span style={{ fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500, flex: 1 }}>
+        <span style={{ fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }}>
           Joko hau <strong style={{ color: accent }}>ofizialki euskaraz</strong> dago!
         </span>
-        {closeBtn}
       </div>
     );
   }
@@ -784,64 +765,104 @@ function LocalizationBadge() {
   return (
     <>
       <div style={{
-        position: "fixed",
-        top: "52px",
-        right: "24px",
+        position: "absolute",
+        top: "46px",
+        ...badgeSide,
+        zIndex: 9999,
         background: "rgba(10, 10, 10, 0.9)",
-        borderTop: "1px solid rgba(0, 155, 255, 0.45)",
+        borderTop: `1px solid ${blueBorder}`,
         borderRadius: "8px",
-        boxShadow: "rgba(0, 155, 255, 0.45) 0 2px 12px",
+        boxShadow: `${blueBorder} 0 2px 12px`,
         padding: "10px 14px",
-        zIndex: 7999,
         display: "flex",
         flexDirection: "column",
         alignItems: "stretch",
         gap: "8px",
         minWidth: "180px",
       }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
-          <span style={{ fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }}>
-            {badgeLabel}
-          </span>
-          {closeBtn}
-        </div>
-        {badgeRegEntry && (
-          <button
-            onClick={() => setPopupOpen(true)}
-            style={{
-              background: accentFaint,
-              border: "none",
-              borderTop: `1px solid rgba(255, 155, 0, 0.45)`,
-              borderRadius: "4px",
-              boxShadow: "rgba(255, 155, 0, 0.45) 0 2px 12px",
-              color: accent,
-              padding: "6px 12px",
-              cursor: "pointer",
-              fontSize: "1em",
-              fontWeight: "bold",
-              textTransform: "uppercase",
-            }}
-          >
-            <ImEllo style={{
-              position: "relative",
-              top: "2px",
-            }} />&nbsp;&nbsp;&nbsp;{buttonLabel}
-          </button>
+        <style>{`.ez13-badge-btn:focus { box-shadow: 0 0 0 2px ${accent}, 0 0 18px 4px ${accentFaint} !important; outline: none; }`}</style>
+        <span style={{ fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }}>
+          {badgeLabel}
+        </span>
+        {regEntry && (
+          <Focusable flow-children="row">
+            <DialogButton
+              className="ez13-badge-btn"
+              onClick={() => { globalPopupGame = game; onGlobalPopupChange?.(game); }}
+              style={{
+                background: accentFaint,
+                borderTop: `1px solid rgba(255, 155, 0, 0.45)`,
+                boxShadow: "rgba(255, 155, 0, 0.45) 0 2px 12px",
+                color: accent,
+                fontSize: "1em",
+                fontWeight: "bold",
+                textTransform: "uppercase",
+              }}
+            >
+              <ImEllo style={{ position: "relative", top: "2px" }} />&nbsp;&nbsp;&nbsp;{buttonLabel}
+            </DialogButton>
+          </Focusable>
         )}
       </div>
 
-      {popupOpen && game && (
-        <InstallPopup
-          game={game}
-          steamId={steamId}
-          onClose={() => {
-            setPopupOpen(false);
-            setBadgeRegEntry(steamId ? loadRegistry().get(steamId) : undefined);
-          }}
-        />
-      )}
     </>
   );
+}
+
+// --- Route patch: inject InlineGameBadge into game header ---
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function patchGameDetailsRoute(): any {
+  return routerHook.addPatch("/library/app/:appid", (routerTree: any) => {
+    const routeProps = findInReactTree(routerTree, (x: any) => x?.renderFunc);
+    if (!routeProps || (routeProps.renderFunc as any).__ezdeck13Patched) return routerTree;
+
+    const patchHandler = createReactTreePatcher(
+      [
+        (tree: any) =>
+          findInReactTree(tree, (x: any) => x?.props?.children?.props?.overview)?.props?.children,
+      ],
+      (_args: any[], ret: any) => {
+        const overview = findInReactTree(
+          ret,
+          (x: any) => x?.props?.children?.props?.overview,
+        )?.props?.children?.props?.overview;
+        const steamIdStr = overview?.appid?.toString();
+        if (!steamIdStr) return ret;
+
+        const innerContainer = findInReactTree(ret, (x: any) =>
+          Array.isArray(x?.props?.children) &&
+          x?.props?.className?.includes?.(appDetailsClasses?.InnerContainer)
+        );
+        const headerContainer = findInReactTree(ret, (x: any) =>
+          Array.isArray(x?.props?.children) &&
+          (x?.props?.className?.includes?.(appDetailsClasses?.Header) ||
+            x?.props?.className?.includes?.(appDetailsHeaderClasses?.TopCapsule))
+        );
+
+        const container = innerContainer || headerContainer;
+        if (!container) return ret;
+
+        if (!Array.isArray(container.props.children)) {
+          container.props.children = [container.props.children];
+        }
+
+        const key = `ezdeck13-badge-${steamIdStr}`;
+        const alreadyHas = container.props.children.some((c: any) => c?.key === key);
+        if (!alreadyHas) {
+          container.props.children.splice(0, 0,
+            <InlineGameBadge key={key} steamId={steamIdStr} />
+          );
+        }
+
+        return ret;
+      },
+    );
+    afterPatch(routeProps, "renderFunc", patchHandler);
+
+    (routeProps.renderFunc as any).__ezdeck13Patched = true;
+    return routerTree;
+  });
 }
 
 // --- Global popup (triggered from sidebar) ---
@@ -899,6 +920,17 @@ function ConfigView({ onClose }: { onClose: () => void }) {
             label="Erakutsi jakinarazpenak"
             checked={cfg.showNotifications}
             onChange={(v: boolean) => updateCfg({ showNotifications: v })}
+          />
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <DropdownItem
+            label="Burbuilaren posizioa"
+            rgOptions={[
+              { data: true, label: "Eskuinean" },
+              { data: false, label: "Ezkerrean" },
+            ]}
+            selectedOption={cfg.badgeOnRight}
+            onChange={(o) => updateCfg({ badgeOnRight: o.data })}
           />
         </PanelSectionRow>
       </PanelSection>
@@ -1246,33 +1278,20 @@ function patchLibrary(): any {
 // --- Plugin entry ---
 
 export default definePlugin(() => {
-  routerHook.addGlobalComponent("EzDeck13Badge", LocalizationBadge);
   routerHook.addGlobalComponent("EzDeck13GamePopup", GameInstallPopupGlobal);
   const libraryPatch = patchLibrary();
+  const gameDetailsPatch = patchGameDetailsRoute();
 
   let initTriggered = false;
-  let lastPath = '';
   const interval = setInterval(() => {
-    // Delay init until appStore is populated so toasts render correctly
     if (!initTriggered) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const allApps: any[] = (window as any).appStore?.allApps ?? [];
       if (allApps.length > 0) {
         initTriggered = true;
         initPlugin();
+        clearInterval(interval);
       }
-    }
-
-    const path = window.location.pathname;
-    if (path === lastPath) return;
-    lastPath = path;
-
-    const match = path.match(/^\/routes\/library\/app\/(\d+)/);
-    const steamId = match ? match[1] : null;
-
-    if (steamId !== currentLocalizedSteamId) {
-      currentLocalizedSteamId = steamId;
-      onGameChange?.(steamId);
     }
   }, 500);
 
@@ -1284,7 +1303,7 @@ export default definePlugin(() => {
     onDismount() {
       clearInterval(interval);
       routerHook.removePatch("/library", libraryPatch);
-      routerHook.removeGlobalComponent("EzDeck13Badge");
+      routerHook.removePatch("/library/app/:appid", gameDetailsPatch);
       routerHook.removeGlobalComponent("EzDeck13GamePopup");
     },
   };
