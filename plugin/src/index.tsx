@@ -5,6 +5,7 @@ import {
   PanelSection,
   PanelSectionRow,
   ToggleField,
+  Field,
   staticClasses,
   Navigation,
   afterPatch,
@@ -12,7 +13,6 @@ import {
   createReactTreePatcher,
   appDetailsClasses,
   appDetailsHeaderClasses,
-  DropdownItem,
   gamepadTabbedPageClasses,
   wrapReactType,
   replacePatch,
@@ -923,15 +923,32 @@ function ConfigView({ onClose }: { onClose: () => void }) {
           />
         </PanelSectionRow>
         <PanelSectionRow>
-          <DropdownItem
-            label="Burbuilaren posizioa"
-            rgOptions={[
-              { data: true, label: "Eskuinean" },
-              { data: false, label: "Ezkerrean" },
-            ]}
-            selectedOption={cfg.badgeOnRight}
-            onChange={(o) => updateCfg({ badgeOnRight: o.data })}
-          />
+          <Field label="Burbuilaren posizioa" childrenLayout="below">
+            <Focusable flow-children="row" style={{ display: "flex", gap: "6px" }}>
+              <DialogButton
+                disabled={!cfg.badgeOnRight}
+                onClick={() => updateCfg({ badgeOnRight: false })}
+                style={{
+                  flex: 1, fontSize: "0.75em", padding: "6px 4px", minWidth: 0,
+                  background: !cfg.badgeOnRight ? "rgba(255,155,0,0.25)" : "rgba(255,255,255,0.05)",
+                  borderTop: !cfg.badgeOnRight ? `1px solid ${accentBorder}` : "1px solid rgba(255,255,255,0.1)",
+                }}
+              >
+                Ezkerrean
+              </DialogButton>
+              <DialogButton
+                disabled={cfg.badgeOnRight}
+                onClick={() => updateCfg({ badgeOnRight: true })}
+                style={{
+                  flex: 1, fontSize: "0.75em", padding: "6px 4px", minWidth: 0,
+                  background: cfg.badgeOnRight ? "rgba(255,155,0,0.25)" : "rgba(255,255,255,0.05)",
+                  borderTop: cfg.badgeOnRight ? `1px solid ${accentBorder}` : "1px solid rgba(255,255,255,0.1)",
+                }}
+              >
+                Eskuinean
+              </DialogButton>
+            </Focusable>
+          </Field>
         </PanelSectionRow>
       </PanelSection>
       <PanelSection title="Liburutegia">
