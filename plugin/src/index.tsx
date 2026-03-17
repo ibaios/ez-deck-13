@@ -422,7 +422,7 @@ function InstallPopup({ game, steamId, onClose }: {
         position: "fixed", inset: 0,
         background: "rgba(0, 0, 0, 0.75)",
         zIndex: 8000,
-        display: "flex", alignItems: "center", justifyContent: "center",
+        display: "flex", alignItems: "center", justifyContent: "center", height: "100vh"
       }}
     >
       <div
@@ -637,6 +637,7 @@ function InstallPopup({ game, steamId, onClose }: {
                       </p>
                     </>
                   )}
+                <Focusable flow-children="row">
                 <div style={{
                   display: "grid",
                   gridTemplateColumns: game.installers.length === 1 ? "minmax(0, 1fr)" : "1fr 1fr",
@@ -657,6 +658,7 @@ function InstallPopup({ game, steamId, onClose }: {
                         background: blueFaint,
                       }}
                     >
+                      <style>{`.ez13-install-btn:focus { box-shadow: 0 0 0 2px white, 0 0 18px 4px ${blueFaint} !important; color: white; outline: none; }`}</style>
                       <p style={{ margin: 0, color: blueAccent, fontWeight: "bold", fontSize: "0.95em" }}>
                         {installer.label}
                       </p>
@@ -665,26 +667,28 @@ function InstallPopup({ game, steamId, onClose }: {
                           {installer.description}
                         </p>
                       )}
-                      <button
-                        onClick={() => startInstaller(installer, steamId)}
-                        style={{
-                          marginTop: "4px",
-                          background: blueAccent,
-                          border: "none",
-                          borderRadius: "2px",
-                          color: "#000",
-                          padding: "8px 16px",
-                          cursor: "pointer",
-                          fontSize: "0.9em",
-                          fontWeight: "bold",
-                          width: "100%",
-                        }}
-                      >
-                        INSTALATU
-                      </button>
+                        <DialogButton
+                          className="ez13-install-btn"
+                          onClick={() => startInstaller(installer, steamId)}
+                          style={{
+                            marginTop: "4px",
+                            background: blueAccent,
+                            border: "none",
+                            borderRadius: "2px",
+                            color: "#000",
+                            padding: "8px 16px",
+                            cursor: "pointer",
+                            fontSize: "0.9em",
+                            fontWeight: "bold",
+                            width: "100%",
+                          }}
+                        >
+                          INSTALATU
+                        </DialogButton>
                     </div>
                   ))}
                 </div>
+                </Focusable>
                 </>
               )}
 
@@ -703,6 +707,7 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
   const [ready, setReady] = useState(false);
   const [regEntry, setRegEntry] = useState<RegistryEntry | undefined>(undefined);
   const [badgeOnRight, setBadgeOnRight] = useState(() => pluginConfig.badgeOnRight);
+  const [showPopup, setShowPopup] = useState(false);
 
   useEffect(() => {
     initPlugin().then(() => {
@@ -746,7 +751,7 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
         position: "absolute",
         top: "46px",
         ...badgeSide,
-        zIndex: 9999,
+        zIndex: 7999,
         background: "rgba(10, 10, 10, 0.9)",
         border: "1px solid rgba(255, 255, 255, 0.2)",
         borderRadius: "8px",
@@ -768,7 +773,7 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
         position: "absolute",
         top: "46px",
         ...badgeSide,
-        zIndex: 9999,
+        zIndex: 7999,
         background: "rgba(10, 10, 10, 0.9)",
         borderTop: `1px solid ${blueBorder}`,
         borderRadius: "8px",
@@ -788,7 +793,7 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
           <Focusable flow-children="row">
             <DialogButton
               className="ez13-badge-btn"
-              onClick={() => { globalPopupGame = game; onGlobalPopupChange?.(game); }}
+              onClick={() => setShowPopup(true)}
               style={{
                 background: accentFaint,
                 borderTop: `1px solid rgba(255, 155, 0, 0.45)`,
@@ -805,6 +810,13 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
         )}
       </div>
 
+      {showPopup && (
+        <InstallPopup
+          game={game}
+          steamId={steamId}
+          onClose={() => setShowPopup(false)}
+        />
+      )}
     </>
   );
 }
