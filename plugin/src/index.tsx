@@ -937,24 +937,27 @@ function ConfigView({ onClose }: { onClose: () => void }) {
         <PanelSectionRow>
           <Field label="Burbuilaren posizioa" childrenLayout="below">
             <Focusable flow-children="row" style={{ display: "flex", gap: "6px" }}>
+              <style>{`.ez13-badge-position-btn:focus { background: #fff !important; color: #23262e !important; }`}</style>
               <DialogButton
-                disabled={!cfg.badgeOnRight}
+                className="ez13-badge-position-btn"
                 onClick={() => updateCfg({ badgeOnRight: false })}
                 style={{
                   flex: 1, fontSize: "0.75em", padding: "6px 4px", minWidth: 0,
-                  background: !cfg.badgeOnRight ? "rgba(255,155,0,0.25)" : "rgba(255,255,255,0.05)",
-                  borderTop: !cfg.badgeOnRight ? `1px solid ${accentBorder}` : "1px solid rgba(255,255,255,0.1)",
+                  background: !cfg.badgeOnRight ? "#1a9fff" : "rgba(255,255,255,0.05)",
+                  borderTop: !cfg.badgeOnRight ? `1px solid rgba(255,255,255,0.45)` : "1px solid rgba(255,255,255,0.1)",
+                  color: !cfg.badgeOnRight ? "#23262e" : "#fff",
                 }}
               >
                 Ezkerrean
               </DialogButton>
               <DialogButton
-                disabled={cfg.badgeOnRight}
+                className="ez13-badge-position-btn"
                 onClick={() => updateCfg({ badgeOnRight: true })}
                 style={{
                   flex: 1, fontSize: "0.75em", padding: "6px 4px", minWidth: 0,
-                  background: cfg.badgeOnRight ? "rgba(255,155,0,0.25)" : "rgba(255,255,255,0.05)",
-                  borderTop: cfg.badgeOnRight ? `1px solid ${accentBorder}` : "1px solid rgba(255,255,255,0.1)",
+                  background: cfg.badgeOnRight ? "#1a9fff" : "rgba(255,255,255,0.05)",
+                  borderTop: cfg.badgeOnRight ? `1px solid rgba(255,255,255,0.45)` : "1px solid rgba(255,255,255,0.1)",
+                  color: cfg.badgeOnRight ? "#23262e" : "#fff",
                 }}
               >
                 Eskuinean

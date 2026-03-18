@@ -689,14 +689,16 @@ function ConfigView({ onClose }) {
         saveConfig(next);
         notifyConfigUpdate();
     };
-    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs(DFL.PanelSection, { title: "Ezarpenak", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi jakinarazpenak", checked: cfg.showNotifications, onChange: (v) => updateCfg({ showNotifications: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "Burbuilaren posizioa", childrenLayout: "below", children: SP_JSX.jsxs(DFL.Focusable, { "flow-children": "row", style: { display: "flex", gap: "6px" }, children: [SP_JSX.jsx(DFL.DialogButton, { disabled: !cfg.badgeOnRight, onClick: () => updateCfg({ badgeOnRight: false }), style: {
+    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs(DFL.PanelSection, { title: "Ezarpenak", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi jakinarazpenak", checked: cfg.showNotifications, onChange: (v) => updateCfg({ showNotifications: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "Burbuilaren posizioa", childrenLayout: "below", children: SP_JSX.jsxs(DFL.Focusable, { "flow-children": "row", style: { display: "flex", gap: "6px" }, children: [SP_JSX.jsx("style", { children: `.ez13-badge-position-btn:focus { background: #fff !important; color: #23262e !important; }` }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-badge-position-btn", onClick: () => updateCfg({ badgeOnRight: false }), style: {
                                             flex: 1, fontSize: "0.75em", padding: "6px 4px", minWidth: 0,
-                                            background: !cfg.badgeOnRight ? "rgba(255,155,0,0.25)" : "rgba(255,255,255,0.05)",
-                                            borderTop: !cfg.badgeOnRight ? `1px solid ${accentBorder}` : "1px solid rgba(255,255,255,0.1)",
-                                        }, children: "Ezkerrean" }), SP_JSX.jsx(DFL.DialogButton, { disabled: cfg.badgeOnRight, onClick: () => updateCfg({ badgeOnRight: true }), style: {
+                                            background: !cfg.badgeOnRight ? "#1a9fff" : "rgba(255,255,255,0.05)",
+                                            borderTop: !cfg.badgeOnRight ? `1px solid rgba(255,255,255,0.45)` : "1px solid rgba(255,255,255,0.1)",
+                                            color: !cfg.badgeOnRight ? "#23262e" : "#fff",
+                                        }, children: "Ezkerrean" }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-badge-position-btn", onClick: () => updateCfg({ badgeOnRight: true }), style: {
                                             flex: 1, fontSize: "0.75em", padding: "6px 4px", minWidth: 0,
-                                            background: cfg.badgeOnRight ? "rgba(255,155,0,0.25)" : "rgba(255,255,255,0.05)",
-                                            borderTop: cfg.badgeOnRight ? `1px solid ${accentBorder}` : "1px solid rgba(255,255,255,0.1)",
+                                            background: cfg.badgeOnRight ? "#1a9fff" : "rgba(255,255,255,0.05)",
+                                            borderTop: cfg.badgeOnRight ? `1px solid rgba(255,255,255,0.45)` : "1px solid rgba(255,255,255,0.1)",
+                                            color: cfg.badgeOnRight ? "#23262e" : "#fff",
                                         }, children: "Eskuinean" })] }) }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "Liburutegia", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi 'Euskaraz' atala", checked: cfg.showEuskarazSection, onChange: (v) => updateCfg({ showEuskarazSection: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi instalatutakoak soilik "Euskaraz" atalean', checked: cfg.euskarazInstalledOnly, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazInstalledOnly: v }) }) })] }), SP_JSX.jsx(DFL.PanelSection, { children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onClose, children: "\u2190 Itzuli" }) }) })] }));
 }
 function Content() {
