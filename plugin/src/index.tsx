@@ -658,7 +658,7 @@ function InstallPopup({ game, steamId, onClose }: {
                         background: blueFaint,
                       }}
                     >
-                      <style>{`.ez13-install-btn:focus { box-shadow: 0 0 0 2px white, 0 0 18px 4px ${blueFaint} !important; color: white; outline: none; }`}</style>
+                      <style>{`.ez13-install-btn:focus { background: #adf !important; box-shadow: rgba(155, 155, 255, 0.55) 0px 2px 12px !important }`}</style>
                       <p style={{ margin: 0, color: blueAccent, fontWeight: "bold", fontSize: "0.95em" }}>
                         {installer.label}
                       </p>
