@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css?family=Roboto+Condensed&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css?family=Cutiva+Mono&display=swap" rel="stylesheet">
     <link href="/main.css?v=20260324" rel="stylesheet">
-    
+
     <style>
 
       .wizard-intro {
@@ -167,6 +167,141 @@
         display: block;
       }
 
+      /* Language list */
+      .hizkuntzak-block-inner {
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 7px;
+        padding: 14px 16px;
+        margin-bottom: 18px;
+      }
+
+      .hizkuntzak-block-inner > label {
+        display: block;
+        font-weight: 600;
+        font-size: 0.95em;
+        margin-bottom: 10px;
+      }
+
+      .hizkuntza-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+
+      .hizkuntza-row input[type="text"] {
+        padding: 7px 10px;
+        border-radius: 5px;
+        font-size: 0.9em;
+        font-family: inherit;
+        background: rgba(255,255,255,0.07);
+        border: 1px solid rgba(255,255,255,0.2);
+        color: inherit;
+      }
+
+      .hizkuntza-row input[type="text"]:focus {
+        outline: none;
+        border-color: rgba(255,255,255,0.5);
+      }
+
+      .hizkuntza-row .kod-input {
+        width: 72px;
+        flex: 0 0 72px;
+      }
+
+      .hizkuntza-row .izen-input {
+        flex: 1;
+      }
+
+      .btn-kendu {
+        flex: 0 0 auto;
+        background: rgba(255,80,80,0.12);
+        border: 1px solid rgba(255,80,80,0.25);
+        color: inherit;
+        padding: 6px 11px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 0.85em;
+        opacity: 0.85;
+        transition: background 0.15s;
+      }
+
+      .btn-kendu:hover:not(:disabled) {
+        background: rgba(255,80,80,0.25);
+        opacity: 1;
+      }
+
+      .btn-kendu:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+
+      .btn-gehitu {
+        margin-top: 4px;
+        background: rgba(255,255,255,0.07);
+        border: 1px solid rgba(255,255,255,0.18);
+        color: inherit;
+        padding: 7px 14px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 0.85em;
+        transition: background 0.15s;
+      }
+
+      .btn-gehitu:hover {
+        background: rgba(255,255,255,0.13);
+      }
+
+      /* URL entry list */
+      .url-entry {
+        margin-bottom: 10px;
+      }
+
+      .url-entry-main {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .url-entry-main input[type="url"] {
+        flex: 1;
+        padding: 9px 12px;
+        border-radius: 5px;
+        font-size: 0.95em;
+        font-family: inherit;
+        background: rgba(255,255,255,0.07);
+        border: 1px solid rgba(255,255,255,0.2);
+        color: inherit;
+      }
+
+      .url-entry-main input[type="url"]:focus {
+        outline: none;
+        border-color: rgba(255,255,255,0.5);
+      }
+
+      .url-suffix {
+        color: rgba(255,255,255,0.45);
+        font-family: monospace;
+        font-size: 0.85em;
+        white-space: nowrap;
+        flex: 0 0 auto;
+      }
+
+      .url-entry-previews {
+        margin-top: 4px;
+        padding-left: 4px;
+      }
+
+      .url-preview-line {
+        display: block;
+        font-family: monospace;
+        font-size: 0.82em;
+        color: rgba(255,255,255,0.38);
+        line-height: 1.6;
+        white-space: pre;
+      }
+
       /* Submit area */
       .submit-area {
         margin-top: 36px;
@@ -289,29 +424,26 @@
             </div>
           </div>
 
-          <!-- Itzultool (only Unity) -->
-          <div class="conditional field" id="itzultool-block">
-              <label>Itzultool erabili?</label>
-              <div class="radio-group">
-                <label class="radio-option">
-                  <input type="radio" name="itzultool" value="bai">
-                  Bai
-                </label>
-                <label class="radio-option">
-                  <input type="radio" name="itzultool" value="ez">
-                  Ez
-                </label>
-              </div>
+          <!-- Hizkuntzak zerrenda (conditional on hizkuntza_galdetu = bai) -->
+          <div class="conditional" id="hizkuntzak-block">
+            <div class="hizkuntzak-block-inner">
+              <label>Hizkuntzak</label>
+              <div id="hizkuntzak-zerrenda"></div>
+              <button type="button" id="hizkuntza-gehitu-btn" class="btn-gehitu">+ Hizkuntza gehitu</button>
+            </div>
           </div>
 
-          <!-- Beste bat motor (conditional) -->
+          <!-- Beste bat motor: l10n-url (conditional) -->
           <div class="conditional field" id="beste-itzulpen-block">
-              <label for="itzulpen-url">Itzulpen fitxategiaren URLa</label>
-              <input type="url" id="itzulpen-url" name="itzulpen_url" placeholder="https://...">
-            </div>
-            <div class="conditional field" style="margin-top: 14px;">
-              <label for="deskonprimatu-dir">Itzulpena deskonprimatzeko direktorioa</label>
-              <input type="text" id="deskonprimatu-dir" name="deskonprimatu_dir" placeholder="adib: NireJokoa_Data/StreamingAssets">
+            <label>l10n fitxategiaren URLa</label>
+            <div id="l10n-url-zerrenda"></div>
+            <button type="button" id="l10n-url-gehitu-btn" class="btn-gehitu">+ URL gehitu</button>
+          </div>
+
+          <!-- Beste bat motor: deskonprimatu direktorioa (conditional) -->
+          <div class="conditional field" id="deskonprimatu-block" style="margin-top: 14px;">
+            <label for="deskonprimatu-dir">Itzulpena deskonprimatzeko direktorioa</label>
+            <input type="text" id="deskonprimatu-dir" name="deskonprimatu_dir" placeholder="adib: NireJokoa_Data/StreamingAssets">
           </div>
 
           <!-- data.unity3d (only Unity) -->
@@ -329,7 +461,7 @@
               </div>
             </div>
 
-            <!-- data.unity3d konprimatuta (only if Q14 = bai) -->
+            <!-- data.unity3d konprimatuta (only if unity3d = bai) -->
             <div class="conditional field" id="unity3d-konprimatu-block">
                 <label>Baliabideen data.unity3d fitxategia konprimatuta dago?</label>
                 <div class="radio-group">
@@ -346,8 +478,9 @@
 
           <!-- Unity EMIP (conditional) -->
           <div class="conditional field" id="emip-block">
-              <label for="emip-url">EMIP fitxategiaren URLa</label>
-              <input type="url" id="emip-url" name="emip_url" placeholder="https://...">
+            <label>EMIP fitxategiaren URLa</label>
+            <div id="emip-url-zerrenda"></div>
+            <button type="button" id="emip-url-gehitu-btn" class="btn-gehitu">+ URL gehitu</button>
           </div>
 
         <!-- SECTION 4: ASCII artea -->
@@ -378,7 +511,7 @@
         <!-- SECTION 5: Unity ekintzak (conditional, TBD) -->
          <h4>Ekintzak</h4>
         <div id="unity-ekintzak-block">
-          
+
           <p style="margin: 0; opacity: 0.6; font-size: 0.9em; font-style: italic;">
             Laster definituko da atal hau.
           </p>
@@ -395,21 +528,208 @@
 
     <script>
     (function () {
-      const form = document.getElementById('wizard-form');
+      var form = document.getElementById('wizard-form');
 
-      // Helpers
-      function show(id) {
-        document.getElementById(id).classList.add('visible');
-      }
-      function hide(id) {
-        document.getElementById(id).classList.remove('visible');
-      }
+      // ── Helpers ──────────────────────────────────────────────────────────
+
+      function show(id) { document.getElementById(id).classList.add('visible'); }
+      function hide(id) { document.getElementById(id).classList.remove('visible'); }
       function radioVal(name) {
-        const el = form.querySelector('input[name="' + name + '"]:checked');
+        var el = form.querySelector('input[name="' + name + '"]:checked');
         return el ? el.value : null;
       }
 
-      // Q4 → Q5, Q6
+      // ── Language list ────────────────────────────────────────────────────
+
+      var hizkuntzak = [
+        { kod: 'es', izen: 'Gaztelania' },
+        { kod: 'fr', izen: 'Frantsesa' }
+      ];
+
+      function renderHizkuntzak() {
+        var zerrenda = document.getElementById('hizkuntzak-zerrenda');
+        zerrenda.innerHTML = '';
+        hizkuntzak.forEach(function (h, i) {
+          var row = document.createElement('div');
+          row.className = 'hizkuntza-row';
+
+          var kodInput = document.createElement('input');
+          kodInput.type = 'text';
+          kodInput.className = 'kod-input';
+          kodInput.placeholder = 'kod';
+          kodInput.value = h.kod;
+          kodInput.addEventListener('input', (function (idx) {
+            return function () {
+              hizkuntzak[idx].kod = this.value;
+              renderAllUrlEntries();
+            };
+          })(i));
+
+          var izenInput = document.createElement('input');
+          izenInput.type = 'text';
+          izenInput.className = 'izen-input';
+          izenInput.placeholder = 'izena';
+          izenInput.value = h.izen;
+          izenInput.addEventListener('input', (function (idx) {
+            return function () { hizkuntzak[idx].izen = this.value; };
+          })(i));
+
+          var kenduBtn = document.createElement('button');
+          kenduBtn.type = 'button';
+          kenduBtn.className = 'btn-kendu';
+          kenduBtn.textContent = '✕';
+          kenduBtn.disabled = hizkuntzak.length <= 2;
+          kenduBtn.addEventListener('click', (function (idx) {
+            return function () {
+              if (hizkuntzak.length > 2) {
+                hizkuntzak.splice(idx, 1);
+                renderHizkuntzak();
+                renderAllUrlEntries();
+              }
+            };
+          })(i));
+
+          row.appendChild(kodInput);
+          row.appendChild(izenInput);
+          row.appendChild(kenduBtn);
+          zerrenda.appendChild(row);
+        });
+      }
+
+      document.getElementById('hizkuntza-gehitu-btn').addEventListener('click', function () {
+        hizkuntzak.push({ kod: '', izen: '' });
+        renderHizkuntzak();
+        renderAllUrlEntries();
+      });
+
+      // ── URL entry lists ──────────────────────────────────────────────────
+
+      var emipUrls = [''];
+      var l10nUrls = [''];
+
+      function renderAllUrlEntries() {
+        renderUrlSection('emip-url-zerrenda', emipUrls, 'emip_url', '.emip');
+        renderUrlSection('l10n-url-zerrenda', l10nUrls, 'l10n_url', '.tar.xz');
+      }
+
+      function renderUrlSection(containerId, urlsArr, nameBase, ext) {
+        var container = document.getElementById(containerId);
+        var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
+
+        container.innerHTML = '';
+        urlsArr.forEach(function (val, i) {
+          var entry = document.createElement('div');
+          entry.className = 'url-entry';
+
+          // Main row: [input] [-es.ext] [✕]
+          var main = document.createElement('div');
+          main.className = 'url-entry-main';
+
+          var inp = document.createElement('input');
+          inp.type = 'url';
+          inp.name = nameBase + '_' + i;
+          inp.placeholder = 'https://...';
+          inp.value = val;
+
+          var kenduBtn = document.createElement('button');
+          kenduBtn.type = 'button';
+          kenduBtn.className = 'btn-kendu';
+          kenduBtn.textContent = '✕';
+          kenduBtn.disabled = urlsArr.length <= 1;
+
+          main.appendChild(inp);
+
+          if (multiLang) {
+            var firstSuffix = document.createElement('span');
+            firstSuffix.className = 'url-suffix';
+            firstSuffix.textContent = '-' + (hizkuntzak[0] && hizkuntzak[0].kod || '?') + ext;
+            main.appendChild(firstSuffix);
+          }
+
+          main.appendChild(kenduBtn);
+          entry.appendChild(main);
+
+          // Preview lines for languages 2..n
+          if (multiLang) {
+            var previews = document.createElement('div');
+            previews.className = 'url-entry-previews';
+
+            hizkuntzak.slice(1).forEach(function (h) {
+              var line = document.createElement('span');
+              line.className = 'url-preview-line';
+              line.textContent = '+ ' + (inp.value || '...') + '-' + (h.kod || '?') + ext;
+              previews.appendChild(line);
+            });
+
+            // Update previews live as user types
+            inp.addEventListener('input', (function (previewsEl, entryIdx) {
+              return function () {
+                urlsArr[entryIdx] = this.value;
+                updatePreviews(previewsEl, this.value, ext);
+              };
+            })(previews, i));
+
+            entry.appendChild(previews);
+          }
+
+          // Remove button handler (after previews are set up)
+          kenduBtn.addEventListener('click', (function (idx) {
+            return function () {
+              if (urlsArr.length > 1) {
+                urlsArr.splice(idx, 1);
+                renderUrlSection(containerId, urlsArr, nameBase, ext);
+              }
+            };
+          })(i));
+
+          // Plain input handler when not multi-lang
+          if (!multiLang) {
+            inp.addEventListener('input', (function (idx) {
+              return function () { urlsArr[idx] = this.value; };
+            })(i));
+          }
+
+          container.appendChild(entry);
+        });
+      }
+
+      function updatePreviews(previewsEl, baseVal, ext) {
+        var lines = previewsEl.querySelectorAll('.url-preview-line');
+        hizkuntzak.slice(1).forEach(function (h, j) {
+          if (lines[j]) {
+            lines[j].textContent = '+ ' + (baseVal || '...') + '-' + (h.kod || '?') + ext;
+          }
+        });
+      }
+
+      document.getElementById('emip-url-gehitu-btn').addEventListener('click', function () {
+        emipUrls.push('');
+        renderUrlSection('emip-url-zerrenda', emipUrls, 'emip_url', '.emip');
+      });
+
+      document.getElementById('l10n-url-gehitu-btn').addEventListener('click', function () {
+        l10nUrls.push('');
+        renderUrlSection('l10n-url-zerrenda', l10nUrls, 'l10n_url', '.tar.xz');
+      });
+
+      // ── hizkuntza_galdetu ────────────────────────────────────────────────
+
+      form.querySelectorAll('input[name="hizkuntza_galdetu"]').forEach(function (el) {
+        el.addEventListener('change', updateHizkuntzaGaldetu);
+      });
+
+      function updateHizkuntzaGaldetu() {
+        if (radioVal('hizkuntza_galdetu') === 'bai') {
+          show('hizkuntzak-block');
+          renderHizkuntzak();
+        } else {
+          hide('hizkuntzak-block');
+        }
+        renderAllUrlEntries();
+      }
+
+      // ── Dendak ──────────────────────────────────────────────────────────
+
       document.getElementById('denda-steam').addEventListener('change', updateDendak);
       document.getElementById('denda-gog').addEventListener('change', updateDendak);
       function updateDendak() {
@@ -417,28 +737,29 @@
         document.getElementById('denda-gog').checked   ? show('gog-karpeta-block')   : hide('gog-karpeta-block');
       }
 
-      // Q1 → Q8, Q11/Q12, Q13, Q14, Q15
+      // ── Motor ────────────────────────────────────────────────────────────
+
       form.querySelectorAll('input[name="motor"]').forEach(function (el) {
         el.addEventListener('change', updateMotor);
       });
       function updateMotor() {
         var val = radioVal('motor');
         if (val === 'unity') {
-          show('itzultool-block');
           hide('beste-itzulpen-block');
+          hide('deskonprimatu-block');
           show('unity3d-block');
           show('emip-block');
           show('unity-ekintzak-block');
         } else if (val === 'beste') {
-          hide('itzultool-block');
           show('beste-itzulpen-block');
+          show('deskonprimatu-block');
           hide('unity3d-block');
           hide('unity3d-konprimatu-block');
           hide('emip-block');
           hide('unity-ekintzak-block');
         } else {
-          hide('itzultool-block');
           hide('beste-itzulpen-block');
+          hide('deskonprimatu-block');
           hide('unity3d-block');
           hide('unity3d-konprimatu-block');
           hide('emip-block');
@@ -446,22 +767,29 @@
         }
       }
 
-      // Q14 → Q15
+      // ── unity3d → unity3d konprimatu ─────────────────────────────────────
+
       form.querySelectorAll('input[name="unity3d"]').forEach(function (el) {
         el.addEventListener('change', function () {
           radioVal('unity3d') === 'bai' ? show('unity3d-konprimatu-block') : hide('unity3d-konprimatu-block');
         });
       });
 
-      // Q9, Q10: ASCII art checkboxes
+      // ── ASCII art checkboxes ─────────────────────────────────────────────
+
       document.getElementById('ascii-hasiera-check').addEventListener('change', function () {
         this.checked ? document.getElementById('ascii-hasiera-block').classList.add('visible')
-                    : document.getElementById('ascii-hasiera-block').classList.remove('visible');
+                     : document.getElementById('ascii-hasiera-block').classList.remove('visible');
       });
       document.getElementById('ascii-amaiera-check').addEventListener('change', function () {
         this.checked ? document.getElementById('ascii-amaiera-block').classList.add('visible')
-                    : document.getElementById('ascii-amaiera-block').classList.remove('visible');
+                     : document.getElementById('ascii-amaiera-block').classList.remove('visible');
       });
+
+      // ── Initial render ───────────────────────────────────────────────────
+
+      renderAllUrlEntries();
+
     })();
     </script>
 
