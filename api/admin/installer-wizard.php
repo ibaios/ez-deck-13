@@ -280,6 +280,7 @@
         border-color: rgba(255,255,255,0.5);
       }
 
+      .url-prefix,
       .url-suffix {
         color: rgba(255,255,255,0.45);
         font-family: monospace;
@@ -406,6 +407,12 @@
             </div>
           </div>
 
+          <!-- Azpikarpeta -->
+          <div class="field">
+            <label for="subdir-input">Jokoko datuen azpikarpeta</label>
+            <input type="text" id="subdir-input" name="subdir" placeholder="adib: NireJokoa_Data/StreamingAssets">
+          </div>
+
         <!-- SECTION 3: Itzulpena -->
           <h4>Itzulpena</h4>
 
@@ -431,6 +438,12 @@
               <div id="hizkuntzak-zerrenda"></div>
               <button type="button" id="hizkuntza-gehitu-btn" class="btn-gehitu">+ Hizkuntza gehitu</button>
             </div>
+          </div>
+
+          <!-- Repo URL -->
+          <div class="field">
+            <label for="repo-url">Itzulpen fitxategiak dauden direktorioaren URLa</label>
+            <input type="url" id="repo-url" name="repo_url" placeholder="https://...">
           </div>
 
           <!-- Beste bat motor: l10n-url (conditional) -->
@@ -538,12 +551,27 @@
         var el = form.querySelector('input[name="' + name + '"]:checked');
         return el ? el.value : null;
       }
+      function getVal(id) {
+        var el = document.getElementById(id);
+        return el ? el.value : '';
+      }
+      function bashQuote(val) {
+        return '"' + val.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\$/g, '\\$').replace(/`/g, '\\`') + '"';
+      }
+      function sanitizeGameName(name) {
+        return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/ß/g, 'ss').replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/œ/g, 'oe')
+          .toLowerCase()
+          .replace(/[^a-z0-9 ]/g, '')
+          .trim()
+          .replace(/\s+/g, '-');
+      }
 
       // ── Language list ────────────────────────────────────────────────────
 
       var hizkuntzak = [
-        { kod: 'es', izen: 'Gaztelania' },
-        { kod: 'fr', izen: 'Frantsesa' }
+        { kodea: 'es', label: 'Gaztelania' },
+        { kodea: 'fr', label: 'Frantsesa' }
       ];
 
       function renderHizkuntzak() {
@@ -556,11 +584,11 @@
           var kodInput = document.createElement('input');
           kodInput.type = 'text';
           kodInput.className = 'kod-input';
-          kodInput.placeholder = 'kod';
-          kodInput.value = h.kod;
+          kodInput.placeholder = 'kodea';
+          kodInput.value = h.kodea;
           kodInput.addEventListener('input', (function (idx) {
             return function () {
-              hizkuntzak[idx].kod = this.value;
+              hizkuntzak[idx].kodea = this.value;
               renderAllUrlEntries();
             };
           })(i));
@@ -569,9 +597,9 @@
           izenInput.type = 'text';
           izenInput.className = 'izen-input';
           izenInput.placeholder = 'izena';
-          izenInput.value = h.izen;
+          izenInput.value = h.label;
           izenInput.addEventListener('input', (function (idx) {
-            return function () { hizkuntzak[idx].izen = this.value; };
+            return function () { hizkuntzak[idx].label = this.value; };
           })(i));
 
           var kenduBtn = document.createElement('button');
@@ -597,7 +625,7 @@
       }
 
       document.getElementById('hizkuntza-gehitu-btn').addEventListener('click', function () {
-        hizkuntzak.push({ kod: '', izen: '' });
+        hizkuntzak.push({ kodea: '', label: '' });
         renderHizkuntzak();
         renderAllUrlEntries();
       });
@@ -615,20 +643,28 @@
       function renderUrlSection(containerId, urlsArr, nameBase, ext) {
         var container = document.getElementById(containerId);
         var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
+        var repoPrefix = getVal('repo-url');
 
         container.innerHTML = '';
         urlsArr.forEach(function (val, i) {
           var entry = document.createElement('div');
           entry.className = 'url-entry';
 
-          // Main row: [input] [-es.ext] [✕]
+          // Main row: [repo-prefix][input][-es.ext][✕]
           var main = document.createElement('div');
           main.className = 'url-entry-main';
 
+          if (repoPrefix) {
+            var prefixSpan = document.createElement('span');
+            prefixSpan.className = 'url-prefix';
+            prefixSpan.textContent = repoPrefix;
+            main.appendChild(prefixSpan);
+          }
+
           var inp = document.createElement('input');
-          inp.type = 'url';
+          inp.type = 'text';
           inp.name = nameBase + '_' + i;
-          inp.placeholder = 'https://...';
+          inp.placeholder = '...';
           inp.value = val;
 
           var kenduBtn = document.createElement('button');
@@ -642,7 +678,7 @@
           if (multiLang) {
             var firstSuffix = document.createElement('span');
             firstSuffix.className = 'url-suffix';
-            firstSuffix.textContent = '-' + (hizkuntzak[0] && hizkuntzak[0].kod || '?') + ext;
+            firstSuffix.textContent = '-' + (hizkuntzak[0] && hizkuntzak[0].kodea || '?') + ext;
             main.appendChild(firstSuffix);
           }
 
@@ -657,7 +693,7 @@
             hizkuntzak.slice(1).forEach(function (h) {
               var line = document.createElement('span');
               line.className = 'url-preview-line';
-              line.textContent = '+ ' + (inp.value || '...') + '-' + (h.kod || '?') + ext;
+              line.textContent = '+ ' + repoPrefix + (inp.value || '...') + '-' + (h.kodea || '?') + ext;
               previews.appendChild(line);
             });
 
@@ -694,13 +730,16 @@
       }
 
       function updatePreviews(previewsEl, baseVal, ext) {
+        var repoPrefix = getVal('repo-url');
         var lines = previewsEl.querySelectorAll('.url-preview-line');
         hizkuntzak.slice(1).forEach(function (h, j) {
           if (lines[j]) {
-            lines[j].textContent = '+ ' + (baseVal || '...') + '-' + (h.kod || '?') + ext;
+            lines[j].textContent = '+ ' + repoPrefix + (baseVal || '...') + '-' + (h.kodea || '?') + ext;
           }
         });
       }
+
+      document.getElementById('repo-url').addEventListener('input', renderAllUrlEntries);
 
       document.getElementById('emip-url-gehitu-btn').addEventListener('click', function () {
         emipUrls.push('');
@@ -789,6 +828,367 @@
       // ── Initial render ───────────────────────────────────────────────────
 
       renderAllUrlEntries();
+
+      // ── Script sortzailea ────────────────────────────────────────────────
+
+      function generateScript() {
+        var lines = [];
+        var steamChecked = document.getElementById('denda-steam').checked;
+        var isUnity = radioVal('motor') === 'unity';
+        var hizkuntzaGaldetu = radioVal('hizkuntza_galdetu') === 'bai';
+
+        lines.push('#!/usr/bin/env bash');
+        lines.push('');
+
+        lines.push('gamename=' + bashQuote(getVal('joko-izena')));
+        lines.push('author=' + bashQuote(getVal('itzultzailea')));
+        lines.push('email=' + bashQuote(getVal('emaila')));
+        lines.push('');
+
+        if (steamChecked) {
+          lines.push('steamfolder=' + bashQuote(getVal('steam-karpeta')));
+        }
+        if (document.getElementById('denda-gog').checked) {
+          lines.push('gogfolder=' + bashQuote(getVal('gog-karpeta')));
+        }
+        lines.push('subdir=' + bashQuote(getVal('subdir-input')));
+        lines.push('');
+
+        lines.push('repourl=' + bashQuote(getVal('repo-url')));
+        if (isUnity) {
+          lines.push('itzultool_version=0.4');
+          lines.push('itzultool_filename=itzultool-"$itzultool_version"-linux-x64');
+        }
+
+        lines.push('tempfolder=' + sanitizeGameName(getVal('joko-izena')) + '-eu-instalazioa');
+        lines.push('');
+
+        var asciiHasiera = (form.querySelector('[name="ascii_hasiera"]') || {}).value || '';
+        var asciiAmaiera = (form.querySelector('[name="ascii_amaiera"]') || {}).value || '';
+
+        lines.push("ascii=$(cat <<'END'");
+        lines.push(asciiHasiera);
+        lines.push('END');
+        lines.push(')');
+        lines.push('');
+        lines.push("endascii=$(cat <<'END'");
+        lines.push(asciiAmaiera);
+        lines.push('END');
+        lines.push(')');
+
+        // ── FUNTZIOAK ──────────────────────────────────────────────────────
+        lines.push('');
+        lines.push('# FUNTZIOAK');
+        lines.push('');
+
+        if (hizkuntzaGaldetu) {
+          lines.push(generateChooseLangFunction());
+          lines.push('');
+        }
+        if (steamChecked) {
+          lines.push(generateGetSteamPathFunction());
+          lines.push('');
+        }
+        lines.push(generateSetPathManuallyFunction());
+        lines.push('');
+        lines.push(generateGetGamePathFunction(steamChecked));
+        lines.push('');
+        lines.push(generateCreateTempFolderFunction());
+        lines.push('');
+        lines.push(generateHandleErrorFunction());
+        if (isUnity) {
+          lines.push('');
+          lines.push(generateDownloadItzultoolFunction());
+          lines.push('');
+          lines.push(generateDownloadEmipFunction());
+          lines.push('');
+          lines.push(generateApplyEmipFunction());
+        }
+        lines.push('');
+        lines.push(generateFinalMessageFunction());
+
+        // ── EXEKUZIOA ──────────────────────────────────────────────────────
+        lines.push('');
+        lines.push('# EXEKUZIOA');
+        lines.push('');
+        lines.push('echo ""');
+        lines.push('echo "$ascii"');
+        lines.push('echo ""');
+        lines.push('echo "Itzultzailea: $author"');
+        lines.push('echo ""');
+        lines.push('echo "$gamename euskaraz - Instalatzen..."');
+        lines.push('');
+        lines.push('ok=1');
+
+        if (hizkuntzaGaldetu) {
+          lines.push('');
+          lines.push('choose_overridden_lang "${1:-}"');
+        }
+        lines.push('');
+        lines.push('get_game_path "${2:-}"');
+        lines.push('');
+        lines.push('create_temp_folder');
+        if (isUnity) {
+          lines.push('');
+          lines.push('download_itzultool');
+          lines.push('');
+          lines.push('download_emip');
+          lines.push('');
+          lines.push('apply_emip');
+        }
+        lines.push('');
+        lines.push('final_message');
+        lines.push('');
+        lines.push('exit 0');
+
+        return lines.join('\n');
+      }
+
+      function generateChooseLangFunction() {
+        var n = hizkuntzak.length;
+        var rangeStr = n === 2 ? '1 (' + hizkuntzak[0].label + ') edo 2 (' + hizkuntzak[1].label + ')' : '1-' + n;
+
+        var ifCond = hizkuntzak.map(function (h) {
+          return '"$1" == "' + h.kodea + '"';
+        }).join(' || ');
+
+        var promptLines = ['Zein hizkuntza gainidatzi nahi duzu?'];
+        hizkuntzak.forEach(function (h, i) {
+          promptLines.push('            ' + (i + 1) + ': ' + h.label);
+        });
+        promptLines.push('            (idatzi ' + rangeStr + ' eta sakatu SARTU tekla)');
+        promptLines.push('            ');
+
+        var caseLines = [];
+        hizkuntzak.forEach(function (h, i) {
+          caseLines.push('                ' + (i + 1) + " ) locale='" + h.kodea + "'; break;;");
+        });
+
+        return [
+          'choose_overridden_lang() {',
+          '    if [[ ' + ifCond + ' ]]; then',
+          '        locale="$1"',
+          '    else',
+          '        while true; do',
+          '            read -p "' + promptLines.join('\n') + '" esfr',
+          '            case $esfr in',
+        ].concat(caseLines).concat([
+          '                * ) echo "',
+          '                OKERREKO AUKERA. Idatzi ' + rangeStr + ' eta sakatu SARTU tekla.',
+          '                ";;',
+          '            esac',
+          '        done',
+          '    fi',
+          '}',
+        ]).join('\n');
+      }
+
+      function generateGetSteamPathFunction() {
+        return [
+          'get_steam_path() {',
+          '    echo "STEAM dendako jokoaren instalazioa bilatzen..."',
+          '    steamconfigpath=~/.steam/steam/config/libraryfolders.vdf',
+          '    if [[ ! -f "$steamconfigpath" ]]; then',
+          '        steamconfigpath=~/.var/app/com.valvesoftware.Steam/.local/share/Steam/config/libraryfolders.vdf',
+          '        if [[ ! -f "$steamconfigpath" ]]; then',
+          '            steamconfigpath=""',
+          '            echo "EZIN IZAN DA STEAM-EKO KONFIGURAZIO FITXATEGIA AURKITU."',
+          '        fi',
+          '    fi',
+          '',
+          '    if [[ ! -z "$steamconfigpath" ]]; then',
+          '        while read -r line; do',
+          '            if [[ $line == \\"path\\"* ]]; then',
+          "                base=$(echo $line | cut -d '\"' -f 4)",
+          '                optpath="$base"/steamapps/common/$steamfolder',
+          '                if [[ -d "$optpath" ]]; then',
+          '                    paths+=("$optpath")',
+          '                    #echo "Konfigurazioan $optpath aurkitu da..."',
+          '                fi',
+          '            fi',
+          '        done < "$steamconfigpath"',
+          '',
+          '        if [[ ${#paths[@]} > 0 ]]; then',
+          '            if [[ ${#paths[@]} == 1 ]]; then',
+          '                path=${paths[0]}',
+          '            else',
+          '                # Galdetu erabiltzaileari',
+          '                echo "Jokoarentzako karpeta posible bat baino gehiago aurkitu dira. Zein da jokoaren benetako karpeta?"',
+          '                select selpath in "${paths[@]}"; do',
+          '                    if [[ -z "$selpath" ]]; then',
+          "                        printf 'Okerreko aukera.\\n' \"$selpath\" >&2",
+          '                    else',
+          '                        path="$selpath"',
+          '                        break',
+          '                    fi',
+          '                done',
+          '            fi',
+          '        fi',
+          '    fi',
+          '}',
+        ].join('\n');
+      }
+
+      function generateSetPathManuallyFunction() {
+        return [
+          'set_path_manually() {',
+          '    read -p "Ez da jokoaren karpeta aurkitu. Idatzi eskuz non dagoen.',
+          '    (adb. /home/erabiltzailea/.steam/steam/steamapps/common/$steamfolder)',
+          '    Kokalekua: " path',
+          '    while [[ ! -d "$path" ]]; do',
+          '        read -p "Sartutako kokalekua ez da existitzen. Saiatu berriz.',
+          '        (adb. /home/erabiltzailea/.steam/steam/steamapps/common/$steamfolder)',
+          '        Kokalekua: " path',
+          '    done',
+          '}',
+        ].join('\n');
+      }
+
+      function generateGetGamePathFunction(steamChecked) {
+        var lines = [
+          'get_game_path() {',
+          '    path="$1"',
+          '    paths=()',
+          '',
+          '    if [[ -z "$path" ]]; then',
+        ];
+        if (steamChecked) {
+          lines.push('        get_steam_path');
+          lines.push('        if [[ -z "$path" ]]; then');
+          lines.push('            set_path_manually');
+          lines.push('        fi');
+        } else {
+          lines.push('        set_path_manually');
+        }
+        lines.push('    fi');
+        lines.push('');
+        lines.push('    echo "Path: $path"');
+        lines.push('    path="$path/$subdir"');
+        lines.push('}');
+        return lines.join('\n');
+      }
+
+      function generateCreateTempFolderFunction() {
+        return [
+          'create_temp_folder() {',
+          '    mkdir $tempfolder',
+          '    cd $tempfolder',
+          '}',
+        ].join('\n');
+      }
+
+      function generateHandleErrorFunction() {
+        return [
+          'handle_error() {',
+          '    if [[ $ok == 0 ]]; then',
+          '        echo "Huts egin du."',
+          '        echo "Instalazioko fitxategiak ezabatzen..."',
+          '        cd ..',
+          '        rm -R $tempfolder/',
+          '',
+          '        # Errorea',
+          '        echo ""',
+          '        echo "✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗"',
+          '        echo "✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗"',
+          '        echo ""',
+          '        echo "Arazoren bat gertatu da \'$gamename\' jokoaren euskaratzea instalatzean. Saiatu berriro edo idatzi $email helbidera lagun zaitzadan."',
+          '',
+          '        exit 1',
+          '    fi',
+          '}',
+        ].join('\n');
+      }
+
+      function generateDownloadItzultoolFunction() {
+        return [
+          'download_itzultool() {',
+          '    echo ""',
+          '    echo "ItzulTool deskargatzen..."',
+          '',
+          '    # Deskargatu ItzulTool',
+          '    wget https://github.com/ibaios/itzultool/releases/download/v"$itzultool_version"/"$itzultool_filename" || ok=0',
+          '',
+          '    handle_error',
+          '',
+          '    chmod +x ./"$itzultool_filename" || ok=0',
+          '',
+          '    handle_error',
+          '',
+          '    echo "Deskargatuta."',
+          '}',
+        ].join('\n');
+      }
+
+      function generateDownloadEmipFunction() {
+        var repoUrl = getVal('repo-url');
+        var lines = [
+          'download_emip() {',
+          '    echo ""',
+          '    echo "EMIP itzulpen-fitxategia deskargatzen..."',
+          '',
+        ];
+        emipUrls.forEach(function (url) {
+          if (url) {
+            lines.push('    wget "${repourl}' + url + '-${locale}.emip" || ok=0');
+            lines.push('');
+            lines.push('    handle_error');
+            lines.push('');
+          }
+        });
+        lines.push('    echo "Deskargatuta."');
+        lines.push('}');
+        return lines.join('\n');
+      }
+
+      function generateApplyEmipFunction() {
+        var repoUrl = getVal('repo-url');
+        var lines = [
+          'apply_emip() {',
+          '    echo ""',
+          '    echo "Itzulpena aplikatzen. Honek luze jo dezake..."',
+          '',
+        ];
+        emipUrls.forEach(function (basename) {
+          if (basename) {
+            lines.push('    ./"$itzultool_filename" applyemip ' + basename + '-${locale}.emip "$path" || ok=0');
+            lines.push('');
+            lines.push('    handle_error');
+            lines.push('');
+          }
+        });
+        lines.push('}');
+        return lines.join('\n');
+      }
+
+      function generateFinalMessageFunction() {
+        return [
+          'final_message() {',
+          '    echo ""',
+          '    echo "Instalazioko fitxategiak ezabatzen..."',
+          '    cd ..',
+          '    rm -R $tempfolder/',
+          '    echo "Eginda."',
+          '',
+          '    echo ""',
+          '    echo "$endascii"',
+          '    echo ""',
+          '    echo "✔  Instalazioa behar bezala burutu da."',
+          "    echo \"   Orain, '$gamename' euskaraz izango duzu.\"",
+          '}',
+        ].join('\n');
+      }
+
+      form.addEventListener('submit', function () {
+        var script = generateScript();
+        var filename = sanitizeGameName(getVal('joko-izena')) + '-eu-instalazioa.sh';
+        var blob = new Blob([script], { type: 'text/x-shellscript' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
 
     })();
     </script>
