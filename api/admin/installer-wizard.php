@@ -256,6 +256,7 @@
       /* URL entry list */
       .url-entry {
         margin-bottom: 10px;
+        font-size: 1rem;
       }
 
       .url-entry-main {
@@ -264,7 +265,7 @@
         gap: 6px;
       }
 
-      .url-entry-main input[type="url"] {
+      .url-entry-main input[type="text"] {
         flex: 1;
         padding: 9px 12px;
         border-radius: 5px;
@@ -273,6 +274,8 @@
         background: rgba(255,255,255,0.07);
         border: 1px solid rgba(255,255,255,0.2);
         color: inherit;
+        width: 14rem;
+        max-width: 14rem;
       }
 
       .url-entry-main input[type="url"]:focus {
@@ -450,13 +453,20 @@
           <div class="conditional field" id="beste-itzulpen-block">
             <label>l10n fitxategiaren URLa</label>
             <div id="l10n-url-zerrenda"></div>
-            <button type="button" id="l10n-url-gehitu-btn" class="btn-gehitu">+ URL gehitu</button>
+            <button type="button" id="l10n-url-gehitu-btn" class="btn-gehitu">+ Gehitu fitxategia</button>
           </div>
 
           <!-- Beste bat motor: deskonprimatu direktorioa (conditional) -->
           <div class="conditional field" id="deskonprimatu-block" style="margin-top: 14px;">
             <label for="deskonprimatu-dir">Itzulpena deskonprimatzeko direktorioa</label>
             <input type="text" id="deskonprimatu-dir" name="deskonprimatu_dir" placeholder="adib: NireJokoa_Data/StreamingAssets">
+          </div>
+
+          <!-- Unity EMIP (conditional) -->
+          <div class="conditional field" id="emip-block">
+            <label>EMIP fitxategiaren URLa</label>
+            <div id="emip-url-zerrenda"></div>
+            <button type="button" id="emip-url-gehitu-btn" class="btn-gehitu">+ Gehitu fitxategia</button>
           </div>
 
           <!-- data.unity3d (only Unity) -->
@@ -489,12 +499,6 @@
                 </div>
           </div>
 
-          <!-- Unity EMIP (conditional) -->
-          <div class="conditional field" id="emip-block">
-            <label>EMIP fitxategiaren URLa</label>
-            <div id="emip-url-zerrenda"></div>
-            <button type="button" id="emip-url-gehitu-btn" class="btn-gehitu">+ URL gehitu</button>
-          </div>
 
         <!-- SECTION 4: ASCII artea -->
           <h4>ASCII artea</h4>
@@ -520,15 +524,6 @@
               <textarea name="ascii_amaiera" placeholder="Idatzi ASCII artea hemen..."></textarea>
             </div>
           </div>
-
-        <!-- SECTION 5: Unity ekintzak (conditional, TBD) -->
-         <h4>Ekintzak</h4>
-        <div id="unity-ekintzak-block">
-
-          <p style="margin: 0; opacity: 0.6; font-size: 0.9em; font-style: italic;">
-            Laster definituko da atal hau.
-          </p>
-        </div>
 
         <!-- Submit -->
         <div class="submit-area">
@@ -788,21 +783,18 @@
           hide('deskonprimatu-block');
           show('unity3d-block');
           show('emip-block');
-          show('unity-ekintzak-block');
         } else if (val === 'beste') {
           show('beste-itzulpen-block');
           show('deskonprimatu-block');
           hide('unity3d-block');
           hide('unity3d-konprimatu-block');
           hide('emip-block');
-          hide('unity-ekintzak-block');
         } else {
           hide('beste-itzulpen-block');
           hide('deskonprimatu-block');
           hide('unity3d-block');
           hide('unity3d-konprimatu-block');
           hide('emip-block');
-          hide('unity-ekintzak-block');
         }
       }
 
