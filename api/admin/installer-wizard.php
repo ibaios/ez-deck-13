@@ -297,8 +297,7 @@
         background: rgba(255,255,255,0.07);
         border: 1px solid rgba(255,255,255,0.2);
         color: inherit;
-        width: 14rem;
-        max-width: 14rem;
+        width: 100%;
       }
 
       .url-entry-main input[type="text"]:focus,
@@ -346,17 +345,28 @@
       }
 
       .btn-sortu {
-        padding: 13px 36px;
-        font-size: 1.05em;
-        border-radius: 8px;
-        cursor: pointer;
+        box-shadow: 1px 1px 9px #599;
+        background-color: #133;
+        text-transform: uppercase;
+        color: #599;
+        padding: 0.5em 1em;
+        font-family: "Roboto Condensed", sans-serif;
         font-weight: bold;
-        letter-spacing: 0.04em;
-        transition: opacity 0.15s;
+        font-size: 1.2rem;
+        margin: 1em 0.5em 1em 0;
+        margin-right: 0.5em;
+        margin-left: 0px;
+        display: inline-block;
+        text-decoration: none;
+        border: none;
+        border-radius: 4em;
+        line-height: 1em;
       }
 
       .btn-sortu:hover {
-        opacity: 0.85;
+        box-shadow: 2px 2px 4px #133, -10px 14px 16px rgba(25, 100, 170, .7), 16px -15px 20px rgba(5, 120, 155, .4), -28px -4px 14px rgba(155, 100, 0, .5);
+        background-color: #ddd;
+        color: #133;
       }
     </style>
   </head>
