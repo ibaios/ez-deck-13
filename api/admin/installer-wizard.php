@@ -256,16 +256,39 @@
       /* URL entry list */
       .url-entry {
         margin-bottom: 10px;
+        padding: 10px 12px;
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 6px;
         font-size: 1rem;
+      }
+
+      .url-entry-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+
+      .url-entry-title {
+        font-size: 0.85em;
+        font-weight: 600;
+        opacity: 0.75;
       }
 
       .url-entry-main {
         display: flex;
         align-items: center;
         gap: 6px;
+        margin-bottom: 6px;
       }
 
-      .url-entry-main input[type="text"] {
+      .url-entry-main:last-child {
+        margin-bottom: 0;
+      }
+
+      .url-entry-main input[type="text"],
+      .url-entry-main input[type="url"] {
         flex: 1;
         padding: 9px 12px;
         border-radius: 5px;
@@ -278,9 +301,19 @@
         max-width: 14rem;
       }
 
+      .url-entry-main input[type="text"]:focus,
       .url-entry-main input[type="url"]:focus {
         outline: none;
         border-color: rgba(255,255,255,0.5);
+      }
+
+      .url-lang-label {
+        color: rgba(255,255,255,0.6);
+        font-size: 0.85em;
+        flex: 0 0 110px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       .url-prefix,
@@ -443,17 +476,10 @@
             </div>
           </div>
 
-          <!-- Repo URL -->
-          <div class="field">
-            <label for="repo-url">Itzulpen fitxategiak dauden direktorioaren URLa</label>
-            <input type="url" id="repo-url" name="repo_url" placeholder="https://...">
-          </div>
-
           <!-- Beste bat motor: l10n-url (conditional) -->
           <div class="conditional field" id="beste-itzulpen-block">
-            <label>l10n fitxategiaren URLa</label>
+            <label>l10n fitxategia</label>
             <div id="l10n-url-zerrenda"></div>
-            <button type="button" id="l10n-url-gehitu-btn" class="btn-gehitu">+ Gehitu fitxategia</button>
           </div>
 
           <!-- Beste bat motor: deskonprimatu direktorioa (conditional) -->
@@ -464,7 +490,7 @@
 
           <!-- Unity EMIP (conditional) -->
           <div class="conditional field" id="emip-block">
-            <label>EMIP fitxategiaren URLa</label>
+            <label>EMIP fitxategiak</label>
             <div id="emip-url-zerrenda"></div>
             <button type="button" id="emip-url-gehitu-btn" class="btn-gehitu">+ Gehitu fitxategia</button>
           </div>
@@ -594,7 +620,10 @@
           izenInput.placeholder = 'izena';
           izenInput.value = h.label;
           izenInput.addEventListener('input', (function (idx) {
-            return function () { hizkuntzak[idx].label = this.value; };
+            return function () {
+              hizkuntzak[idx].label = this.value;
+              renderAllUrlEntries();
+            };
           })(i));
 
           var kenduBtn = document.createElement('button');
@@ -627,123 +656,99 @@
 
       // ── URL entry lists ──────────────────────────────────────────────────
 
-      var emipUrls = [''];
-      var l10nUrls = [''];
+      var emipRows = [{ single: '', byLang: {} }];
+      var l10nRows = [{ single: '', byLang: {} }];
 
       function renderAllUrlEntries() {
-        renderUrlSection('emip-url-zerrenda', emipUrls, 'emip_url', '.emip');
-        renderUrlSection('l10n-url-zerrenda', l10nUrls, 'l10n_url', '.tar.xz');
+        renderFileRows('emip-url-zerrenda', emipRows, 'emip_url', 'EMIP fitxategia', true);
+        renderFileRows('l10n-url-zerrenda', l10nRows, 'l10n_url', 'l10n fitxategia', false);
       }
 
-      function renderUrlSection(containerId, urlsArr, nameBase, ext) {
+      // ── File rows: full URL per file, per language ──────────────────────
+
+      function renderFileRows(containerId, rowsArr, nameBase, titleLabel, allowMultiple) {
         var container = document.getElementById(containerId);
+        if (!container) return;
         var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
-        var repoPrefix = getVal('repo-url');
 
         container.innerHTML = '';
-        urlsArr.forEach(function (val, i) {
+        rowsArr.forEach(function (row, i) {
           var entry = document.createElement('div');
           entry.className = 'url-entry';
 
-          // Main row: [repo-prefix][input][-es.ext][✕]
-          var main = document.createElement('div');
-          main.className = 'url-entry-main';
+          if (allowMultiple) {
+            var header = document.createElement('div');
+            header.className = 'url-entry-header';
 
-          if (repoPrefix) {
-            var prefixSpan = document.createElement('span');
-            prefixSpan.className = 'url-prefix';
-            prefixSpan.textContent = repoPrefix;
-            main.appendChild(prefixSpan);
-          }
+            var title = document.createElement('span');
+            title.className = 'url-entry-title';
+            title.textContent = titleLabel + ' #' + (i + 1);
+            header.appendChild(title);
 
-          var inp = document.createElement('input');
-          inp.type = 'text';
-          inp.name = nameBase + '_' + i;
-          inp.placeholder = '...';
-          inp.value = val;
-
-          var kenduBtn = document.createElement('button');
-          kenduBtn.type = 'button';
-          kenduBtn.className = 'btn-kendu';
-          kenduBtn.textContent = '✕';
-          kenduBtn.disabled = urlsArr.length <= 1;
-
-          main.appendChild(inp);
-
-          if (multiLang) {
-            var firstSuffix = document.createElement('span');
-            firstSuffix.className = 'url-suffix';
-            firstSuffix.textContent = '-' + (hizkuntzak[0] && hizkuntzak[0].kodea || '?') + ext;
-            main.appendChild(firstSuffix);
-          }
-
-          main.appendChild(kenduBtn);
-          entry.appendChild(main);
-
-          // Preview lines for languages 2..n
-          if (multiLang) {
-            var previews = document.createElement('div');
-            previews.className = 'url-entry-previews';
-
-            hizkuntzak.slice(1).forEach(function (h) {
-              var line = document.createElement('span');
-              line.className = 'url-preview-line';
-              line.textContent = '+ ' + repoPrefix + (inp.value || '...') + '-' + (h.kodea || '?') + ext;
-              previews.appendChild(line);
-            });
-
-            // Update previews live as user types
-            inp.addEventListener('input', (function (previewsEl, entryIdx) {
+            var kenduBtn = document.createElement('button');
+            kenduBtn.type = 'button';
+            kenduBtn.className = 'btn-kendu';
+            kenduBtn.textContent = '✕';
+            kenduBtn.disabled = rowsArr.length <= 1;
+            kenduBtn.addEventListener('click', (function (idx) {
               return function () {
-                urlsArr[entryIdx] = this.value;
-                updatePreviews(previewsEl, this.value, ext);
+                if (rowsArr.length > 1) {
+                  rowsArr.splice(idx, 1);
+                  renderFileRows(containerId, rowsArr, nameBase, titleLabel, allowMultiple);
+                }
               };
-            })(previews, i));
+            })(i));
+            header.appendChild(kenduBtn);
 
-            entry.appendChild(previews);
+            entry.appendChild(header);
           }
 
-          // Remove button handler (after previews are set up)
-          kenduBtn.addEventListener('click', (function (idx) {
-            return function () {
-              if (urlsArr.length > 1) {
-                urlsArr.splice(idx, 1);
-                renderUrlSection(containerId, urlsArr, nameBase, ext);
-              }
-            };
-          })(i));
+          if (multiLang) {
+            hizkuntzak.forEach(function (h, hi) {
+              var line = document.createElement('div');
+              line.className = 'url-entry-main';
 
-          // Plain input handler when not multi-lang
-          if (!multiLang) {
-            inp.addEventListener('input', (function (idx) {
-              return function () { urlsArr[idx] = this.value; };
-            })(i));
+              var label = document.createElement('span');
+              label.className = 'url-lang-label';
+              label.textContent = (h.label || h.kodea || '?') + ':';
+              line.appendChild(label);
+
+              var inp = document.createElement('input');
+              inp.type = 'url';
+              inp.name = nameBase + '_' + i + '_' + hi;
+              inp.placeholder = 'https://...';
+              inp.value = row.byLang[hi] || '';
+              inp.addEventListener('input', (function (r, idx) {
+                return function () { r.byLang[idx] = this.value; };
+              })(row, hi));
+              line.appendChild(inp);
+
+              entry.appendChild(line);
+            });
+          } else {
+            var line = document.createElement('div');
+            line.className = 'url-entry-main';
+
+            var inp = document.createElement('input');
+            inp.type = 'url';
+            inp.name = nameBase + '_' + i;
+            inp.placeholder = 'https://...';
+            inp.value = row.single || '';
+            inp.addEventListener('input', (function (r) {
+              return function () { r.single = this.value; };
+            })(row));
+            line.appendChild(inp);
+
+            entry.appendChild(line);
           }
 
           container.appendChild(entry);
         });
       }
 
-      function updatePreviews(previewsEl, baseVal, ext) {
-        var repoPrefix = getVal('repo-url');
-        var lines = previewsEl.querySelectorAll('.url-preview-line');
-        hizkuntzak.slice(1).forEach(function (h, j) {
-          if (lines[j]) {
-            lines[j].textContent = '+ ' + repoPrefix + (baseVal || '...') + '-' + (h.kodea || '?') + ext;
-          }
-        });
-      }
-
-      document.getElementById('repo-url').addEventListener('input', renderAllUrlEntries);
-
       document.getElementById('emip-url-gehitu-btn').addEventListener('click', function () {
-        emipUrls.push('');
-        renderUrlSection('emip-url-zerrenda', emipUrls, 'emip_url', '.emip');
-      });
-
-      document.getElementById('l10n-url-gehitu-btn').addEventListener('click', function () {
-        l10nUrls.push('');
-        renderUrlSection('l10n-url-zerrenda', l10nUrls, 'l10n_url', '.tar.xz');
+        emipRows.push({ single: '', byLang: {} });
+        renderFileRows('emip-url-zerrenda', emipRows, 'emip_url', 'EMIP fitxategia', true);
       });
 
       // ── hizkuntza_galdetu ────────────────────────────────────────────────
@@ -827,6 +832,7 @@
         var lines = [];
         var steamChecked = document.getElementById('denda-steam').checked;
         var isUnity = radioVal('motor') === 'unity';
+        var isBeste = radioVal('motor') === 'beste';
         var hizkuntzaGaldetu = radioVal('hizkuntza_galdetu') === 'bai';
 
         lines.push('#!/usr/bin/env bash');
@@ -846,7 +852,6 @@
         lines.push('subdir=' + bashQuote(getVal('subdir-input')));
         lines.push('');
 
-        lines.push('repourl=' + bashQuote(getVal('repo-url')));
         if (isUnity) {
           lines.push('itzultool_version=0.4');
           lines.push('itzultool_filename=itzultool-"$itzultool_version"-linux-x64');
@@ -895,6 +900,11 @@
           lines.push(generateDownloadEmipFunction());
           lines.push('');
           lines.push(generateApplyEmipFunction());
+        } else if (isBeste) {
+          lines.push('');
+          lines.push(generateDownloadL10nFunction());
+          lines.push('');
+          lines.push(generateApplyL10nFunction());
         }
         lines.push('');
         lines.push(generateFinalMessageFunction());
@@ -927,6 +937,11 @@
           lines.push('download_emip');
           lines.push('');
           lines.push('apply_emip');
+        } else if (isBeste) {
+          lines.push('');
+          lines.push('download_l10n');
+          lines.push('');
+          lines.push('apply_l10n');
         }
         lines.push('');
         lines.push('final_message');
@@ -1112,20 +1127,30 @@
       }
 
       function generateDownloadEmipFunction() {
-        var repoUrl = getVal('repo-url');
+        var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
         var lines = [
           'download_emip() {',
           '    echo ""',
           '    echo "EMIP itzulpen-fitxategia deskargatzen..."',
           '',
         ];
-        emipUrls.forEach(function (url) {
-          if (url) {
-            lines.push('    wget "${repourl}' + url + '-${locale}.emip" || ok=0');
-            lines.push('');
-            lines.push('    handle_error');
-            lines.push('');
+        emipRows.forEach(function (row, i) {
+          if (multiLang) {
+            var hasAny = hizkuntzak.some(function (h, hi) { return row.byLang[hi]; });
+            if (!hasAny) return;
+            lines.push('    case "$locale" in');
+            hizkuntzak.forEach(function (h, hi) {
+              lines.push('        ' + h.kodea + ' ) emip_url=' + bashQuote(row.byLang[hi] || '') + ' ;;');
+            });
+            lines.push('    esac');
+          } else {
+            if (!row.single) return;
+            lines.push('    emip_url=' + bashQuote(row.single));
           }
+          lines.push('    wget "$emip_url" -O emip_' + i + '.emip || ok=0');
+          lines.push('');
+          lines.push('    handle_error');
+          lines.push('');
         });
         lines.push('    echo "Deskargatuta."');
         lines.push('}');
@@ -1133,23 +1158,65 @@
       }
 
       function generateApplyEmipFunction() {
-        var repoUrl = getVal('repo-url');
+        var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
         var lines = [
           'apply_emip() {',
           '    echo ""',
           '    echo "Itzulpena aplikatzen. Honek luze jo dezake..."',
           '',
         ];
-        emipUrls.forEach(function (basename) {
-          if (basename) {
-            lines.push('    ./"$itzultool_filename" applyemip ' + basename + '-${locale}.emip "$path" || ok=0');
-            lines.push('');
-            lines.push('    handle_error');
-            lines.push('');
-          }
+        emipRows.forEach(function (row, i) {
+          var hasAny = multiLang
+            ? hizkuntzak.some(function (h, hi) { return row.byLang[hi]; })
+            : !!row.single;
+          if (!hasAny) return;
+          lines.push('    ./"$itzultool_filename" applyemip emip_' + i + '.emip "$path" || ok=0');
+          lines.push('');
+          lines.push('    handle_error');
+          lines.push('');
         });
         lines.push('}');
         return lines.join('\n');
+      }
+
+      function generateDownloadL10nFunction() {
+        var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
+        var row = l10nRows[0];
+        var lines = [
+          'download_l10n() {',
+          '    echo ""',
+          '    echo "Itzulpen-fitxategia deskargatzen..."',
+          '',
+        ];
+        if (multiLang) {
+          lines.push('    case "$locale" in');
+          hizkuntzak.forEach(function (h, hi) {
+            lines.push('        ' + h.kodea + ' ) l10n_url=' + bashQuote(row.byLang[hi] || '') + ' ;;');
+          });
+          lines.push('    esac');
+        } else {
+          lines.push('    l10n_url=' + bashQuote(row.single || ''));
+        }
+        lines.push('    wget "$l10n_url" -O l10n.zip || ok=0');
+        lines.push('');
+        lines.push('    handle_error');
+        lines.push('');
+        lines.push('    echo "Deskargatuta."');
+        lines.push('}');
+        return lines.join('\n');
+      }
+
+      function generateApplyL10nFunction() {
+        return [
+          'apply_l10n() {',
+          '    echo ""',
+          '    echo "Itzulpena deskonprimatzen..."',
+          '',
+          '    unzip -o l10n.zip -d "$path" || ok=0',
+          '',
+          '    handle_error',
+          '}',
+        ].join('\n');
       }
 
       function generateFinalMessageFunction() {
