@@ -1,7 +1,29 @@
 <?php
 error_reporting(0);
 header('Cache-Control: no-store, no-cache, must-revalidate');
-$DATA_FILE = __DIR__ . '/../data/games.json';
+$HUB_FILE = __DIR__ . '/../data/hub-ofiziala.json';
+
+function load_sources() {
+    global $HUB_FILE;
+    $content = @file_get_contents($HUB_FILE);
+    $hub = $content !== false ? json_decode($content, true) : null;
+    return (is_array($hub) && is_array($hub['sources'] ?? null)) ? $hub['sources'] : [];
+}
+
+// Only accept sources that point to a local .json file we can read/write.
+function source_filename($url) {
+    $path = parse_url($url, PHP_URL_PATH);
+    $name = $path ? basename($path) : '';
+    if (!preg_match('/^[a-zA-Z0-9\-_]+\.json$/', $name)) return null;
+    return $name;
+}
+
+$sources = load_sources();
+$sourceIndex = isset($_POST['source']) ? (int)$_POST['source'] : (int)($_GET['source'] ?? 0);
+if ($sourceIndex < 0 || $sourceIndex >= count($sources)) $sourceIndex = 0;
+$sourceUrl = $sources[$sourceIndex] ?? null;
+$sourceFilename = $sourceUrl ? source_filename($sourceUrl) : null;
+$DATA_FILE = __DIR__ . '/../data/' . ($sourceFilename ?: 'games.json');
 
 function load_games() {
     global $DATA_FILE;
@@ -53,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id = (int)($_POST['id'] ?? 0);
         $games = array_filter($games, fn($g) => $g['id'] !== $id);
         save_games($games);
-        header('Location: games.php?msg=' . urlencode("Jokoa ezabatuta."));
+        header('Location: games.php?source=' . $sourceIndex . '&msg=' . urlencode("Jokoa ezabatuta."));
         exit;
 
     } elseif ($action === 'add' || $action === 'update') {
@@ -84,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         save_games($games);
-        header('Location: games.php?msg=' . urlencode($success));
+        header('Location: games.php?source=' . $sourceIndex . '&msg=' . urlencode($success));
         exit;
     }
 }
@@ -177,11 +199,33 @@ button, .btn {
 
 <?php if ($msg): ?><div class="msg-ok"><?= $msg ?></div><?php endif; ?>
 
+<!-- SOURCE SELECTOR -->
+<div class="card">
+  <?php if ($sources): ?>
+    <div class="field" style="max-width: 640px;">
+      <label>Iturria (hub-ofiziala.json)</label>
+      <select onchange="window.location.href = 'games.php?source=' + this.value">
+        <?php foreach ($sources as $i => $src): ?>
+          <option value="<?= $i ?>" <?= $i === $sourceIndex ? 'selected' : '' ?>>
+            <?= htmlspecialchars(source_filename($src) ?: $src) ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <?php if (!$sourceFilename): ?>
+      <p style="color:#cc2200;">Hautatutako iturria (<?= htmlspecialchars($sourceUrl) ?>) ez da fitxategi lokal baliogarria; "games.json" erakusten ari da ordez.</p>
+    <?php endif; ?>
+  <?php else: ?>
+    <p style="color:#cc2200;">Ez da iturririk aurkitu hub-ofiziala.json fitxategian. "games.json" erakusten ari da lehenetsita.</p>
+  <?php endif; ?>
+</div>
+
 <!-- ADD / EDIT FORM -->
 <div class="card">
   <h2><?= $editGame ? 'Jokoa editatu (id: ' . $editGame['id'] . ')' : 'Joko berria gehitu' ?></h2>
   <form method="POST" action="games.php" id="game-form">
     <input type="hidden" name="action" value="<?= $editGame ? 'update' : 'add' ?>">
+    <input type="hidden" name="source" value="<?= $sourceIndex ?>">
     <?php if ($editGame): ?>
       <input type="hidden" name="id" value="<?= $editGame['id'] ?>">
     <?php endif; ?>
@@ -229,7 +273,7 @@ button, .btn {
     <div style="margin-top: 20px;">
       <button type="submit" class="btn btn-primary"><?= $editGame ? 'Eguneratu' : 'Gehitu' ?></button>
       <?php if ($editGame): ?>
-        <a href="games.php" class="btn btn-secondary">Utzi</a>
+        <a href="games.php?source=<?= $sourceIndex ?>" class="btn btn-secondary">Utzi</a>
       <?php endif; ?>
     </div>
   </form>
@@ -266,9 +310,10 @@ button, .btn {
         <td><?= count($g['installers'] ?? []) ?></td>
         <td><?= htmlspecialchars($g['lastUpdated'] ?? '') ?></td>
         <td>
-          <a href="games.php?edit=<?= $g['id'] ?>" class="btn btn-secondary btn-small">Editatu</a>
+          <a href="games.php?source=<?= $sourceIndex ?>&edit=<?= $g['id'] ?>" class="btn btn-secondary btn-small">Editatu</a>
           <form method="POST" action="games.php" style="display:inline" onsubmit="return confirm('Ziur zaude?')">
             <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="source" value="<?= $sourceIndex ?>">
             <input type="hidden" name="id" value="<?= $g['id'] ?>">
             <button type="submit" class="btn btn-danger btn-small">Ezabatu</button>
           </form>
