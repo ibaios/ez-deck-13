@@ -380,7 +380,7 @@
 
         <h3>Instalazio scripten sortzailea</h3>
 
-        <p class="wizard-intro">Galdera hauei erantzun eta instalazio script-a automatikoki sortuko da.</p>
+        <p class="wizard-intro">Erantzun galdera hauei, eta GNU/Linux + Steam Deck sistemetan erabiltzeko instalazio scripta sortuko da automatikoki.</p>
 
         <!-- SECTION 1: Oinarrizko datuak -->
 
@@ -389,7 +389,7 @@
           <!-- Jokoaren izena -->
           <div class="field">
             <label for="joko-izena">Jokoaren izena</label>
-            <input type="text" id="joko-izena" name="joko_izena" placeholder="adib: Nire Jokoa">
+            <input type="text" id="joko-izena" name="joko_izena" placeholder="adb. Nire Jokoa">
           </div>
 
           <!-- Motorra -->
@@ -397,7 +397,7 @@
             <label>Zer motor erabilita garatu dute jokoa?</label>
             <div class="radio-group">
               <label class="radio-option">
-                <input type="radio" name="motor" value="unity" required>
+                <input type="radio" name="motor" value="unity" required checked>
                 Unity
               </label>
               <label class="radio-option">
@@ -416,7 +416,7 @@
           <!-- Emaila -->
           <div class="field">
             <label for="emaila">Harremanetarako email helbidea</label>
-            <input type="email" id="emaila" name="emaila" placeholder="adib: kontaktua@adibidea.eus">
+            <input type="email" id="emaila" name="emaila" placeholder="adb. kontaktua@adibidea.eus">
           </div>
 
         <!-- SECTION 2: Dendak -->
@@ -441,7 +441,7 @@
           <div class="conditional" id="steam-karpeta-block">
             <div class="field">
               <label for="steam-karpeta">Steameko karpetaren izena</label>
-              <input type="text" id="steam-karpeta" name="steam_karpeta" placeholder="adib: NireJokoa">
+              <input type="text" id="steam-karpeta" name="steam_karpeta" placeholder="adb. NireJokoa">
             </div>
           </div>
 
@@ -449,14 +449,16 @@
           <div class="conditional" id="gog-karpeta-block">
             <div class="field">
               <label for="gog-karpeta">GOGeko karpetaren izena</label>
-              <input type="text" id="gog-karpeta" name="gog_karpeta" placeholder="adib: Nire Jokoa">
+              <input type="text" id="gog-karpeta" name="gog_karpeta" placeholder="adb. NireJokoa">
             </div>
           </div>
 
           <!-- Azpikarpeta -->
-          <div class="field">
-            <label for="subdir-input">Jokoko datuen azpikarpeta</label>
-            <input type="text" id="subdir-input" name="subdir" placeholder="adib: NireJokoa_Data/StreamingAssets">
+          <div class="conditional" id="azpikarpeta-block">
+            <div class="field">
+              <label for="subdir-input">Jokoko datuen azpikarpeta</label>
+              <input type="text" id="subdir-input" name="subdir" placeholder="adb. NireJokoa_Data">
+            </div>
           </div>
 
         <!-- SECTION 3: Itzulpena -->
@@ -471,41 +473,35 @@
                 Bai
               </label>
               <label class="radio-option">
-                <input type="radio" name="hizkuntza_galdetu" value="ez">
+                <input type="radio" name="hizkuntza_galdetu" value="ez" checked>
                 Ez
               </label>
             </div>
           </div>
 
-          <!-- Hizkuntzak zerrenda (conditional on hizkuntza_galdetu = bai) -->
+          <!-- Hizkuntzen zerrenda -->
           <div class="conditional" id="hizkuntzak-block">
             <div class="hizkuntzak-block-inner">
               <label>Hizkuntzak</label>
               <div id="hizkuntzak-zerrenda"></div>
-              <button type="button" id="hizkuntza-gehitu-btn" class="btn-gehitu">+ Hizkuntza gehitu</button>
+              <button type="button" id="hizkuntza-gehitu-btn" class="btn-gehitu">+ Gehitu hizkuntza</button>
             </div>
           </div>
 
-          <!-- Beste bat motor: l10n-url (conditional) -->
+          <!-- Beste bat -->
           <div class="conditional field" id="beste-itzulpen-block">
-            <label>l10n fitxategia</label>
+            <label>Itzulpenaren ZIP fitxategia</label>
             <div id="l10n-url-zerrenda"></div>
           </div>
 
-          <!-- Beste bat motor: deskonprimatu direktorioa (conditional) -->
-          <div class="conditional field" id="deskonprimatu-block" style="margin-top: 14px;">
-            <label for="deskonprimatu-dir">Itzulpena deskonprimatzeko direktorioa</label>
-            <input type="text" id="deskonprimatu-dir" name="deskonprimatu_dir" placeholder="adib: NireJokoa_Data/StreamingAssets">
-          </div>
-
-          <!-- Unity EMIP (conditional) -->
+          <!-- Unity EMIP -->
           <div class="conditional field" id="emip-block">
             <label>EMIP fitxategiak</label>
             <div id="emip-url-zerrenda"></div>
             <button type="button" id="emip-url-gehitu-btn" class="btn-gehitu">+ Gehitu fitxategia</button>
           </div>
 
-          <!-- data.unity3d (only Unity) -->
+          <!-- data.unity3d -->
           <div class="conditional field" id="unity3d-block">
               <label>Baliabideak data.unity3d fitxategi batean daude?</label>
               <div class="radio-group">
@@ -514,13 +510,13 @@
                   Bai
                 </label>
                 <label class="radio-option">
-                  <input type="radio" name="unity3d" value="ez">
+                  <input type="radio" name="unity3d" value="ez" checked>
                   Ez
                 </label>
               </div>
             </div>
 
-            <!-- data.unity3d konprimatuta (only if unity3d = bai) -->
+            <!-- data.unity3d konprimatuta -->
             <div class="conditional field" id="unity3d-konprimatu-block">
                 <label>Baliabideen data.unity3d fitxategia konprimatuta dago?</label>
                 <div class="radio-group">
@@ -529,7 +525,7 @@
                     Bai
                   </label>
                   <label class="radio-option">
-                    <input type="radio" name="unity3d_konprimatu" value="ez">
+                    <input type="radio" name="unity3d_konprimatu" value="ez" checked>
                     Ez
                   </label>
                 </div>
@@ -783,7 +779,8 @@
       document.getElementById('denda-gog').addEventListener('change', updateDendak);
       function updateDendak() {
         document.getElementById('denda-steam').checked ? show('steam-karpeta-block') : hide('steam-karpeta-block');
-        document.getElementById('denda-gog').checked   ? show('gog-karpeta-block')   : hide('gog-karpeta-block');
+        document.getElementById('denda-gog').checked ? show('gog-karpeta-block') : hide('gog-karpeta-block');
+        document.getElementById('denda-steam').checked || document.getElementById('denda-gog').checked ? show('azpikarpeta-block') : hide('azpikarpeta-block');
       }
 
       // ── Motor ────────────────────────────────────────────────────────────
@@ -795,18 +792,15 @@
         var val = radioVal('motor');
         if (val === 'unity') {
           hide('beste-itzulpen-block');
-          hide('deskonprimatu-block');
           show('unity3d-block');
           show('emip-block');
         } else if (val === 'beste') {
           show('beste-itzulpen-block');
-          show('deskonprimatu-block');
           hide('unity3d-block');
           hide('unity3d-konprimatu-block');
           hide('emip-block');
         } else {
           hide('beste-itzulpen-block');
-          hide('deskonprimatu-block');
           hide('unity3d-block');
           hide('unity3d-konprimatu-block');
           hide('emip-block');
@@ -816,25 +810,29 @@
       // ── unity3d → unity3d konprimatu ─────────────────────────────────────
 
       form.querySelectorAll('input[name="unity3d"]').forEach(function (el) {
-        el.addEventListener('change', function () {
-          radioVal('unity3d') === 'bai' ? show('unity3d-konprimatu-block') : hide('unity3d-konprimatu-block');
-        });
+        el.addEventListener('change', updateUnity3d);
       });
+      function updateUnity3d() {
+        radioVal('unity3d') === 'bai' ? show('unity3d-konprimatu-block') : hide('unity3d-konprimatu-block');
+      }
 
       // ── ASCII art checkboxes ─────────────────────────────────────────────
 
-      document.getElementById('ascii-hasiera-check').addEventListener('change', function () {
-        this.checked ? document.getElementById('ascii-hasiera-block').classList.add('visible')
-                     : document.getElementById('ascii-hasiera-block').classList.remove('visible');
-      });
-      document.getElementById('ascii-amaiera-check').addEventListener('change', function () {
-        this.checked ? document.getElementById('ascii-amaiera-block').classList.add('visible')
-                     : document.getElementById('ascii-amaiera-block').classList.remove('visible');
-      });
+      document.getElementById('ascii-hasiera-check').addEventListener('change', updateAscii);
+      document.getElementById('ascii-amaiera-check').addEventListener('change', updateAscii);
+      function updateAscii() {
+        document.getElementById('ascii-hasiera-check').checked ? show('ascii-hasiera-block') : hide('ascii-hasiera-block');
+        document.getElementById('ascii-amaiera-check').checked ? show('ascii-amaiera-block') : hide('ascii-amaiera-block');
+      }
 
       // ── Initial render ───────────────────────────────────────────────────
 
-      renderAllUrlEntries();
+      // Aplikatu HTMLko lehenetsitako balioak (checked) blokeetan
+      updateDendak();
+      updateUnity3d();
+      updateMotor(); // updateUnity3d() ondoren: Unity ez bada konprimatu-blokea ezkutatzen du
+      updateAscii();
+      updateHizkuntzaGaldetu(); // renderAllUrlEntries() ere deitzen du
 
       // ── Script sortzailea ────────────────────────────────────────────────
 
@@ -1144,14 +1142,6 @@
         ].join('\n');
       }
 
-      // Bash aldagai-izenetan erabiltzeko hizkuntza-kodea (adib: pt-BR → pt_BR)
-      function langVarSuffix(kodea) {
-        return kodea.replace(/[^a-zA-Z0-9_]/g, '_');
-      }
-
-      // Bash-en $locale-tik aldagai-izenaren atzizkia lortzeko adierazpena
-      var LOCALE_SUFFIX = '${locale}';
-
       function filledRows(rowsArr) {
         var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
         return rowsArr.filter(function (row) {
@@ -1172,7 +1162,7 @@
           var base = numbered ? prefix + '_' + i : prefix;
           if (multiLang) {
             hizkuntzak.forEach(function (h, hi) {
-              lines.push(base + '_' + langVarSuffix(h.kodea) + '=' + bashQuote(row.byLang[hi] || ''));
+              lines.push(base + '_' + h.kodea + '=' + bashQuote(row.byLang[hi] || ''));
             });
           } else {
             lines.push(base + '=' + bashQuote(row.single || ''));
@@ -1183,7 +1173,7 @@
 
       function generateDownloadEmipFunction() {
         var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
-        var varName = multiLang ? 'emip_file_${i}_' + LOCALE_SUFFIX : 'emip_file_${i}';
+        var varName = multiLang ? 'emip_file_${i}_${locale}' : 'emip_file_${i}';
         return [
           'download_emip() {',
           '    echo ""',
@@ -1218,7 +1208,7 @@
 
       function generateDownloadL10nFunction() {
         var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
-        var varName = multiLang ? 'l10n_file_' + LOCALE_SUFFIX : 'l10n_file';
+        var varName = multiLang ? 'l10n_file_${locale}' : 'l10n_file';
         return [
           'download_l10n() {',
           '    echo ""',
