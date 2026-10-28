@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Instalatzailearen sorgailua</title>
+    <title>Instalazio scripten sortzailea</title>
 
     <link href="https://fonts.googleapis.com/css?family=Raleway&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css?family=Roboto&display=swap" rel="stylesheet">
@@ -870,6 +870,14 @@
         lines.push('tempfolder=' + sanitizeGameName(getVal('joko-izena')) + '-eu-instalazioa');
         lines.push('');
 
+        if (isUnity) {
+          lines.push(generateFileVars('emip_file', filledRows(emipRows), true));
+          lines.push('');
+        } else if (isBeste) {
+          lines.push(generateFileVars('l10n_file', l10nRows.slice(0, 1), false));
+          lines.push('');
+        }
+
         var asciiHasiera = (form.querySelector('[name="ascii_hasiera"]') || {}).value || '';
         var asciiAmaiera = (form.querySelector('[name="ascii_amaiera"]') || {}).value || '';
 
@@ -1136,84 +1144,94 @@
         ].join('\n');
       }
 
-      function generateDownloadEmipFunction() {
+      // Bash aldagai-izenetan erabiltzeko hizkuntza-kodea (adib: pt-BR → pt_BR)
+      function langVarSuffix(kodea) {
+        return kodea.replace(/[^a-zA-Z0-9_]/g, '_');
+      }
+
+      // Bash-en $locale-tik aldagai-izenaren atzizkia lortzeko adierazpena
+      var LOCALE_SUFFIX = '${locale}';
+
+      function filledRows(rowsArr) {
         var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
-        var lines = [
-          'download_emip() {',
-          '    echo ""',
-          '    echo "EMIP itzulpen-fitxategia deskargatzen..."',
-          '',
-        ];
-        emipRows.forEach(function (row, i) {
-          if (multiLang) {
-            var hasAny = hizkuntzak.some(function (h, hi) { return row.byLang[hi]; });
-            if (!hasAny) return;
-            lines.push('    case "$locale" in');
-            hizkuntzak.forEach(function (h, hi) {
-              lines.push('        ' + h.kodea + ' ) emip_url=' + bashQuote(row.byLang[hi] || '') + ' ;;');
-            });
-            lines.push('    esac');
-          } else {
-            if (!row.single) return;
-            lines.push('    emip_url=' + bashQuote(row.single));
-          }
-          lines.push('    wget "$emip_url" -O emip_' + i + '.emip || ok=0');
-          lines.push('');
-          lines.push('    handle_error');
-          lines.push('');
+        return rowsArr.filter(function (row) {
+          return multiLang
+            ? hizkuntzak.some(function (h, hi) { return row.byLang[hi]; })
+            : !!row.single;
         });
-        lines.push('    echo "Deskargatuta."');
-        lines.push('}');
+      }
+
+      // emip_file_0_es="..." / emip_file_0="..." / l10n_file_es="..." / l10n_file="..."
+      function generateFileVars(prefix, rows, numbered) {
+        var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
+        var lines = [];
+        if (numbered) {
+          lines.push('file_count=' + rows.length);
+        }
+        rows.forEach(function (row, i) {
+          var base = numbered ? prefix + '_' + i : prefix;
+          if (multiLang) {
+            hizkuntzak.forEach(function (h, hi) {
+              lines.push(base + '_' + langVarSuffix(h.kodea) + '=' + bashQuote(row.byLang[hi] || ''));
+            });
+          } else {
+            lines.push(base + '=' + bashQuote(row.single || ''));
+          }
+        });
         return lines.join('\n');
       }
 
-      function generateApplyEmipFunction() {
+      function generateDownloadEmipFunction() {
         var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
-        var lines = [
+        var varName = multiLang ? 'emip_file_${i}_' + LOCALE_SUFFIX : 'emip_file_${i}';
+        return [
+          'download_emip() {',
+          '    echo ""',
+          '    echo "EMIP itzulpen-fitxategiak deskargatzen..."',
+          '',
+          '    for (( i=0; i<file_count; i++ )); do',
+          '        varname="' + varName + '"',
+          '        wget "${!varname}" -O emip_"$i".emip || ok=0',
+          '',
+          '        handle_error',
+          '    done',
+          '',
+          '    echo "Deskargatuta."',
+          '}',
+        ].join('\n');
+      }
+
+      function generateApplyEmipFunction() {
+        return [
           'apply_emip() {',
           '    echo ""',
           '    echo "Itzulpena aplikatzen. Honek luze jo dezake..."',
           '',
-        ];
-        emipRows.forEach(function (row, i) {
-          var hasAny = multiLang
-            ? hizkuntzak.some(function (h, hi) { return row.byLang[hi]; })
-            : !!row.single;
-          if (!hasAny) return;
-          lines.push('    ./"$itzultool_filename" applyemip emip_' + i + '.emip "$path" || ok=0');
-          lines.push('');
-          lines.push('    handle_error');
-          lines.push('');
-        });
-        lines.push('}');
-        return lines.join('\n');
+          '    for (( i=0; i<file_count; i++ )); do',
+          '        ./"$itzultool_filename" applyemip emip_"$i".emip "$path" || ok=0',
+          '',
+          '        handle_error',
+          '    done',
+          '}',
+        ].join('\n');
       }
 
       function generateDownloadL10nFunction() {
         var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
-        var row = l10nRows[0];
-        var lines = [
+        var varName = multiLang ? 'l10n_file_' + LOCALE_SUFFIX : 'l10n_file';
+        return [
           'download_l10n() {',
           '    echo ""',
           '    echo "Itzulpen-fitxategia deskargatzen..."',
           '',
-        ];
-        if (multiLang) {
-          lines.push('    case "$locale" in');
-          hizkuntzak.forEach(function (h, hi) {
-            lines.push('        ' + h.kodea + ' ) l10n_url=' + bashQuote(row.byLang[hi] || '') + ' ;;');
-          });
-          lines.push('    esac');
-        } else {
-          lines.push('    l10n_url=' + bashQuote(row.single || ''));
-        }
-        lines.push('    wget "$l10n_url" -O l10n.zip || ok=0');
-        lines.push('');
-        lines.push('    handle_error');
-        lines.push('');
-        lines.push('    echo "Deskargatuta."');
-        lines.push('}');
-        return lines.join('\n');
+          '    varname="' + varName + '"',
+          '    wget "${!varname}" -O l10n.zip || ok=0',
+          '',
+          '    handle_error',
+          '',
+          '    echo "Deskargatuta."',
+          '}',
+        ].join('\n');
       }
 
       function generateApplyL10nFunction() {
@@ -1249,7 +1267,7 @@
 
       form.addEventListener('submit', function () {
         var script = generateScript();
-        var filename = sanitizeGameName(getVal('joko-izena')) + '-eu-instalazioa.sh';
+        var filename = sanitizeGameName(getVal('joko-izena')) + '-eu-instalatzailea.sh';
         var blob = new Blob([script], { type: 'text/x-shellscript' });
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
