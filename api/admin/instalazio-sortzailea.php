@@ -380,7 +380,25 @@
 
         <h3>Instalazio scripten sortzailea</h3>
 
-        <p class="wizard-intro">Erantzun galdera hauei, eta GNU/Linux + Steam Deck sistemetan erabiltzeko instalazio scripta sortuko da automatikoki.</p>
+        <p class="wizard-intro">Erantzun galdera hauei, eta <span id="sistema-izena">GNU/Linux + Steam Deck</span> sistemetan erabiltzeko instalazio scripta sortuko da automatikoki.</p>
+
+        <!-- SECTION 0: Sistema eragilea -->
+
+          <h4>Sistema eragilea</h4>
+
+          <div class="field">
+            <label>Zer sistematarako sortu nahi duzu instalatzailea?</label>
+            <div class="radio-group">
+              <label class="radio-option">
+                <input type="radio" name="sistema" value="linux" required checked>
+                GNU/Linux + Steam Deck
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="sistema" value="windows">
+                Windows
+              </label>
+            </div>
+          </div>
 
         <!-- SECTION 1: Oinarrizko datuak -->
 
@@ -584,6 +602,22 @@
       }
       function bashQuote(val) {
         return '"' + val.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\$/g, '\\$').replace(/`/g, '\\`') + '"';
+      }
+      // set "izena=balioa" (komatxoak kendu, % bikoiztu)
+      function batSet(name, val) {
+        return 'set "' + name + '=' + val.replace(/"/g, '').replace(/%/g, '%%') + '"';
+      }
+      // echo( testua — komatxoetatik kanpoko karaktere bereziei ihes egin
+      function batEcho(text) {
+        var out = '', inQuote = false;
+        for (var i = 0; i < text.length; i++) {
+          var c = text[i];
+          if (c === '"') inQuote = !inQuote;
+          if (c === '%') out += '%%';
+          else if (!inQuote && '^&|<>'.indexOf(c) !== -1) out += '^' + c;
+          else out += c;
+        }
+        return 'echo(' + out;
       }
       function sanitizeGameName(name) {
         return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -825,9 +859,20 @@
         document.getElementById('ascii-amaiera-check').checked ? show('ascii-amaiera-block') : hide('ascii-amaiera-block');
       }
 
+      // ── Sistema eragilea ─────────────────────────────────────────────────
+
+      form.querySelectorAll('input[name="sistema"]').forEach(function (el) {
+        el.addEventListener('change', updateSistema);
+      });
+      function updateSistema() {
+        document.getElementById('sistema-izena').textContent =
+          radioVal('sistema') === 'windows' ? 'Windows' : 'GNU/Linux + Steam Deck';
+      }
+
       // ── Initial render ───────────────────────────────────────────────────
 
       // Aplikatu HTMLko lehenetsitako balioak (checked) blokeetan
+      updateSistema();
       updateDendak();
       updateUnity3d();
       updateMotor(); // updateUnity3d() ondoren: Unity ez bada konprimatu-blokea ezkutatzen du
@@ -1152,20 +1197,21 @@
       }
 
       // emip_file_0_es="..." / emip_file_0="..." / l10n_file_es="..." / l10n_file="..."
-      function generateFileVars(prefix, rows, numbered) {
+      function generateFileVars(prefix, rows, numbered, isBat) {
         var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
+        var assign = isBat ? batSet : function (name, val) { return name + '=' + bashQuote(val); };
         var lines = [];
         if (numbered) {
-          lines.push('file_count=' + rows.length);
+          lines.push(isBat ? batSet('file_count', String(rows.length)) : 'file_count=' + rows.length);
         }
         rows.forEach(function (row, i) {
           var base = numbered ? prefix + '_' + i : prefix;
           if (multiLang) {
             hizkuntzak.forEach(function (h, hi) {
-              lines.push(base + '_' + h.kodea + '=' + bashQuote(row.byLang[hi] || ''));
+              lines.push(assign(base + '_' + h.kodea, row.byLang[hi] || ''));
             });
           } else {
-            lines.push(base + '=' + bashQuote(row.single || ''));
+            lines.push(assign(base, row.single || ''));
           }
         });
         return lines.join('\n');
@@ -1230,7 +1276,7 @@
           '    echo ""',
           '    echo "Itzulpena deskonprimatzen..."',
           '',
-          '    unzip -o l10n.zip -d "$path" || ok=0',
+          '    python3 -m zipfile -e l10n.zip "$path" || ok=0',
           '',
           '    handle_error',
           '}',
@@ -1255,10 +1301,405 @@
         ].join('\n');
       }
 
+      // ── Windows (.bat) script sortzailea ─────────────────────────────────
+
+      function generateBatScript() {
+        var lines = [];
+        var steamChecked = document.getElementById('denda-steam').checked;
+        var gogChecked = document.getElementById('denda-gog').checked;
+        var isUnity = radioVal('motor') === 'unity';
+        var isBeste = radioVal('motor') === 'beste';
+        var hizkuntzaGaldetu = radioVal('hizkuntza_galdetu') === 'bai';
+
+        lines.push('@echo off');
+        lines.push('chcp 65001 >nul');
+        lines.push('setlocal EnableExtensions DisableDelayedExpansion');
+        lines.push('');
+
+        lines.push(batSet('gamename', getVal('joko-izena')));
+        lines.push(batSet('author', getVal('itzultzailea')));
+        lines.push(batSet('email', getVal('emaila')));
+        lines.push('');
+
+        if (steamChecked) {
+          lines.push(batSet('steamfolder', getVal('steam-karpeta')));
+        }
+        if (gogChecked) {
+          lines.push(batSet('gogfolder', getVal('gog-karpeta')));
+        }
+        lines.push(batSet('subdir', getVal('subdir-input')));
+        lines.push('');
+
+        if (isUnity) {
+          lines.push('set "itzultool_version=0.4"');
+          lines.push('set "itzultool_filename=itzultool-%itzultool_version%-win-x64.exe"');
+        }
+
+        lines.push('set "tempfolder=%TEMP%\\' + sanitizeGameName(getVal('joko-izena')) + '-eu-instalazioa"');
+        lines.push('');
+
+        if (isUnity) {
+          lines.push(generateFileVars('emip_file', filledRows(emipRows), true, true));
+          lines.push('');
+        } else if (isBeste) {
+          lines.push(generateFileVars('l10n_file', l10nRows.slice(0, 1), false, true));
+          lines.push('');
+        }
+
+        // ── EXEKUZIOA ──────────────────────────────────────────────────────
+        lines.push(':: EXEKUZIOA');
+        lines.push('');
+        lines.push('echo.');
+        lines.push('call :print_ascii');
+        lines.push('echo.');
+        lines.push('setlocal EnableDelayedExpansion');
+        lines.push('echo(Itzultzailea: !author!');
+        lines.push('echo.');
+        lines.push('echo(!gamename! euskaraz - Instalatzen...');
+        lines.push('endlocal');
+
+        if (hizkuntzaGaldetu) {
+          lines.push('');
+          lines.push('call :choose_overridden_lang "%~1"');
+        }
+        lines.push('');
+        lines.push('call :get_game_path "%~2"');
+        var steps = ['create_temp_folder'];
+        if (isUnity) {
+          steps = steps.concat(['download_itzultool', 'download_emip', 'apply_emip']);
+        } else if (isBeste) {
+          steps = steps.concat(['download_l10n', 'apply_l10n']);
+        }
+        steps.forEach(function (step) {
+          lines.push('');
+          lines.push('call :' + step);
+          lines.push('if errorlevel 1 goto handle_error');
+        });
+        lines.push('');
+        lines.push('call :final_message');
+        lines.push('');
+        lines.push('echo.');
+        lines.push('echo Sakatu edozein tekla irteteko...');
+        lines.push('pause >nul');
+        lines.push('exit /b 0');
+
+        // ── FUNTZIOAK ──────────────────────────────────────────────────────
+        lines.push('');
+        lines.push(':: FUNTZIOAK');
+        lines.push('');
+
+        var asciiHasiera = (form.querySelector('[name="ascii_hasiera"]') || {}).value || '';
+        var asciiAmaiera = (form.querySelector('[name="ascii_amaiera"]') || {}).value || '';
+
+        lines.push(generateBatAsciiFunction('print_ascii', asciiHasiera));
+        lines.push('');
+        lines.push(generateBatAsciiFunction('print_endascii', asciiAmaiera));
+        lines.push('');
+        if (hizkuntzaGaldetu) {
+          lines.push(generateBatChooseLangFunction());
+          lines.push('');
+        }
+        if (steamChecked) {
+          lines.push(generateBatGetSteamPathFunction());
+          lines.push('');
+        }
+        lines.push(generateBatSetPathManuallyFunction(steamChecked, gogChecked));
+        lines.push('');
+        lines.push(generateBatGetGamePathFunction(steamChecked));
+        lines.push('');
+        lines.push(generateBatCreateTempFolderFunction());
+        lines.push('');
+        lines.push(generateBatHandleErrorFunction());
+        if (isUnity) {
+          lines.push('');
+          lines.push(generateBatDownloadItzultoolFunction());
+          lines.push('');
+          lines.push(generateBatDownloadEmipFunction());
+          lines.push('');
+          lines.push(generateBatApplyEmipFunction());
+        } else if (isBeste) {
+          lines.push('');
+          lines.push(generateBatDownloadL10nFunction());
+          lines.push('');
+          lines.push(generateBatApplyL10nFunction());
+        }
+        lines.push('');
+        lines.push(generateBatFinalMessageFunction());
+
+        // .bat fitxategiek CRLF behar dute (bestela goto/call etiketek huts egin dezakete)
+        return lines.join('\n').split('\n').join('\r\n') + '\r\n';
+      }
+
+      function generateBatAsciiFunction(label, text) {
+        var lines = [':' + label];
+        text.split(/\r?\n/).forEach(function (l) {
+          lines.push(batEcho(l));
+        });
+        lines.push('exit /b 0');
+        return lines.join('\n');
+      }
+
+      function generateBatChooseLangFunction() {
+        var n = hizkuntzak.length;
+        var rangeStr = n === 2 ? '1 (' + hizkuntzak[0].label + ') edo 2 (' + hizkuntzak[1].label + ')' : '1-' + n;
+
+        var lines = [
+          ':choose_overridden_lang',
+          'set "locale="',
+        ];
+        hizkuntzak.forEach(function (h) {
+          lines.push('if "%~1"=="' + h.kodea + '" set "locale=' + h.kodea + '"');
+        });
+        lines.push('if defined locale exit /b 0');
+        lines.push('');
+        lines.push(':choose_overridden_lang_loop');
+        lines.push('echo Zein hizkuntza gainidatzi nahi duzu?');
+        hizkuntzak.forEach(function (h, i) {
+          lines.push(batEcho('    ' + (i + 1) + ': ' + h.label));
+        });
+        lines.push(batEcho('    (idatzi ' + rangeStr + ' eta sakatu SARTU tekla)'));
+        lines.push('set "esfr="');
+        lines.push('set /p "esfr="');
+        hizkuntzak.forEach(function (h, i) {
+          lines.push('if "%esfr%"=="' + (i + 1) + '" set "locale=' + h.kodea + '"');
+        });
+        lines.push('if defined locale exit /b 0');
+        lines.push('echo.');
+        lines.push(batEcho('OKERREKO AUKERA. Idatzi ' + rangeStr + ' eta sakatu SARTU tekla.'));
+        lines.push('echo.');
+        lines.push('goto choose_overridden_lang_loop');
+        return lines.join('\n');
+      }
+
+      function generateBatGetSteamPathFunction() {
+        return [
+          ':get_steam_path',
+          'echo STEAM dendako jokoaren instalazioa bilatzen...',
+          'set "steampath="',
+          'for /f "tokens=2,*" %%a in (\'reg query "HKCU\\Software\\Valve\\Steam" /v SteamPath 2^>nul\') do set "steampath=%%b"',
+          'if not defined steampath set "steampath=%ProgramFiles(x86)%\\Steam"',
+          'set "steampath=%steampath:/=\\%"',
+          'set "steamconfigpath=%steampath%\\steamapps\\libraryfolders.vdf"',
+          'if not exist "%steamconfigpath%" set "steamconfigpath=%steampath%\\config\\libraryfolders.vdf"',
+          'if exist "%steamconfigpath%" goto get_steam_path_read',
+          'echo EZIN IZAN DA STEAM-EKO KONFIGURAZIO FITXATEGIA AURKITU.',
+          'exit /b 0',
+          '',
+          ':get_steam_path_read',
+          'set "paths_count=0"',
+          'for /f "usebackq tokens=1,*" %%a in ("%steamconfigpath%") do if /i "%%~a"=="path" call :add_steam_path "%%~b"',
+          'if %paths_count%==0 exit /b 0',
+          'if %paths_count%==1 set "gamepath=%path_1%"',
+          'if %paths_count%==1 exit /b 0',
+          '',
+          ':: Galdetu erabiltzaileari',
+          'echo Jokoarentzako karpeta posible bat baino gehiago aurkitu dira. Zein da jokoaren benetako karpeta?',
+          'set "i=1"',
+          ':get_steam_path_list',
+          'setlocal EnableDelayedExpansion',
+          'echo(%i%: !path_%i%!',
+          'endlocal',
+          'set /a i+=1',
+          'if %i% leq %paths_count% goto get_steam_path_list',
+          '',
+          ':get_steam_path_choose',
+          'set "selpath="',
+          'set /p "selpath=Aukera: "',
+          'set "gamepath="',
+          'if defined selpath call set "gamepath=%%path_%selpath%%%"',
+          'if defined gamepath exit /b 0',
+          'echo Okerreko aukera.',
+          'goto get_steam_path_choose',
+          '',
+          ':add_steam_path',
+          'set "base=%~1"',
+          'set "base=%base:\\\\=\\%"',
+          'if not exist "%base%\\steamapps\\common\\%steamfolder%\\" exit /b 0',
+          'set /a paths_count+=1',
+          'set "path_%paths_count%=%base%\\steamapps\\common\\%steamfolder%"',
+          'exit /b 0',
+        ].join('\n');
+      }
+
+      function generateBatSetPathManuallyFunction(steamChecked, gogChecked) {
+        var example = steamChecked
+          ? 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\!steamfolder!'
+          : gogChecked
+            ? 'C:\\Program Files (x86)\\GOG Galaxy\\Games\\!gogfolder!'
+            : 'C:\\Program Files (x86)\\...';
+        return [
+          ':set_path_manually',
+          'setlocal EnableDelayedExpansion',
+          'echo Ez da jokoaren karpeta aurkitu. Idatzi eskuz non dagoen.',
+          'echo((adb. ' + example + ')',
+          'endlocal',
+          ':set_path_manually_loop',
+          'set "gamepath="',
+          'set /p "gamepath=Kokalekua: "',
+          'if not defined gamepath goto set_path_manually_retry',
+          'set "gamepath=%gamepath:"=%"',
+          'if exist "%gamepath%\\" exit /b 0',
+          ':set_path_manually_retry',
+          'echo Sartutako kokalekua ez da existitzen. Saiatu berriz.',
+          'goto set_path_manually_loop',
+        ].join('\n');
+      }
+
+      function generateBatGetGamePathFunction(steamChecked) {
+        var lines = [
+          ':get_game_path',
+          'set "gamepath=%~1"',
+        ];
+        if (steamChecked) {
+          lines.push('if not defined gamepath call :get_steam_path');
+        }
+        lines.push('if not defined gamepath call :set_path_manually');
+        lines.push('if "%gamepath:~-1%"=="\\" set "gamepath=%gamepath:~0,-1%"');
+        lines.push('');
+        lines.push('setlocal EnableDelayedExpansion');
+        lines.push('echo(Path: !gamepath!');
+        lines.push('endlocal');
+        lines.push('if defined subdir set "gamepath=%gamepath%\\%subdir%"');
+        lines.push('exit /b 0');
+        return lines.join('\n');
+      }
+
+      function generateBatCreateTempFolderFunction() {
+        return [
+          ':create_temp_folder',
+          'if exist "%tempfolder%" rmdir /s /q "%tempfolder%"',
+          'mkdir "%tempfolder%" || exit /b 1',
+          'cd /d "%tempfolder%" || exit /b 1',
+          'exit /b 0',
+        ].join('\n');
+      }
+
+      function generateBatHandleErrorFunction() {
+        return [
+          ':handle_error',
+          'echo Huts egin du.',
+          'echo Instalazioko fitxategiak ezabatzen...',
+          'cd /d "%TEMP%"',
+          'if exist "%tempfolder%" rmdir /s /q "%tempfolder%"',
+          '',
+          ':: Errorea',
+          'echo.',
+          'echo ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗',
+          'echo ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗ ✗',
+          'echo.',
+          'setlocal EnableDelayedExpansion',
+          "echo(Arazoren bat gertatu da '!gamename!' jokoaren euskaratzea instalatzean. Saiatu berriro edo idatzi !email! helbidera lagun zaitzadan.",
+          'endlocal',
+          'echo.',
+          'echo Sakatu edozein tekla irteteko...',
+          'pause >nul',
+          'exit /b 1',
+        ].join('\n');
+      }
+
+      function generateBatDownloadItzultoolFunction() {
+        return [
+          ':download_itzultool',
+          'echo.',
+          'echo ItzulTool deskargatzen...',
+          '',
+          ':: Deskargatu ItzulTool',
+          'curl -fL "https://github.com/ibaios/itzultool/releases/download/v%itzultool_version%/%itzultool_filename%" -o "%itzultool_filename%" || exit /b 1',
+          '',
+          'echo Deskargatuta.',
+          'exit /b 0',
+        ].join('\n');
+      }
+
+      function generateBatDownloadEmipFunction() {
+        var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
+        var varName = multiLang ? 'emip_file_%i%_%locale%' : 'emip_file_%i%';
+        return [
+          ':download_emip',
+          'echo.',
+          'echo EMIP itzulpen-fitxategiak deskargatzen...',
+          '',
+          'set "i=0"',
+          ':download_emip_loop',
+          'if %i% geq %file_count% goto download_emip_end',
+          'call set "url=%%' + varName + '%%"',
+          'curl -fL "%url%" -o "emip_%i%.emip" || exit /b 1',
+          'set /a i+=1',
+          'goto download_emip_loop',
+          ':download_emip_end',
+          '',
+          'echo Deskargatuta.',
+          'exit /b 0',
+        ].join('\n');
+      }
+
+      function generateBatApplyEmipFunction() {
+        return [
+          ':apply_emip',
+          'echo.',
+          'echo Itzulpena aplikatzen. Honek luze jo dezake...',
+          '',
+          'set "i=0"',
+          ':apply_emip_loop',
+          'if %i% geq %file_count% exit /b 0',
+          '".\\%itzultool_filename%" applyemip "emip_%i%.emip" "%gamepath%" || exit /b 1',
+          'set /a i+=1',
+          'goto apply_emip_loop',
+        ].join('\n');
+      }
+
+      function generateBatDownloadL10nFunction() {
+        var multiLang = radioVal('hizkuntza_galdetu') === 'bai';
+        var varName = multiLang ? 'l10n_file_%locale%' : 'l10n_file';
+        return [
+          ':download_l10n',
+          'echo.',
+          'echo Itzulpen-fitxategia deskargatzen...',
+          '',
+          'call set "url=%%' + varName + '%%"',
+          'curl -fL "%url%" -o "l10n.zip" || exit /b 1',
+          '',
+          'echo Deskargatuta.',
+          'exit /b 0',
+        ].join('\n');
+      }
+
+      function generateBatApplyL10nFunction() {
+        return [
+          ':apply_l10n',
+          'echo.',
+          'echo Itzulpena deskonprimatzen...',
+          '',
+          'tar -xf "l10n.zip" -C "%gamepath%" || exit /b 1',
+          'exit /b 0',
+        ].join('\n');
+      }
+
+      function generateBatFinalMessageFunction() {
+        return [
+          ':final_message',
+          'echo.',
+          'echo Instalazioko fitxategiak ezabatzen...',
+          'cd /d "%TEMP%"',
+          'rmdir /s /q "%tempfolder%"',
+          'echo Eginda.',
+          '',
+          'echo.',
+          'call :print_endascii',
+          'echo.',
+          'echo ✔  Instalazioa behar bezala burutu da.',
+          'setlocal EnableDelayedExpansion',
+          "echo(   Orain, '!gamename!' euskaraz izango duzu.",
+          'endlocal',
+          'exit /b 0',
+        ].join('\n');
+      }
+
       form.addEventListener('submit', function () {
-        var script = generateScript();
-        var filename = sanitizeGameName(getVal('joko-izena')) + '-eu-instalatzailea.sh';
-        var blob = new Blob([script], { type: 'text/x-shellscript' });
+        var isWindows = radioVal('sistema') === 'windows';
+        var script = isWindows ? generateBatScript() : generateScript();
+        var filename = sanitizeGameName(getVal('joko-izena')) + '-eu-instalatzailea' + (isWindows ? '.bat' : '.sh');
+        var blob = new Blob([script], { type: isWindows ? 'application/x-bat' : 'text/x-shellscript' });
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
         a.href = url;
