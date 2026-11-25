@@ -416,6 +416,14 @@ function InstallPopup({ game, steamId, onClose }: {
     }
   }, [liveOutput]);
 
+  // When the install finishes (success or failure), focus the close button
+  const closeBtnRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (phase !== 'done') return;
+    const t = setTimeout(() => { try { closeBtnRef.current?.focus(); } catch {} }, 100);
+    return () => clearTimeout(t);
+  }, [phase]);
+
   return (
     <div
       onClick={onClose}
@@ -622,6 +630,27 @@ function InstallPopup({ game, steamId, onClose }: {
                       {result.errorMsg}
                     </pre>
                   )}
+                  <Focusable flow-children="row" style={{ marginTop: "12px", display: "flex", justifyContent: "flex-end" }}>
+                    <style>{`.ez13-close-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }`}</style>
+                    <DialogButton
+                      ref={closeBtnRef}
+                      className="ez13-close-btn"
+                      onClick={onClose}
+                      style={{
+                        width: "auto",
+                        minWidth: "unset",
+                        background: "none",
+                        border: "1px solid rgba(255,255,255,0.25)",
+                        borderRadius: "4px",
+                        color: "rgba(255,255,255,0.6)",
+                        padding: "3px 12px",
+                        fontSize: "0.85em",
+                        lineHeight: "1.6",
+                      }}
+                    >
+                      Itxi
+                    </DialogButton>
+                  </Focusable>
                 </>
               )}
 

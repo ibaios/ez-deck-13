@@ -583,6 +583,17 @@ function InstallPopup({ game, steamId, onClose }) {
             outputRef.current.scrollTop = outputRef.current.scrollHeight;
         }
     }, [liveOutput]);
+    // When the install finishes (success or failure), focus the close button
+    const closeBtnRef = SP_REACT.useRef(null);
+    SP_REACT.useEffect(() => {
+        if (phase !== 'done')
+            return;
+        const t = setTimeout(() => { try {
+            closeBtnRef.current?.focus();
+        }
+        catch { } }, 100);
+        return () => clearTimeout(t);
+    }, [phase]);
     return (SP_JSX.jsx("div", { onClick: onClose, style: {
             position: "fixed", inset: 0,
             background: "rgba(0, 0, 0, 0.75)",
@@ -662,7 +673,17 @@ function InstallPopup({ game, steamId, onClose }) {
                                                 color: "#f44336",
                                                 whiteSpace: "pre-wrap",
                                                 wordBreak: "break-all",
-                                            }, children: result.errorMsg }))] })), phase === 'idle' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [registryEntry?.state !== 'installed' && registryEntry?.state !== 'updateAvailable' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px" }, children: "Instalatu itzulpena jokoa euskaraz erabili ahal izateko." }), SP_JSX.jsx("p", { style: { margin: "0 0 16px", opacity: 0.8, fontSize: "0.9em" }, children: "Itzulpena automatikoki instala dezakezu ondorengo instalazio aukeren bitartez." })] })), SP_JSX.jsx(DFL.Focusable, { "flow-children": "row", children: SP_JSX.jsx("div", { style: {
+                                            }, children: result.errorMsg })), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "row", style: { marginTop: "12px", display: "flex", justifyContent: "flex-end" }, children: [SP_JSX.jsx("style", { children: `.ez13-close-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }` }), SP_JSX.jsx(DFL.DialogButton, { ref: closeBtnRef, className: "ez13-close-btn", onClick: onClose, style: {
+                                                        width: "auto",
+                                                        minWidth: "unset",
+                                                        background: "none",
+                                                        border: "1px solid rgba(255,255,255,0.25)",
+                                                        borderRadius: "4px",
+                                                        color: "rgba(255,255,255,0.6)",
+                                                        padding: "3px 12px",
+                                                        fontSize: "0.85em",
+                                                        lineHeight: "1.6",
+                                                    }, children: "Itxi" })] })] })), phase === 'idle' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [registryEntry?.state !== 'installed' && registryEntry?.state !== 'updateAvailable' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px" }, children: "Instalatu itzulpena jokoa euskaraz erabili ahal izateko." }), SP_JSX.jsx("p", { style: { margin: "0 0 16px", opacity: 0.8, fontSize: "0.9em" }, children: "Itzulpena automatikoki instala dezakezu ondorengo instalazio aukeren bitartez." })] })), SP_JSX.jsx(DFL.Focusable, { "flow-children": "row", children: SP_JSX.jsx("div", { style: {
                                                     display: "grid",
                                                     gridTemplateColumns: game.installers.length === 1 ? "minmax(0, 1fr)" : "1fr 1fr",
                                                     gap: "16px",
