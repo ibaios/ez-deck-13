@@ -21,6 +21,7 @@ import { call, definePlugin, fetchNoCors, routerHook, toaster } from "@decky/api
 import { useState, useEffect, useRef } from "react";
 import { ImEllo } from "react-icons/im";
 import { FaEye, FaSync, FaCog } from "react-icons/fa";
+import { SafeBoundary, guard, attempt, reportError, withBoundary, onSafetyChange, getDisabledFeatures, resetFeatures, FEATURE_LABELS } from "./safety";
 
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
 
@@ -81,7 +82,7 @@ function saveConfig(cfg: PluginConfig): void {
 let pluginConfig: PluginConfig = loadConfig();
 
 const configListeners = new Set<() => void>();
-function notifyConfigUpdate(): void { configListeners.forEach(cb => cb()); }
+function notifyConfigUpdate(): void { configListeners.forEach(cb => { try { cb(); } catch (e) { reportError("core", e, "configListener"); } }); }
 
 function loadRegistry(): Map<string, RegistryEntry> {
   try {
@@ -103,7 +104,7 @@ const localizedGamesMap = new Map<string, LocalizedGame>();
 let initPromise: Promise<void> | null = null;
 
 const registryUpdateListeners = new Set<() => void>();
-function notifyRegistryUpdate(): void { registryUpdateListeners.forEach(cb => cb()); }
+function notifyRegistryUpdate(): void { registryUpdateListeners.forEach(cb => { try { cb(); } catch (e) { reportError("core", e, "registryListener"); } }); }
 
 // Module-level install progress (survives popup close/reopen)
 interface InstallProgress {
@@ -119,7 +120,7 @@ const cancelFlags = new Map<string, boolean>();
 function setInstallProgress(steamId: string, progress: InstallProgress | null): void {
   if (progress === null) installProgress.delete(steamId);
   else installProgress.set(steamId, progress);
-  installProgressListeners.get(steamId)?.forEach(cb => cb());
+  installProgressListeners.get(steamId)?.forEach(cb => { try { cb(); } catch (e) { reportError("popup", e, "installListener"); } });
 }
 
 function subscribeInstall(steamId: string, cb: () => void): () => void {
@@ -130,7 +131,7 @@ function subscribeInstall(steamId: string, cb: () => void): () => void {
 
 function cancelInstall(steamId: string): void {
   const jobId = installProgress.get(steamId)?.jobId;
-  if (jobId) call<[string], { ok: boolean }>("cancel_job", jobId);
+  if (jobId) call<[string], { ok: boolean }>("cancel_job", jobId).catch(() => {});
   cancelFlags.set(steamId, true);
   setInstallProgress(steamId, null);
 }
@@ -310,9 +311,9 @@ async function startInstaller(installer: Installer, steamId: string): Promise<vo
     // Poll until the job finishes
     while (true) {
       await new Promise<void>(r => setTimeout(r, 1000));
-      if (checkCancelled(steamId)) { call<[string], { ok: boolean }>("cancel_job", jobId); break; }
+      if (checkCancelled(steamId)) { call<[string], { ok: boolean }>("cancel_job", jobId).catch(() => {}); break; }
       const status = await call<[string], { ok: boolean; done: boolean; returncode?: number | null; stdout?: string; stderr?: string; error?: string }>("get_job_status", jobId);
-      if (checkCancelled(steamId)) { call<[string], { ok: boolean }>("cancel_job", jobId); break; }
+      if (checkCancelled(steamId)) { call<[string], { ok: boolean }>("cancel_job", jobId).catch(() => {}); break; }
       if (!status.ok) {
         setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${status.error}` } });
         break;
@@ -325,7 +326,7 @@ async function startInstaller(installer: Installer, steamId: string): Promise<vo
         continue;
       }
       // Job finished
-      call<[string], { ok: boolean }>("cleanup_job", jobId);
+      call<[string], { ok: boolean }>("cleanup_job", jobId).catch(() => {});
       const returnCode = status.returncode ?? -1;
       if (returnCode === 0) {
         const reg = loadRegistry();
@@ -713,7 +714,7 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
     initPlugin().then(() => {
       setRegEntry(loadRegistry().get(steamId));
       setReady(true);
-    });
+    }).catch(e => reportError("badge", e, "init"));
   }, [steamId]);
 
   useEffect(() => {
@@ -811,11 +812,13 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
       </div>
 
       {showPopup && (
-        <InstallPopup
-          game={game}
-          steamId={steamId}
-          onClose={() => setShowPopup(false)}
-        />
+        <SafeBoundary feature="popup">
+          <InstallPopup
+            game={game}
+            steamId={steamId}
+            onClose={() => setShowPopup(false)}
+          />
+        </SafeBoundary>
       )}
     </>
   );
@@ -825,16 +828,18 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function patchGameDetailsRoute(): any {
-  return routerHook.addPatch("/library/app/:appid", (routerTree: any) => {
+  // Every callback below runs inside Steam's render: any error is caught, the
+  // "badge" feature is disabled, and Steam gets its original tree back.
+  return routerHook.addPatch("/library/app/:appid", (routerTree: any) => guard("badge", "routePatch", routerTree, () => {
     const routeProps = findInReactTree(routerTree, (x: any) => x?.renderFunc);
     if (!routeProps || (routeProps.renderFunc as any).__ezdeck13Patched) return routerTree;
 
     const patchHandler = createReactTreePatcher(
       [
-        (tree: any) =>
-          findInReactTree(tree, (x: any) => x?.props?.children?.props?.overview)?.props?.children,
+        (tree: any) => guard("badge", "treeFinder", undefined, () =>
+          findInReactTree(tree, (x: any) => x?.props?.children?.props?.overview)?.props?.children),
       ],
-      (_args: any[], ret: any) => {
+      (_args: any[], ret: any) => guard("badge", "renderPatch", ret, () => {
         const overview = findInReactTree(
           ret,
           (x: any) => x?.props?.children?.props?.overview,
@@ -863,18 +868,20 @@ function patchGameDetailsRoute(): any {
         const alreadyHas = container.props.children.some((c: any) => c?.key === key);
         if (!alreadyHas) {
           container.props.children.splice(0, 0,
-            <InlineGameBadge key={key} steamId={steamIdStr} />
+            <SafeBoundary key={key} feature="badge">
+              <InlineGameBadge steamId={steamIdStr} />
+            </SafeBoundary>
           );
         }
 
         return ret;
-      },
+      }),
     );
     afterPatch(routeProps, "renderFunc", patchHandler);
 
     (routeProps.renderFunc as any).__ezdeck13Patched = true;
     return routerTree;
-  });
+  }));
 }
 
 // --- Global popup (triggered from sidebar) ---
@@ -1145,9 +1152,100 @@ function buildEuskarazCollection() {
   };
 }
 
+// Builds the new tab list with the "Euskaraz" tab injected. Pure logic, no
+// hooks: safe to skip entirely (guard) when the feature is disabled.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function injectEuskarazTab(result: any, deps: any[]): any {
+  if (!Array.isArray(result)) return result;
+
+  // Detect [tabsArray, ...rest] tuple or legacy direct array
+  let tabs: any[];
+  let isTuple = false;
+  let tupleRest: any[] = [];
+
+  if (
+    result.length >= 2 &&
+    Array.isArray(result[0]) &&
+    result[0].length > 0 &&
+    result[0][0]?.id &&
+    result[0][0]?.content
+  ) {
+    tabs = result[0];
+    isTuple = true;
+    tupleRest = result.slice(1);
+  } else if (result.length > 0 && result[0]?.id && result[0]?.content) {
+    tabs = result;
+  } else {
+    return result;
+  }
+
+  // Need API data to build the collection
+  if (localizedGamesMap.size === 0) return result;
+
+  // Config: hide Euskaraz section
+  if (!pluginConfig.showEuskarazSection) return result;
+
+  // Use AllGames as template to extract the TabAppGrid component
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const tabTemplate = tabs.find((t: any) => t?.id === "AllGames");
+  if (!tabTemplate) return result;
+
+  if (!cachedTabAppGrid) {
+    cachedTabAppGrid = findInReactTree(
+      tabTemplate.content,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (elt: any) => elt?.type?.toString?.().includes("Library_FilteredByHeader"),
+    )?.type;
+  }
+  if (!cachedTabAppGrid) return result;
+
+  const TabAppGrid = cachedTabAppGrid;
+  const TabContext = (tabTemplate.content.type as any)?._context;
+  const [eSortBy, setSortBy, showSortingContextMenu] = deps;
+  const collectionsAppFilterGamepad = deps[6];
+
+  const collection = buildEuskarazCollection();
+  if (collection.allApps.length === 0) return result;
+
+  const inner = (
+    <SafeBoundary feature="library">
+      <TabAppGrid
+        collection={collection}
+        setSortBy={setSortBy}
+        eSortBy={eSortBy}
+        showSortingContextMenu={showSortingContextMenu}
+      />
+    </SafeBoundary>
+  );
+
+  const tabContent = TabContext
+    ? <TabContext.Provider value={{ label: "Euskaraz" }}>{inner}</TabContext.Provider>
+    : inner;
+
+  const euskarazTab = {
+    title: "Euskaraz",
+    id: "ezdeck13-euskaraz",
+    footer: {},
+    content: tabContent,
+    renderTabAddon: () => guard("library", "tabAddon", null, () => (
+      <span className={gamepadTabbedPageClasses?.TabCount || ""}>
+        {collection.GetAppCountWithToolsFilter(collectionsAppFilterGamepad)}
+      </span>
+    )),
+  };
+
+  const favIdx = tabs.findIndex((t: any) => t?.id === "Favorites");
+  const insertAt = favIdx >= 0 ? favIdx + 1 : tabs.length;
+  const merged = [...tabs.slice(0, insertAt), euskarazTab, ...tabs.slice(insertAt)];
+  return isTuple ? [merged, ...tupleRest] : merged;
+}
+
+// IMPORTANT: the handlers below run inside Steam's library components and call
+// React hooks. Hook calls must happen identically on every render, so they are
+// never skipped; only the non-hook logic is wrapped with attempt()/guard().
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function patchLibrary(): any {
-  return routerHook.addPatch("/library", (props: any) => {
+  return routerHook.addPatch("/library", (props: any) => attempt("library", "routePatch", props, () => {
     afterPatch(props.children, "type", (_: any[], ret1: any) => {
       if (!ret1?.type) return ret1;
 
@@ -1156,10 +1254,10 @@ function patchLibrary(): any {
       let memoCache: any;
 
       useEffect(() => {
-        return () => { if (innerPatch) innerPatch.unpatch(); };
+        return () => { try { if (innerPatch) innerPatch.unpatch(); } catch {} };
       });
 
-      afterPatch(ret1, "type", (_: any[], ret2: any) => {
+      attempt("library", "patchRet1", undefined, () => afterPatch(ret1, "type", (_: any[], ret2: any) => attempt("library", "patchRet2", ret2, () => {
         if (!ret2?.type) return ret2;
 
         if (memoCache) {
@@ -1170,7 +1268,7 @@ function patchLibrary(): any {
 
           innerPatch = replacePatch(ret2.type, "type", (args: any[]) => {
             // Grab React's current dispatcher to intercept useMemo
-            const hooks =
+            const hooks = attempt("library", "getDispatcher", null, () =>
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               (window.SP_REACT as any)
                 ?.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED
@@ -1180,7 +1278,7 @@ function patchLibrary(): any {
                 (window.SP_REACT as any)
                   ?.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE || {},
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              ).find((p: any) => (p as any)?.useEffect);
+              ).find((p: any) => (p as any)?.useEffect));
 
             if (!hooks?.useMemo) return origMemoComponent(...args);
 
@@ -1188,155 +1286,137 @@ function patchLibrary(): any {
             const realUseState = hooks.useState;
             const realUseEffect = hooks.useEffect;
 
-            // Subscribe to config changes so the tab updates live
+            // Subscribe to config / safety changes so the tab updates live
             let configVer = 0;
             if (realUseState && realUseEffect) {
               const [ver, setVer] = realUseState(0);
               configVer = ver;
               realUseEffect(() => {
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const cb = () => setVer((v: any) => v + 1);
+                const cb = () => { try { setVer((v: any) => v + 1); } catch {} };
                 configListeners.add(cb);
-                return () => { configListeners.delete(cb); };
+                const offSafety = onSafetyChange(cb);
+                return () => { configListeners.delete(cb); offSafety(); };
               }, []);
             }
 
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const fakeUseMemo = (fn: () => any, deps: any[]) => {
               return realUseMemo(() => {
-                const result = fn();
-                if (!Array.isArray(result)) return result;
-
-                // Detect [tabsArray, ...rest] tuple or legacy direct array
-                let tabs: any[];
-                let isTuple = false;
-                let tupleRest: any[] = [];
-
-                if (
-                  result.length >= 2 &&
-                  Array.isArray(result[0]) &&
-                  result[0].length > 0 &&
-                  result[0][0]?.id &&
-                  result[0][0]?.content
-                ) {
-                  tabs = result[0];
-                  isTuple = true;
-                  tupleRest = result.slice(1);
-                } else if (result.length > 0 && result[0]?.id && result[0]?.content) {
-                  tabs = result;
-                } else {
-                  return result;
-                }
-
-                // Need API data to build the collection
-                if (localizedGamesMap.size === 0) return result;
-
-                // Config: hide Euskaraz section
-                if (!pluginConfig.showEuskarazSection) return result;
-
-                // Use AllGames as template to extract the TabAppGrid component
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const tabTemplate = tabs.find((t: any) => t?.id === "AllGames");
-                if (!tabTemplate) return result;
-
-                if (!cachedTabAppGrid) {
-                  cachedTabAppGrid = findInReactTree(
-                    tabTemplate.content,
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    (elt: any) => elt?.type?.toString?.().includes("Library_FilteredByHeader"),
-                  )?.type;
-                }
-                if (!cachedTabAppGrid) return result;
-
-                const TabAppGrid = cachedTabAppGrid;
-                const TabContext = (tabTemplate.content.type as any)?._context;
-                const [eSortBy, setSortBy, showSortingContextMenu] = deps;
-                const collectionsAppFilterGamepad = deps[6];
-
-                const collection = buildEuskarazCollection();
-                if (collection.allApps.length === 0) return result;
-
-                const inner = (
-                  <TabAppGrid
-                    collection={collection}
-                    setSortBy={setSortBy}
-                    eSortBy={eSortBy}
-                    showSortingContextMenu={showSortingContextMenu}
-                  />
-                );
-
-                const tabContent = TabContext
-                  ? <TabContext.Provider value={{ label: "Euskaraz" }}>{inner}</TabContext.Provider>
-                  : inner;
-
-                const euskarazTab = {
-                  title: "Euskaraz",
-                  id: "ezdeck13-euskaraz",
-                  footer: {},
-                  content: tabContent,
-                  renderTabAddon: () => (
-                    <span className={gamepadTabbedPageClasses?.TabCount || ""}>
-                      {collection.GetAppCountWithToolsFilter(collectionsAppFilterGamepad)}
-                    </span>
-                  ),
-                };
-
-                const favIdx = tabs.findIndex((t: any) => t?.id === "Favorites");
-                const insertAt = favIdx >= 0 ? favIdx + 1 : tabs.length;
-                const merged = [...tabs.slice(0, insertAt), euskarazTab, ...tabs.slice(insertAt)];
-                return isTuple ? [merged, ...tupleRest] : merged;
+                const result = fn(); // Steam's own computation: not ours to catch
+                return guard("library", "injectTab", result, () => injectEuskarazTab(result, deps));
               }, [...deps, configVer]);
             };
 
             hooks.useMemo = fakeUseMemo;
-            const res = origMemoComponent(...args);
-            hooks.useMemo = realUseMemo;
-            return res;
+            try {
+              return origMemoComponent(...args);
+            } finally {
+              // Always restore, otherwise every component in Steam would keep using our fake useMemo
+              hooks.useMemo = realUseMemo;
+            }
           });
 
           memoCache = ret2.type;
         }
 
         return ret2;
-      });
+      })));
 
       return ret1;
     });
 
     return props;
-  });
+  }));
 }
+
+// --- Safety notice (sidebar) ---
+
+function SafetyNotice() {
+  const [list, setList] = useState(getDisabledFeatures);
+  useEffect(() => onSafetyChange(() => setList(getDisabledFeatures())), []);
+  if (list.length === 0) return null;
+  return (
+    <PanelSection title="Erroreak">
+      <PanelSectionRow>
+        <div style={{ color: "#ff6b6b", fontSize: "0.8em" }}>
+          Errore bat gertatu da eta funtzio hauek desgaitu dira:
+          <ul style={{ margin: "4px 0 0", paddingLeft: "16px" }}>
+            {list.map(([f, msg]) => <li key={f}>{FEATURE_LABELS[f]}: <span style={{ opacity: 0.7 }}>{msg}</span></li>)}
+          </ul>
+        </div>
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <ButtonItem layout="below" onClick={() => resetFeatures()}>Berriro gaitu</ButtonItem>
+      </PanelSectionRow>
+    </PanelSection>
+  );
+}
+
+function PanelFallback() {
+  return (
+    <PanelSection title="Ez Deck 13">
+      <PanelSectionRow>
+        <div style={{ color: "#ff6b6b", fontSize: "0.85em" }}>
+          Errore bat gertatu da panela erakustean.
+        </div>
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <ButtonItem layout="below" onClick={() => resetFeatures()}>Berriro saiatu</ButtonItem>
+      </PanelSectionRow>
+    </PanelSection>
+  );
+}
+
+function SafeContent() {
+  return (
+    <>
+      <SafeBoundary feature="panel" fallback={<PanelFallback />}>
+        <Content />
+      </SafeBoundary>
+      <SafeBoundary feature="core">
+        <SafetyNotice />
+      </SafeBoundary>
+    </>
+  );
+}
+
+const SafeGlobalPopup = withBoundary("popup", GameInstallPopupGlobal);
 
 // --- Plugin entry ---
 
 export default definePlugin(() => {
-  routerHook.addGlobalComponent("EzDeck13GamePopup", GameInstallPopupGlobal);
-  const libraryPatch = patchLibrary();
-  const gameDetailsPatch = patchGameDetailsRoute();
+  // Each setup step is isolated: if one fails, the others (and Steam) keep working.
+  attempt("popup", "addGlobalComponent", undefined, () =>
+    routerHook.addGlobalComponent("EzDeck13GamePopup", SafeGlobalPopup));
+  const libraryPatch = attempt("library", "addPatch", null, () => patchLibrary());
+  const gameDetailsPatch = attempt("badge", "addPatch", null, () => patchGameDetailsRoute());
 
   let initTriggered = false;
   const interval = setInterval(() => {
-    if (!initTriggered) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const allApps: any[] = (window as any).appStore?.allApps ?? [];
-      if (allApps.length > 0) {
-        initTriggered = true;
-        initPlugin();
-        clearInterval(interval);
+    attempt("core", "initInterval", undefined, () => {
+      if (!initTriggered) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const allApps: any[] = (window as any).appStore?.allApps ?? [];
+        if (allApps.length > 0) {
+          initTriggered = true;
+          clearInterval(interval);
+          initPlugin().catch(e => reportError("core", e, "initPlugin"));
+        }
       }
-    }
+    });
   }, 500);
 
   return {
     name: "Ez Deck 13",
     titleView: <div className={staticClasses.Title}>Ez Deck 13</div>,
-    content: <Content />,
+    content: <SafeContent />,
     icon: <ImEllo />,
     onDismount() {
-      clearInterval(interval);
-      routerHook.removePatch("/library", libraryPatch);
-      routerHook.removePatch("/library/app/:appid", gameDetailsPatch);
-      routerHook.removeGlobalComponent("EzDeck13GamePopup");
+      try { clearInterval(interval); } catch {}
+      try { if (libraryPatch) routerHook.removePatch("/library", libraryPatch); } catch {}
+      try { if (gameDetailsPatch) routerHook.removePatch("/library/app/:appid", gameDetailsPatch); } catch {}
+      try { routerHook.removeGlobalComponent("EzDeck13GamePopup"); } catch {}
     },
   };
 });

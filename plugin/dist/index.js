@@ -96,6 +96,136 @@ function FaCog (props) {
   return GenIcon({"attr":{"viewBox":"0 0 512 512"},"child":[{"tag":"path","attr":{"d":"M440.65 12.57l4 82.77A247.16 247.16 0 0 0 255.83 8C134.73 8 33.91 94.92 12.29 209.82A12 12 0 0 0 24.09 224h49.05a12 12 0 0 0 11.67-9.26 175.91 175.91 0 0 1 317-56.94l-101.46-4.86a12 12 0 0 0-12.57 12v47.41a12 12 0 0 0 12 12H500a12 12 0 0 0 12-12V12a12 12 0 0 0-12-12h-47.37a12 12 0 0 0-11.98 12.57zM255.83 432a175.61 175.61 0 0 1-146-77.8l101.8 4.87a12 12 0 0 0 12.57-12v-47.4a12 12 0 0 0-12-12H12a12 12 0 0 0-12 12V500a12 12 0 0 0 12 12h47.35a12 12 0 0 0 12-12.6l-4.15-82.57A247.17 247.17 0 0 0 255.83 504c121.11 0 221.93-86.92 243.55-201.82a12 12 0 0 0-11.8-14.18h-49.05a12 12 0 0 0-11.67 9.26A175.86 175.86 0 0 1 255.83 432z"},"child":[]}]})(props);
 }
 
+const FEATURE_LABELS = {
+    badge: "Jokoaren orriko burbuila",
+    library: "Liburutegiko 'Euskaraz' atala",
+    popup: "Instalazio leihoa",
+    panel: "Alboko panela",
+    core: "Hasieratzea",
+};
+const disabled = new Map();
+const listeners = new Set();
+function notify() {
+    listeners.forEach(cb => { try {
+        cb();
+    }
+    catch { } });
+}
+function isDisabled(feature) {
+    return disabled.has(feature);
+}
+function getDisabledFeatures() {
+    return Array.from(disabled.entries());
+}
+function onSafetyChange(cb) {
+    listeners.add(cb);
+    return () => { listeners.delete(cb); };
+}
+function reportError(feature, error, where) {
+    try {
+        console.error(`[Ez Deck 13] Error in "${feature}"${where ? ` (${where})` : ""}:`, error);
+    }
+    catch { }
+    if (disabled.has(feature))
+        return;
+    let msg = "Errore ezezaguna";
+    try {
+        msg = error instanceof Error ? error.message : String(error);
+    }
+    catch { }
+    disabled.set(feature, msg);
+    // Deferred: we may be in the middle of a Steam render right now.
+    setTimeout(() => {
+        notify();
+        try {
+            toaster.toast({
+                title: "Ez Deck 13: errore bat gertatu da",
+                body: `${FEATURE_LABELS[feature]} desgaitu egin da. Steam-ek normal jarraituko du.`,
+                duration: 7000,
+            });
+        }
+        catch { }
+    }, 0);
+}
+function resetFeatures() {
+    disabled.clear();
+    setTimeout(notify, 0);
+}
+/**
+ * Runs `fn` unless the feature is disabled. On error, disables the feature and
+ * returns `fallback`. Use ONLY around code that does not call React hooks —
+ * skipping hook calls on later renders would itself crash React.
+ */
+function guard(feature, where, fallback, fn) {
+    if (disabled.has(feature))
+        return fallback;
+    try {
+        return fn();
+    }
+    catch (e) {
+        reportError(feature, e, where);
+        return fallback;
+    }
+}
+/**
+ * Like `guard`, but always runs `fn` even if the feature is disabled. Use for
+ * structural patch code whose execution must stay identical between renders.
+ */
+function attempt(feature, where, fallback, fn) {
+    try {
+        return fn();
+    }
+    catch (e) {
+        reportError(feature, e, where);
+        return fallback;
+    }
+}
+/**
+ * React error boundary: catches render errors from plugin components so they
+ * never reach Steam's own boundary ("An error occurred while rendering this content").
+ */
+class SafeBoundary extends SP_REACT.Component {
+    constructor() {
+        super(...arguments);
+        this.state = { failed: false };
+        this.unsubscribe = null;
+    }
+    static getDerivedStateFromError() {
+        return { failed: true };
+    }
+    componentDidCatch(error, info) {
+        reportError(this.props.feature, error, "render");
+        try {
+            console.error("[Ez Deck 13] Component stack:", info?.componentStack);
+        }
+        catch { }
+    }
+    componentDidMount() {
+        // Re-render when features are disabled / re-enabled
+        this.unsubscribe = onSafetyChange(() => {
+            try {
+                if (!isDisabled(this.props.feature) && this.state.failed)
+                    this.setState({ failed: false });
+                else
+                    this.forceUpdate();
+            }
+            catch { }
+        });
+    }
+    componentWillUnmount() {
+        this.unsubscribe?.();
+    }
+    render() {
+        if (this.state.failed || isDisabled(this.props.feature))
+            return this.props.fallback ?? null;
+        return this.props.children ?? null;
+    }
+}
+/** Wraps a component type in a SafeBoundary (for addGlobalComponent etc.). */
+function withBoundary(feature, Comp) {
+    return (props) => (SP_JSX.jsx(SafeBoundary, { feature: feature, children: SP_JSX.jsx(Comp, { ...props }) }));
+}
+
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
 const REGISTRY_KEY = 'ezdeck13_registry';
 const CONFIG_KEY = 'ezdeck13_config';
@@ -119,7 +249,12 @@ function saveConfig(cfg) {
 }
 let pluginConfig = loadConfig();
 const configListeners = new Set();
-function notifyConfigUpdate() { configListeners.forEach(cb => cb()); }
+function notifyConfigUpdate() { configListeners.forEach(cb => { try {
+    cb();
+}
+catch (e) {
+    reportError("core", e, "configListener");
+} }); }
 function loadRegistry() {
     try {
         const raw = localStorage.getItem(REGISTRY_KEY);
@@ -142,7 +277,12 @@ function saveRegistry(reg) {
 const localizedGamesMap = new Map();
 let initPromise = null;
 const registryUpdateListeners = new Set();
-function notifyRegistryUpdate() { registryUpdateListeners.forEach(cb => cb()); }
+function notifyRegistryUpdate() { registryUpdateListeners.forEach(cb => { try {
+    cb();
+}
+catch (e) {
+    reportError("core", e, "registryListener");
+} }); }
 const installProgress = new Map();
 const installProgressListeners = new Map();
 const cancelFlags = new Map();
@@ -151,7 +291,12 @@ function setInstallProgress(steamId, progress) {
         installProgress.delete(steamId);
     else
         installProgress.set(steamId, progress);
-    installProgressListeners.get(steamId)?.forEach(cb => cb());
+    installProgressListeners.get(steamId)?.forEach(cb => { try {
+        cb();
+    }
+    catch (e) {
+        reportError("popup", e, "installListener");
+    } });
 }
 function subscribeInstall(steamId, cb) {
     if (!installProgressListeners.has(steamId))
@@ -162,7 +307,7 @@ function subscribeInstall(steamId, cb) {
 function cancelInstall(steamId) {
     const jobId = installProgress.get(steamId)?.jobId;
     if (jobId)
-        call("cancel_job", jobId);
+        call("cancel_job", jobId).catch(() => { });
     cancelFlags.set(steamId, true);
     setInstallProgress(steamId, null);
 }
@@ -336,12 +481,12 @@ async function startInstaller(installer, steamId) {
         while (true) {
             await new Promise(r => setTimeout(r, 1000));
             if (checkCancelled(steamId)) {
-                call("cancel_job", jobId);
+                call("cancel_job", jobId).catch(() => { });
                 break;
             }
             const status = await call("get_job_status", jobId);
             if (checkCancelled(steamId)) {
-                call("cancel_job", jobId);
+                call("cancel_job", jobId).catch(() => { });
                 break;
             }
             if (!status.ok) {
@@ -356,7 +501,7 @@ async function startInstaller(installer, steamId) {
                 continue;
             }
             // Job finished
-            call("cleanup_job", jobId);
+            call("cleanup_job", jobId).catch(() => { });
             const returnCode = status.returncode ?? -1;
             if (returnCode === 0) {
                 const reg = loadRegistry();
@@ -554,7 +699,7 @@ function InlineGameBadge({ steamId }) {
         initPlugin().then(() => {
             setRegEntry(loadRegistry().get(steamId));
             setReady(true);
-        });
+        }).catch(e => reportError("badge", e, "init"));
     }, [steamId]);
     SP_REACT.useEffect(() => {
         const refresh = () => setRegEntry(loadRegistry().get(steamId));
@@ -616,18 +761,20 @@ function InlineGameBadge({ steamId }) {
                                 fontSize: "1em",
                                 fontWeight: "bold",
                                 textTransform: "uppercase",
-                            }, children: [SP_JSX.jsx(ImEllo, { style: { position: "relative", top: "2px" } }), "\u00A0\u00A0\u00A0", buttonLabel] }) }))] }), showPopup && (SP_JSX.jsx(InstallPopup, { game: game, steamId: steamId, onClose: () => setShowPopup(false) }))] }));
+                            }, children: [SP_JSX.jsx(ImEllo, { style: { position: "relative", top: "2px" } }), "\u00A0\u00A0\u00A0", buttonLabel] }) }))] }), showPopup && (SP_JSX.jsx(SafeBoundary, { feature: "popup", children: SP_JSX.jsx(InstallPopup, { game: game, steamId: steamId, onClose: () => setShowPopup(false) }) }))] }));
 }
 // --- Route patch: inject InlineGameBadge into game header ---
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function patchGameDetailsRoute() {
-    return routerHook.addPatch("/library/app/:appid", (routerTree) => {
+    // Every callback below runs inside Steam's render: any error is caught, the
+    // "badge" feature is disabled, and Steam gets its original tree back.
+    return routerHook.addPatch("/library/app/:appid", (routerTree) => guard("badge", "routePatch", routerTree, () => {
         const routeProps = DFL.findInReactTree(routerTree, (x) => x?.renderFunc);
         if (!routeProps || routeProps.renderFunc.__ezdeck13Patched)
             return routerTree;
         const patchHandler = DFL.createReactTreePatcher([
-            (tree) => DFL.findInReactTree(tree, (x) => x?.props?.children?.props?.overview)?.props?.children,
-        ], (_args, ret) => {
+            (tree) => guard("badge", "treeFinder", undefined, () => DFL.findInReactTree(tree, (x) => x?.props?.children?.props?.overview)?.props?.children),
+        ], (_args, ret) => guard("badge", "renderPatch", ret, () => {
             const overview = DFL.findInReactTree(ret, (x) => x?.props?.children?.props?.overview)?.props?.children?.props?.overview;
             const steamIdStr = overview?.appid?.toString();
             if (!steamIdStr)
@@ -646,14 +793,14 @@ function patchGameDetailsRoute() {
             const key = `ezdeck13-badge-${steamIdStr}`;
             const alreadyHas = container.props.children.some((c) => c?.key === key);
             if (!alreadyHas) {
-                container.props.children.splice(0, 0, SP_JSX.jsx(InlineGameBadge, { steamId: steamIdStr }, key));
+                container.props.children.splice(0, 0, SP_JSX.jsx(SafeBoundary, { feature: "badge", children: SP_JSX.jsx(InlineGameBadge, { steamId: steamIdStr }) }, key));
             }
             return ret;
-        });
+        }));
         DFL.afterPatch(routeProps, "renderFunc", patchHandler);
         routeProps.renderFunc.__ezdeck13Patched = true;
         return routerTree;
-    });
+    }));
 }
 // --- Global popup (triggered from sidebar) ---
 function GameInstallPopupGlobal() {
@@ -779,9 +926,78 @@ function buildEuskarazCollection() {
         apps: new Map(filteredApps.map((app) => [app.appid, app])),
     };
 }
+// Builds the new tab list with the "Euskaraz" tab injected. Pure logic, no
+// hooks: safe to skip entirely (guard) when the feature is disabled.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function injectEuskarazTab(result, deps) {
+    if (!Array.isArray(result))
+        return result;
+    // Detect [tabsArray, ...rest] tuple or legacy direct array
+    let tabs;
+    let isTuple = false;
+    let tupleRest = [];
+    if (result.length >= 2 &&
+        Array.isArray(result[0]) &&
+        result[0].length > 0 &&
+        result[0][0]?.id &&
+        result[0][0]?.content) {
+        tabs = result[0];
+        isTuple = true;
+        tupleRest = result.slice(1);
+    }
+    else if (result.length > 0 && result[0]?.id && result[0]?.content) {
+        tabs = result;
+    }
+    else {
+        return result;
+    }
+    // Need API data to build the collection
+    if (localizedGamesMap.size === 0)
+        return result;
+    // Config: hide Euskaraz section
+    if (!pluginConfig.showEuskarazSection)
+        return result;
+    // Use AllGames as template to extract the TabAppGrid component
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const tabTemplate = tabs.find((t) => t?.id === "AllGames");
+    if (!tabTemplate)
+        return result;
+    if (!cachedTabAppGrid) {
+        cachedTabAppGrid = DFL.findInReactTree(tabTemplate.content, 
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (elt) => elt?.type?.toString?.().includes("Library_FilteredByHeader"))?.type;
+    }
+    if (!cachedTabAppGrid)
+        return result;
+    const TabAppGrid = cachedTabAppGrid;
+    const TabContext = tabTemplate.content.type?._context;
+    const [eSortBy, setSortBy, showSortingContextMenu] = deps;
+    const collectionsAppFilterGamepad = deps[6];
+    const collection = buildEuskarazCollection();
+    if (collection.allApps.length === 0)
+        return result;
+    const inner = (SP_JSX.jsx(SafeBoundary, { feature: "library", children: SP_JSX.jsx(TabAppGrid, { collection: collection, setSortBy: setSortBy, eSortBy: eSortBy, showSortingContextMenu: showSortingContextMenu }) }));
+    const tabContent = TabContext
+        ? SP_JSX.jsx(TabContext.Provider, { value: { label: "Euskaraz" }, children: inner })
+        : inner;
+    const euskarazTab = {
+        title: "Euskaraz",
+        id: "ezdeck13-euskaraz",
+        footer: {},
+        content: tabContent,
+        renderTabAddon: () => guard("library", "tabAddon", null, () => (SP_JSX.jsx("span", { className: DFL.gamepadTabbedPageClasses?.TabCount || "", children: collection.GetAppCountWithToolsFilter(collectionsAppFilterGamepad) }))),
+    };
+    const favIdx = tabs.findIndex((t) => t?.id === "Favorites");
+    const insertAt = favIdx >= 0 ? favIdx + 1 : tabs.length;
+    const merged = [...tabs.slice(0, insertAt), euskarazTab, ...tabs.slice(insertAt)];
+    return isTuple ? [merged, ...tupleRest] : merged;
+}
+// IMPORTANT: the handlers below run inside Steam's library components and call
+// React hooks. Hook calls must happen identically on every render, so they are
+// never skipped; only the non-hook logic is wrapped with attempt()/guard().
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function patchLibrary() {
-    return routerHook.addPatch("/library", (props) => {
+    return routerHook.addPatch("/library", (props) => attempt("library", "routePatch", props, () => {
         DFL.afterPatch(props.children, "type", (_, ret1) => {
             if (!ret1?.type)
                 return ret1;
@@ -789,10 +1005,13 @@ function patchLibrary() {
             let innerPatch;
             let memoCache;
             SP_REACT.useEffect(() => {
-                return () => { if (innerPatch)
-                    innerPatch.unpatch(); };
+                return () => { try {
+                    if (innerPatch)
+                        innerPatch.unpatch();
+                }
+                catch { } };
             });
-            DFL.afterPatch(ret1, "type", (_, ret2) => {
+            attempt("library", "patchRet1", undefined, () => DFL.afterPatch(ret1, "type", (_, ret2) => attempt("library", "patchRet2", ret2, () => {
                 if (!ret2?.type)
                     return ret2;
                 if (memoCache) {
@@ -803,7 +1022,7 @@ function patchLibrary() {
                     DFL.wrapReactType(ret2);
                     innerPatch = DFL.replacePatch(ret2.type, "type", (args) => {
                         // Grab React's current dispatcher to intercept useMemo
-                        const hooks = 
+                        const hooks = attempt("library", "getDispatcher", null, () => 
                         // eslint-disable-next-line @typescript-eslint/no-explicit-any
                         window.SP_REACT
                             ?.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED
@@ -811,132 +1030,112 @@ function patchLibrary() {
                             Object.values(
                             // eslint-disable-next-line @typescript-eslint/no-explicit-any
                             window.SP_REACT
-                                ?.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE || {}).find((p) => p?.useEffect);
+                                ?.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE || {}).find((p) => p?.useEffect));
                         if (!hooks?.useMemo)
                             return origMemoComponent(...args);
                         const realUseMemo = hooks.useMemo;
                         const realUseState = hooks.useState;
                         const realUseEffect = hooks.useEffect;
-                        // Subscribe to config changes so the tab updates live
+                        // Subscribe to config / safety changes so the tab updates live
                         let configVer = 0;
                         if (realUseState && realUseEffect) {
                             const [ver, setVer] = realUseState(0);
                             configVer = ver;
                             realUseEffect(() => {
                                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                const cb = () => setVer((v) => v + 1);
+                                const cb = () => { try {
+                                    setVer((v) => v + 1);
+                                }
+                                catch { } };
                                 configListeners.add(cb);
-                                return () => { configListeners.delete(cb); };
+                                const offSafety = onSafetyChange(cb);
+                                return () => { configListeners.delete(cb); offSafety(); };
                             }, []);
                         }
                         // eslint-disable-next-line @typescript-eslint/no-explicit-any
                         const fakeUseMemo = (fn, deps) => {
                             return realUseMemo(() => {
-                                const result = fn();
-                                if (!Array.isArray(result))
-                                    return result;
-                                // Detect [tabsArray, ...rest] tuple or legacy direct array
-                                let tabs;
-                                let isTuple = false;
-                                let tupleRest = [];
-                                if (result.length >= 2 &&
-                                    Array.isArray(result[0]) &&
-                                    result[0].length > 0 &&
-                                    result[0][0]?.id &&
-                                    result[0][0]?.content) {
-                                    tabs = result[0];
-                                    isTuple = true;
-                                    tupleRest = result.slice(1);
-                                }
-                                else if (result.length > 0 && result[0]?.id && result[0]?.content) {
-                                    tabs = result;
-                                }
-                                else {
-                                    return result;
-                                }
-                                // Need API data to build the collection
-                                if (localizedGamesMap.size === 0)
-                                    return result;
-                                // Config: hide Euskaraz section
-                                if (!pluginConfig.showEuskarazSection)
-                                    return result;
-                                // Use AllGames as template to extract the TabAppGrid component
-                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                const tabTemplate = tabs.find((t) => t?.id === "AllGames");
-                                if (!tabTemplate)
-                                    return result;
-                                if (!cachedTabAppGrid) {
-                                    cachedTabAppGrid = DFL.findInReactTree(tabTemplate.content, 
-                                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                    (elt) => elt?.type?.toString?.().includes("Library_FilteredByHeader"))?.type;
-                                }
-                                if (!cachedTabAppGrid)
-                                    return result;
-                                const TabAppGrid = cachedTabAppGrid;
-                                const TabContext = tabTemplate.content.type?._context;
-                                const [eSortBy, setSortBy, showSortingContextMenu] = deps;
-                                const collectionsAppFilterGamepad = deps[6];
-                                const collection = buildEuskarazCollection();
-                                if (collection.allApps.length === 0)
-                                    return result;
-                                const inner = (SP_JSX.jsx(TabAppGrid, { collection: collection, setSortBy: setSortBy, eSortBy: eSortBy, showSortingContextMenu: showSortingContextMenu }));
-                                const tabContent = TabContext
-                                    ? SP_JSX.jsx(TabContext.Provider, { value: { label: "Euskaraz" }, children: inner })
-                                    : inner;
-                                const euskarazTab = {
-                                    title: "Euskaraz",
-                                    id: "ezdeck13-euskaraz",
-                                    footer: {},
-                                    content: tabContent,
-                                    renderTabAddon: () => (SP_JSX.jsx("span", { className: DFL.gamepadTabbedPageClasses?.TabCount || "", children: collection.GetAppCountWithToolsFilter(collectionsAppFilterGamepad) })),
-                                };
-                                const favIdx = tabs.findIndex((t) => t?.id === "Favorites");
-                                const insertAt = favIdx >= 0 ? favIdx + 1 : tabs.length;
-                                const merged = [...tabs.slice(0, insertAt), euskarazTab, ...tabs.slice(insertAt)];
-                                return isTuple ? [merged, ...tupleRest] : merged;
+                                const result = fn(); // Steam's own computation: not ours to catch
+                                return guard("library", "injectTab", result, () => injectEuskarazTab(result, deps));
                             }, [...deps, configVer]);
                         };
                         hooks.useMemo = fakeUseMemo;
-                        const res = origMemoComponent(...args);
-                        hooks.useMemo = realUseMemo;
-                        return res;
+                        try {
+                            return origMemoComponent(...args);
+                        }
+                        finally {
+                            // Always restore, otherwise every component in Steam would keep using our fake useMemo
+                            hooks.useMemo = realUseMemo;
+                        }
                     });
                     memoCache = ret2.type;
                 }
                 return ret2;
-            });
+            })));
             return ret1;
         });
         return props;
-    });
+    }));
 }
+// --- Safety notice (sidebar) ---
+function SafetyNotice() {
+    const [list, setList] = SP_REACT.useState(getDisabledFeatures);
+    SP_REACT.useEffect(() => onSafetyChange(() => setList(getDisabledFeatures())), []);
+    if (list.length === 0)
+        return null;
+    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Erroreak", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { color: "#ff6b6b", fontSize: "0.8em" }, children: ["Errore bat gertatu da eta funtzio hauek desgaitu dira:", SP_JSX.jsx("ul", { style: { margin: "4px 0 0", paddingLeft: "16px" }, children: list.map(([f, msg]) => SP_JSX.jsxs("li", { children: [FEATURE_LABELS[f], ": ", SP_JSX.jsx("span", { style: { opacity: 0.7 }, children: msg })] }, f)) })] }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => resetFeatures(), children: "Berriro gaitu" }) })] }));
+}
+function PanelFallback() {
+    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Ez Deck 13", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: "Errore bat gertatu da panela erakustean." }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => resetFeatures(), children: "Berriro saiatu" }) })] }));
+}
+function SafeContent() {
+    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(SafeBoundary, { feature: "panel", fallback: SP_JSX.jsx(PanelFallback, {}), children: SP_JSX.jsx(Content, {}) }), SP_JSX.jsx(SafeBoundary, { feature: "core", children: SP_JSX.jsx(SafetyNotice, {}) })] }));
+}
+const SafeGlobalPopup = withBoundary("popup", GameInstallPopupGlobal);
 // --- Plugin entry ---
 var index = definePlugin(() => {
-    routerHook.addGlobalComponent("EzDeck13GamePopup", GameInstallPopupGlobal);
-    const libraryPatch = patchLibrary();
-    const gameDetailsPatch = patchGameDetailsRoute();
+    // Each setup step is isolated: if one fails, the others (and Steam) keep working.
+    attempt("popup", "addGlobalComponent", undefined, () => routerHook.addGlobalComponent("EzDeck13GamePopup", SafeGlobalPopup));
+    const libraryPatch = attempt("library", "addPatch", null, () => patchLibrary());
+    const gameDetailsPatch = attempt("badge", "addPatch", null, () => patchGameDetailsRoute());
     let initTriggered = false;
     const interval = setInterval(() => {
-        if (!initTriggered) {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const allApps = window.appStore?.allApps ?? [];
-            if (allApps.length > 0) {
-                initTriggered = true;
-                initPlugin();
-                clearInterval(interval);
+        attempt("core", "initInterval", undefined, () => {
+            if (!initTriggered) {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const allApps = window.appStore?.allApps ?? [];
+                if (allApps.length > 0) {
+                    initTriggered = true;
+                    clearInterval(interval);
+                    initPlugin().catch(e => reportError("core", e, "initPlugin"));
+                }
             }
-        }
+        });
     }, 500);
     return {
         name: "Ez Deck 13",
         titleView: SP_JSX.jsx("div", { className: DFL.staticClasses.Title, children: "Ez Deck 13" }),
-        content: SP_JSX.jsx(Content, {}),
+        content: SP_JSX.jsx(SafeContent, {}),
         icon: SP_JSX.jsx(ImEllo, {}),
         onDismount() {
-            clearInterval(interval);
-            routerHook.removePatch("/library", libraryPatch);
-            routerHook.removePatch("/library/app/:appid", gameDetailsPatch);
-            routerHook.removeGlobalComponent("EzDeck13GamePopup");
+            try {
+                clearInterval(interval);
+            }
+            catch { }
+            try {
+                if (libraryPatch)
+                    routerHook.removePatch("/library", libraryPatch);
+            }
+            catch { }
+            try {
+                if (gameDetailsPatch)
+                    routerHook.removePatch("/library/app/:appid", gameDetailsPatch);
+            }
+            catch { }
+            try {
+                routerHook.removeGlobalComponent("EzDeck13GamePopup");
+            }
+            catch { }
         },
     };
 });
