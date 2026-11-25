@@ -353,6 +353,7 @@ function addInstaller(data) {
             <label>Mota (type)</label>
             <select name="installers[${idx}][type]">
               <option value="shell" ${(d.type||'shell')==='shell'?'selected':''}>shell</option>
+              <option value="app" ${d.type==='app'?'selected':''}>app (exekutagarria, GUI)</option>
             </select>
           </div>
           <div class="field" style="flex:3">

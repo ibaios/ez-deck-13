@@ -96,6 +96,120 @@ function FaCog (props) {
   return GenIcon({"attr":{"viewBox":"0 0 512 512"},"child":[{"tag":"path","attr":{"d":"M440.65 12.57l4 82.77A247.16 247.16 0 0 0 255.83 8C134.73 8 33.91 94.92 12.29 209.82A12 12 0 0 0 24.09 224h49.05a12 12 0 0 0 11.67-9.26 175.91 175.91 0 0 1 317-56.94l-101.46-4.86a12 12 0 0 0-12.57 12v47.41a12 12 0 0 0 12 12H500a12 12 0 0 0 12-12V12a12 12 0 0 0-12-12h-47.37a12 12 0 0 0-11.98 12.57zM255.83 432a175.61 175.61 0 0 1-146-77.8l101.8 4.87a12 12 0 0 0 12.57-12v-47.4a12 12 0 0 0-12-12H12a12 12 0 0 0-12 12V500a12 12 0 0 0 12 12h47.35a12 12 0 0 0 12-12.6l-4.15-82.57A247.17 247.17 0 0 0 255.83 504c121.11 0 221.93-86.92 243.55-201.82a12 12 0 0 0-11.8-14.18h-49.05a12 12 0 0 0-11.67 9.26A175.86 175.86 0 0 1 255.83 432z"},"child":[]}]})(props);
 }
 
+// Launch a program through Steam as a temporary non-Steam shortcut.
+//
+// In Gaming Mode, gamescope only shows windows of apps that Steam launched, so a
+// GUI installer started directly by the backend stays invisible. Launching it
+// via a shortcut gives it its own gamescope session, in front, with input.
+//
+// Based on Unifideck's temp-shortcut.ts:
+//  - AddShortcut (not writing shortcuts.vdf) so Steam can launch it right away
+//  - never remove the shortcut while the app runs: that kills its window
+//  - ignore "stopped" notifications until "running" has been seen
+const steamApps = () => window.SteamClient?.Apps;
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const activeLaunches = new Set();
+function canLaunchViaSteam() {
+    const a = steamApps();
+    return typeof a?.AddShortcut === "function" && typeof a?.RunGame === "function" && typeof a?.RemoveShortcut === "function";
+}
+function readGameId(appId) {
+    try {
+        const gid = window.appStore?.m_mapApps?.get?.(appId >>> 0)?.gameid;
+        return typeof gid === "string" && gid.length > 0 ? gid : null;
+    }
+    catch {
+        return null;
+    }
+}
+function computedGameId(appId) {
+    return ((BigInt(appId >>> 0) << 32n) | 0x02000000n).toString();
+}
+/** Creates the shortcut and starts it. Throws if Steam refuses. */
+async function launchViaSteam(name, exePath, startDir) {
+    const a = steamApps();
+    const appId = await a.AddShortcut(name, exePath, startDir, "");
+    if (typeof appId !== "number" || appId <= 0)
+        throw new Error(`AddShortcut-ek ez du appId baliodunik itzuli (${appId})`);
+    try {
+        a.SetShortcutName?.(appId, name);
+    }
+    catch { }
+    // Wait for Steam to register the shortcut's gameid (needed by RunGame)
+    let gameId = null;
+    for (let t = 0; t < 5000 && !gameId; t += 250) {
+        await sleep(250);
+        gameId = readGameId(appId);
+    }
+    const launch = {
+        appId,
+        gameId: gameId ?? computedGameId(appId),
+        sawRunning: false,
+        stopped: false,
+        ended: false,
+        unregister: () => { },
+    };
+    try {
+        const sub = window.SteamClient?.GameSessions?.RegisterForAppLifetimeNotifications?.((n) => {
+            try {
+                if ((n?.unAppID >>> 0) !== (appId >>> 0))
+                    return;
+                if (n.bRunning)
+                    launch.sawRunning = true;
+                else if (launch.sawRunning)
+                    launch.stopped = true;
+            }
+            catch { }
+        });
+        launch.unregister = () => { try {
+            sub?.unregister?.();
+        }
+        catch { } };
+    }
+    catch { }
+    activeLaunches.add(launch);
+    try {
+        a.RunGame(launch.gameId, "", -1, 100);
+    }
+    catch (e) {
+        await endSteamLaunch(launch);
+        throw e;
+    }
+    return launch;
+}
+/** Stops the app if still running, then removes the shortcut. Idempotent. */
+async function endSteamLaunch(launch, waitMs = 5000) {
+    if (launch.ended)
+        return;
+    launch.ended = true;
+    const a = steamApps();
+    try {
+        for (let t = 0; t < waitMs && launch.sawRunning && !launch.stopped; t += 250)
+            await sleep(250);
+        if (!launch.stopped) {
+            try {
+                a?.TerminateApp?.(launch.gameId, false);
+            }
+            catch { }
+            for (let t = 0; t < 5000 && launch.sawRunning && !launch.stopped; t += 250)
+                await sleep(250);
+        }
+    }
+    finally {
+        try {
+            a?.RemoveShortcut?.(launch.appId);
+        }
+        catch { }
+        launch.unregister();
+        activeLaunches.delete(launch);
+    }
+}
+/** For plugin unload: remove every temporary shortcut immediately. */
+function endAllSteamLaunches() {
+    for (const l of Array.from(activeLaunches))
+        endSteamLaunch(l, 0).catch(() => { });
+}
+
 const FEATURE_LABELS = {
     badge: "Jokoaren orriko burbuila",
     library: "Liburutegiko 'Euskaraz' atala",
@@ -286,6 +400,8 @@ catch (e) {
 const installProgress = new Map();
 const installProgressListeners = new Map();
 const cancelFlags = new Map();
+// Installers of type "app" launched through Steam (temporary shortcut), by steamId
+const steamLaunches = new Map();
 function setInstallProgress(steamId, progress) {
     if (progress === null)
         installProgress.delete(steamId);
@@ -308,6 +424,11 @@ function cancelInstall(steamId) {
     const jobId = installProgress.get(steamId)?.jobId;
     if (jobId)
         call("cancel_job", jobId).catch(() => { });
+    const launch = steamLaunches.get(steamId);
+    if (launch) {
+        steamLaunches.delete(steamId);
+        endSteamLaunch(launch).catch(() => { });
+    }
     cancelFlags.set(steamId, true);
     setInstallProgress(steamId, null);
 }
@@ -432,6 +553,7 @@ async function startInstaller(installer, steamId) {
     const current = installProgress.get(steamId);
     if (current && current.phase !== 'done')
         return; // already in progress
+    let launch = null;
     setInstallProgress(steamId, { phase: 'downloading' });
     try {
         const cacheBustedUrl = `${installer.url}?_t=${Date.now()}`;
@@ -469,14 +591,47 @@ async function startInstaller(installer, steamId) {
         const safeGamePath = (gamePath ?? '').replace(/([^a-zA-Z0-9_./-])/g, '\\$1');
         const command = installer.command.replace(/\$\(gamedir\)/g, safeGamePath);
         setInstallProgress(steamId, { phase: 'running', liveOutput: '' });
-        const startResult = await call("start_command", command, cwd);
-        if (checkCancelled(steamId))
-            return;
-        if (!startResult.ok) {
-            setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${startResult.error}\nKomandoa: ${command}\nKarpeta: ${cwd}` } });
-            return;
+        const kind = installer.type === 'app' ? 'app' : 'shell';
+        // GUI installers go through Steam so gamescope shows their window in Gaming Mode
+        const viaSteam = kind === 'app' && canLaunchViaSteam();
+        let jobId;
+        if (viaSteam) {
+            const prep = await call("prepare_app", command, cwd);
+            if (checkCancelled(steamId)) {
+                if (prep.job_id)
+                    call("cleanup_job", prep.job_id).catch(() => { });
+                return;
+            }
+            if (!prep.ok) {
+                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${prep.error}\nKomandoa: ${command}\nKarpeta: ${cwd}` } });
+                return;
+            }
+            jobId = prep.job_id;
+            setInstallProgress(steamId, { phase: 'running', liveOutput: '', jobId });
+            try {
+                launch = await launchViaSteam("Ez Deck 13 instalatzailea", prep.script, prep.start_dir);
+                steamLaunches.set(steamId, launch);
+            }
+            catch (e) {
+                call("cleanup_job", jobId).catch(() => { });
+                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[STEAM] Ezin izan da instalatzailea Steam bidez abiarazi: ${e}` } });
+                return;
+            }
+            if (checkCancelled(steamId))
+                return; // cancelInstall already ended the launch
         }
-        const jobId = startResult.job_id;
+        else {
+            const startResult = await call("start_command", command, cwd, kind);
+            if (checkCancelled(steamId))
+                return;
+            if (!startResult.ok) {
+                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${startResult.error}\nKomandoa: ${command}\nKarpeta: ${cwd}` } });
+                return;
+            }
+            jobId = startResult.job_id;
+        }
+        const startedAt = Date.now();
+        let stoppedPolls = 0;
         // Poll until the job finishes
         while (true) {
             await new Promise(r => setTimeout(r, 1000));
@@ -492,6 +647,20 @@ async function startInstaller(installer, steamId) {
             if (!status.ok) {
                 setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${status.error}` } });
                 break;
+            }
+            if (launch && !status.done) {
+                // Steam never ran the wrapper script
+                if (!status.started && Date.now() - startedAt > 30000) {
+                    call("cancel_job", jobId).catch(() => { });
+                    setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[STEAM] Steam-ek ez du instalatzailea abiarazi 30 segundotan.` } });
+                    break;
+                }
+                // Steam says it stopped, but no exit code was written (killed / crashed)
+                if (launch.stopped && ++stoppedPolls >= 3) {
+                    call("cancel_job", jobId).catch(() => { });
+                    setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] Instalatzailea itxi egin da emaitzarik eman gabe.\n\n${[status.stdout, status.stderr].filter(Boolean).join('\n--- stderr ---\n')}` } });
+                    break;
+                }
             }
             const rawOutput = [status.stdout, status.stderr].filter(Boolean).join('\n--- stderr ---\n');
             const MAX_OUTPUT = 100000;
@@ -527,6 +696,26 @@ async function startInstaller(installer, steamId) {
     }
     catch (e) {
         setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EZEZAGUNA] ${e}` } });
+    }
+    finally {
+        if (launch) {
+            // Remove the temporary shortcut (after Steam sees the app stop)
+            if (steamLaunches.get(steamId) === launch)
+                steamLaunches.delete(steamId);
+            endSteamLaunch(launch).catch(() => { });
+            // The user was inside the installer, not looking at the popup: report by toast
+            const res = installProgress.get(steamId)?.result;
+            if (res) {
+                try {
+                    toaster.toast({
+                        title: res.success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!",
+                        body: localizedGamesMap.get(steamId)?.title ?? "",
+                        duration: 7000,
+                    });
+                }
+                catch { }
+            }
+        }
     }
 }
 function InstallPopup({ game, steamId, onClose }) {
@@ -1174,6 +1363,10 @@ var index = definePlugin(() => {
         onDismount() {
             try {
                 clearInterval(interval);
+            }
+            catch { }
+            try {
+                endAllSteamLaunches();
             }
             catch { }
             try {

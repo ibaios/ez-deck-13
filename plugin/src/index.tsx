@@ -21,6 +21,7 @@ import { call, definePlugin, fetchNoCors, routerHook, toaster } from "@decky/api
 import { useState, useEffect, useRef } from "react";
 import { ImEllo } from "react-icons/im";
 import { FaEye, FaSync, FaCog } from "react-icons/fa";
+import { SteamLaunch, canLaunchViaSteam, launchViaSteam, endSteamLaunch, endAllSteamLaunches } from "./steamLaunch";
 import { SafeBoundary, guard, attempt, reportError, withBoundary, onSafetyChange, getDisabledFeatures, resetFeatures, FEATURE_LABELS } from "./safety";
 
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
@@ -116,6 +117,8 @@ interface InstallProgress {
 const installProgress = new Map<string, InstallProgress>();
 const installProgressListeners = new Map<string, Set<() => void>>();
 const cancelFlags = new Map<string, boolean>();
+// Installers of type "app" launched through Steam (temporary shortcut), by steamId
+const steamLaunches = new Map<string, SteamLaunch>();
 
 function setInstallProgress(steamId: string, progress: InstallProgress | null): void {
   if (progress === null) installProgress.delete(steamId);
@@ -132,6 +135,8 @@ function subscribeInstall(steamId: string, cb: () => void): () => void {
 function cancelInstall(steamId: string): void {
   const jobId = installProgress.get(steamId)?.jobId;
   if (jobId) call<[string], { ok: boolean }>("cancel_job", jobId).catch(() => {});
+  const launch = steamLaunches.get(steamId);
+  if (launch) { steamLaunches.delete(steamId); endSteamLaunch(launch).catch(() => {}); }
   cancelFlags.set(steamId, true);
   setInstallProgress(steamId, null);
 }
@@ -262,6 +267,7 @@ async function startInstaller(installer: Installer, steamId: string): Promise<vo
   const current = installProgress.get(steamId);
   if (current && current.phase !== 'done') return; // already in progress
 
+  let launch: SteamLaunch | null = null;
   setInstallProgress(steamId, { phase: 'downloading' });
   try {
     const cacheBustedUrl = `${installer.url}?_t=${Date.now()}`;
@@ -300,23 +306,64 @@ async function startInstaller(installer: Installer, steamId: string): Promise<vo
 
     setInstallProgress(steamId, { phase: 'running', liveOutput: '' });
 
-    const startResult = await call<[string, string], { ok: boolean; job_id?: string; error?: string }>("start_command", command, cwd);
-    if (checkCancelled(steamId)) return;
-    if (!startResult.ok) {
-      setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${startResult.error}\nKomandoa: ${command}\nKarpeta: ${cwd}` } });
-      return;
+    const kind = installer.type === 'app' ? 'app' : 'shell';
+    // GUI installers go through Steam so gamescope shows their window in Gaming Mode
+    const viaSteam = kind === 'app' && canLaunchViaSteam();
+    let jobId: string;
+
+    if (viaSteam) {
+      const prep = await call<[string, string], { ok: boolean; job_id?: string; script?: string; start_dir?: string; error?: string }>("prepare_app", command, cwd);
+      if (checkCancelled(steamId)) { if (prep.job_id) call<[string], { ok: boolean }>("cleanup_job", prep.job_id).catch(() => {}); return; }
+      if (!prep.ok) {
+        setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${prep.error}\nKomandoa: ${command}\nKarpeta: ${cwd}` } });
+        return;
+      }
+      jobId = prep.job_id!;
+      setInstallProgress(steamId, { phase: 'running', liveOutput: '', jobId });
+      try {
+        launch = await launchViaSteam("Ez Deck 13 instalatzailea", prep.script!, prep.start_dir!);
+        steamLaunches.set(steamId, launch);
+      } catch (e) {
+        call<[string], { ok: boolean }>("cleanup_job", jobId).catch(() => {});
+        setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[STEAM] Ezin izan da instalatzailea Steam bidez abiarazi: ${e}` } });
+        return;
+      }
+      if (checkCancelled(steamId)) return; // cancelInstall already ended the launch
+    } else {
+      const startResult = await call<[string, string, string], { ok: boolean; job_id?: string; error?: string }>("start_command", command, cwd, kind);
+      if (checkCancelled(steamId)) return;
+      if (!startResult.ok) {
+        setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${startResult.error}\nKomandoa: ${command}\nKarpeta: ${cwd}` } });
+        return;
+      }
+      jobId = startResult.job_id!;
     }
 
-    const jobId = startResult.job_id!;
+    const startedAt = Date.now();
+    let stoppedPolls = 0;
     // Poll until the job finishes
     while (true) {
       await new Promise<void>(r => setTimeout(r, 1000));
       if (checkCancelled(steamId)) { call<[string], { ok: boolean }>("cancel_job", jobId).catch(() => {}); break; }
-      const status = await call<[string], { ok: boolean; done: boolean; returncode?: number | null; stdout?: string; stderr?: string; error?: string }>("get_job_status", jobId);
+      const status = await call<[string], { ok: boolean; done: boolean; started?: boolean; returncode?: number | null; stdout?: string; stderr?: string; error?: string }>("get_job_status", jobId);
       if (checkCancelled(steamId)) { call<[string], { ok: boolean }>("cancel_job", jobId).catch(() => {}); break; }
       if (!status.ok) {
         setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${status.error}` } });
         break;
+      }
+      if (launch && !status.done) {
+        // Steam never ran the wrapper script
+        if (!status.started && Date.now() - startedAt > 30000) {
+          call<[string], { ok: boolean }>("cancel_job", jobId).catch(() => {});
+          setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[STEAM] Steam-ek ez du instalatzailea abiarazi 30 segundotan.` } });
+          break;
+        }
+        // Steam says it stopped, but no exit code was written (killed / crashed)
+        if (launch.stopped && ++stoppedPolls >= 3) {
+          call<[string], { ok: boolean }>("cancel_job", jobId).catch(() => {});
+          setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] Instalatzailea itxi egin da emaitzarik eman gabe.\n\n${[status.stdout, status.stderr].filter(Boolean).join('\n--- stderr ---\n')}` } });
+          break;
+        }
       }
       const rawOutput = [status.stdout, status.stderr].filter(Boolean).join('\n--- stderr ---\n');
       const MAX_OUTPUT = 100000;
@@ -351,6 +398,23 @@ async function startInstaller(installer: Installer, steamId: string): Promise<vo
     }
   } catch (e) {
     setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EZEZAGUNA] ${e}` } });
+  } finally {
+    if (launch) {
+      // Remove the temporary shortcut (after Steam sees the app stop)
+      if (steamLaunches.get(steamId) === launch) steamLaunches.delete(steamId);
+      endSteamLaunch(launch).catch(() => {});
+      // The user was inside the installer, not looking at the popup: report by toast
+      const res = installProgress.get(steamId)?.result;
+      if (res) {
+        try {
+          toaster.toast({
+            title: res.success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!",
+            body: localizedGamesMap.get(steamId)?.title ?? "",
+            duration: 7000,
+          });
+        } catch {}
+      }
+    }
   }
 }
 
@@ -1463,6 +1527,7 @@ export default definePlugin(() => {
     icon: <ImEllo />,
     onDismount() {
       try { clearInterval(interval); } catch {}
+      try { endAllSteamLaunches(); } catch {}
       try { if (libraryPatch) routerHook.removePatch("/library", libraryPatch); } catch {}
       try { if (gameDetailsPatch) routerHook.removePatch("/library/app/:appid", gameDetailsPatch); } catch {}
       try { routerHook.removeGlobalComponent("EzDeck13GamePopup"); } catch {}
