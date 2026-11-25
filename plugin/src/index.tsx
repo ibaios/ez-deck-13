@@ -1115,7 +1115,9 @@ let cachedTabAppGrid: any = undefined;
 
 function buildEuskarazCollection() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const allGamesCollection = (window as any).collectionStore?.GetCollection("type-games");
+  const cs = (window as any).collectionStore;
+  // Prefer the raw map: avoids MobX getters that can throw on a half-hydrated store
+  const allGamesCollection = cs?.appTypeCollectionMap?.get("type-games") ?? cs?.GetCollection?.("type-games");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allApps: any[] = allGamesCollection?.allApps ?? [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1136,9 +1138,15 @@ function buildEuskarazCollection() {
     AsDragDropCollection: () => null,
     AsEditableCollection: () => null,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    GetAppCountWithToolsFilter: (appFilter: any) =>
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      filteredApps.filter((app: any) => appFilter.Matches(app)).length,
+    // Steam calls this on every tab-strip render; a throw here takes down the
+    // whole library, so never trust the filter's shape.
+    GetAppCountWithToolsFilter: (appFilter: any) => {
+      if (typeof appFilter?.Matches !== "function") return filteredApps.length;
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        return filteredApps.filter((app: any) => appFilter.Matches(app)).length;
+      } catch { return filteredApps.length; }
+    },
     bAllowsDragAndDrop: false,
     bIsDeletable: false,
     bIsDynamic: false,
@@ -1179,6 +1187,9 @@ function injectEuskarazTab(result: any, deps: any[]): any {
     return result;
   }
 
+  // Idempotency: never splice our tab twice
+  if (tabs.some((t: any) => t?.id === "ezdeck13-euskaraz")) return result;
+
   // Need API data to build the collection
   if (localizedGamesMap.size === 0) return result;
 
@@ -1202,7 +1213,10 @@ function injectEuskarazTab(result: any, deps: any[]): any {
   const TabAppGrid = cachedTabAppGrid;
   const TabContext = (tabTemplate.content.type as any)?._context;
   const [eSortBy, setSortBy, showSortingContextMenu] = deps;
-  const collectionsAppFilterGamepad = deps[6];
+  // Find the app filter by shape, never by position: Steam reorders these deps
+  // between client builds (it moved from index 6 to 7 in mid-2026).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const collectionsAppFilterGamepad = deps.find((d: any) => typeof d?.Matches === "function");
 
   const collection = buildEuskarazCollection();
   if (collection.allApps.length === 0) return result;
@@ -1225,13 +1239,16 @@ function injectEuskarazTab(result: any, deps: any[]): any {
   const euskarazTab = {
     title: "Euskaraz",
     id: "ezdeck13-euskaraz",
-    footer: {},
+    // Inherit the AllGames footer (button hints, menu callbacks); an empty
+    // object makes Steam's gamepad tab strip skip the tab.
+    footer: { ...(tabTemplate.footer ?? {}) },
     content: tabContent,
-    renderTabAddon: () => guard("library", "tabAddon", null, () => (
-      <span className={gamepadTabbedPageClasses?.TabCount || ""}>
-        {collection.GetAppCountWithToolsFilter(collectionsAppFilterGamepad)}
-      </span>
-    )),
+    renderTabAddon: () => guard("library", "tabAddon", null, () => {
+      let count: number;
+      try { count = collection.GetAppCountWithToolsFilter(collectionsAppFilterGamepad); }
+      catch { count = collection.visibleApps.length; }
+      return <span className={gamepadTabbedPageClasses?.TabCount || ""}>{count}</span>;
+    }),
   };
 
   const favIdx = tabs.findIndex((t: any) => t?.id === "Favorites");
@@ -1264,6 +1281,9 @@ function patchLibrary(): any {
           ret2.type = memoCache;
         } else {
           const origMemoComponent = ret2.type.type;
+          // Newer Steam builds can leave `.type.type` empty on some render
+          // paths; wrapping it would end up calling undefined(...args).
+          if (typeof origMemoComponent !== "function") return ret2;
           wrapReactType(ret2);
 
           innerPatch = replacePatch(ret2.type, "type", (args: any[]) => {
