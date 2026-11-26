@@ -44,19 +44,75 @@ function next_id($games) {
     return $maxId + 1;
 }
 
+// Download the file at $url and return its SHA-256 (hex), or null on failure.
+// The file is streamed straight into the hash, so large files are never held in memory.
+function compute_checksum($url) {
+    $scheme = strtolower((string)parse_url($url, PHP_URL_SCHEME));
+    if ($scheme !== 'http' && $scheme !== 'https') return null;
+
+    $ctx = hash_init('sha256');
+
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+        curl_setopt($ch, CURLOPT_MAXREDIRS, 5);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 15);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 300);
+        curl_setopt($ch, CURLOPT_FAILONERROR, true);
+        if (defined('CURLOPT_PROTOCOLS')) {
+            curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+        }
+        curl_setopt($ch, CURLOPT_WRITEFUNCTION, function ($ch, $chunk) use ($ctx) {
+            hash_update($ctx, $chunk);
+            return strlen($chunk);
+        });
+        $ok = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($ok === false || $httpCode < 200 || $httpCode >= 300) return null;
+        return hash_final($ctx);
+    }
+
+    $stream = @fopen($url, 'rb', false, stream_context_create(['http' => ['timeout' => 300]]));
+    if ($stream === false) return null;
+    while (!feof($stream)) {
+        $chunk = fread($stream, 1 << 16);
+        if ($chunk === false) { fclose($stream); return null; }
+        hash_update($ctx, $chunk);
+    }
+    fclose($stream);
+    return hash_final($ctx);
+}
+
+// URLs whose checksum could not be computed during this request.
+$checksumErrors = [];
+
 function collect_installers() {
+    global $checksumErrors;
     $raw = $_POST['installers'] ?? [];
     if (!is_array($raw)) return [];
     $installers = [];
+    $cache = []; // several installers often share the same URL
     foreach ($raw as $inst) {
         if (!is_array($inst)) continue;
         // Skip blank installers (no label and no url)
         if (trim($inst['label'] ?? '') === '' && trim($inst['url'] ?? '') === '') continue;
+        $url = trim($inst['url'] ?? '');
+        $checksum = '';
+        if ($url !== '') {
+            if (!array_key_exists($url, $cache)) $cache[$url] = compute_checksum($url);
+            if ($cache[$url] === null) {
+                $checksumErrors[$url] = true;
+            } else {
+                $checksum = $cache[$url];
+            }
+        }
         $installers[] = [
             'type'                   => trim($inst['type'] ?? 'shell'),
             'label'                  => trim($inst['label'] ?? ''),
             'description'            => trim($inst['description'] ?? ''),
-            'url'                    => trim($inst['url'] ?? ''),
+            'url'                    => $url,
+            'checksum'               => $checksum,
             'command'                => trim($inst['command'] ?? ''),
             'postInstallInstructions'=> trim($inst['postInstallInstructions'] ?? ''),
         ];
@@ -79,6 +135,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
 
     } elseif ($action === 'add' || $action === 'update') {
+        @set_time_limit(0); // downloading installers to checksum them can take a while
         $game = [
             'steamId'     => trim($_POST['steamId'] ?? ''),
             'title'       => trim($_POST['title'] ?? ''),
@@ -106,7 +163,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         save_games($games);
-        header('Location: games.php?source=' . $sourceIndex . '&msg=' . urlencode($success));
+        $location = 'games.php?source=' . $sourceIndex . '&msg=' . urlencode($success);
+        if ($checksumErrors) {
+            $location .= '&err=' . urlencode("Ezin izan da checksum-a kalkulatu URL hauetarako: " . implode(', ', array_keys($checksumErrors)));
+        }
+        header('Location: ' . $location);
         exit;
     }
 }
@@ -123,6 +184,7 @@ if (isset($_GET['edit'])) {
 }
 
 $msg = htmlspecialchars($_GET['msg'] ?? '');
+$err = htmlspecialchars($_GET['err'] ?? '');
 
 // Installers for the current form, as JSON for JS
 $formInstallers = json_encode(is_array($editGame) ? ($editGame['installers'] ?? []) : [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT);
@@ -165,6 +227,8 @@ button, .btn {
 .btn-add     { background: #28a745; color: #fff; }
 .btn-small   { padding: 4px 10px; font-size: 13px; }
 .msg-ok  { background: #d4edda; color: #155724; padding: 10px 16px; border-radius: 4px; margin-bottom: 16px; }
+.msg-err { background: #f8d7da; color: #721c24; padding: 10px 16px; border-radius: 4px; margin-bottom: 16px; word-break: break-all; }
+.checksum { font-family: monospace; font-size: 12px; color: #555; margin-top: 4px; word-break: break-all; }
 .badge { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 12px; background: #ddd; }
 .badge-yes { background: #c3e6cb; color: #155724; }
 
@@ -198,6 +262,7 @@ button, .btn {
 <h1>Jokoen kudeaketa</h1>
 
 <?php if ($msg): ?><div class="msg-ok"><?= $msg ?></div><?php endif; ?>
+<?php if ($err): ?><div class="msg-err"><?= $err ?></div><?php endif; ?>
 
 <!-- SOURCE SELECTOR -->
 <div class="card">
@@ -371,6 +436,7 @@ function addInstaller(data) {
           <label>URL</label>
           <input type="text" name="installers[${idx}][url]" value="${escAttr(d.url||'')}"
                  placeholder="https://ibaios.eus/itzulpenak/.../script.sh">
+          <div class="checksum">SHA-256: ${d.checksum ? escHtml(d.checksum) : '(gordetzean kalkulatuko da)'}</div>
         </div>
         <div class="field">
           <label>Komandoa (command)</label>
