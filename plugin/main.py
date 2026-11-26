@@ -52,18 +52,101 @@ class Plugin:
         return None
 
     async def save_installer(self, filename: str, content_b64: str):
-        """Write base64-encoded file content to a temp directory. Returns {"ok": true, "path": "..."} or {"ok": false, "error": "..."}."""
+        """Write base64-encoded file content to a temp directory.
+        Returns {"ok": true, "path": "...", "sha256": "<hex>"} or {"ok": false, "error": "..."}."""
         try:
             import base64
+            import hashlib
+            filename = os.path.basename(filename) or "installer"
+            data = base64.b64decode(content_b64)
             tmpdir = tempfile.mkdtemp(prefix="ezdeck13_")
             dest = os.path.join(tmpdir, filename)
             with open(dest, "wb") as f:
-                f.write(base64.b64decode(content_b64))
+                f.write(data)
             os.chmod(dest, 0o755)
-            return {"ok": True, "path": dest}
+            return {"ok": True, "path": dest, "sha256": hashlib.sha256(data).hexdigest()}
         except Exception as e:
             decky.logger.error(f"save_installer failed: {e}")
             return {"ok": False, "error": str(e)}
+
+    @staticmethod
+    def _ssl_context():
+        import ssl
+        # Decky's embedded Python may not find the system CA bundle by itself
+        for cafile in ("/etc/ssl/certs/ca-certificates.crt", "/etc/ca-certificates/extracted/tls-ca-bundle.pem"):
+            if os.path.exists(cafile):
+                return ssl.create_default_context(cafile=cafile)
+        return ssl.create_default_context()
+
+    def _download_blocking(self, url: str, dest: str, state: dict) -> None:
+        """Stream `url` into `dest`, hashing as it goes. Runs in a worker thread."""
+        import hashlib
+        import urllib.request
+        h = hashlib.sha256()
+        req = urllib.request.Request(url, headers={"User-Agent": "ez-deck-13", "Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=60, context=self._ssl_context()) as resp:
+            total = resp.headers.get("Content-Length")
+            state["total"] = int(total) if total and total.isdigit() else None
+            with open(dest, "wb") as f:
+                while True:
+                    if state.get("cancelled"):
+                        raise RuntimeError("Bertan behera utzita")
+                    chunk = resp.read(1 << 16)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    h.update(chunk)
+                    state["bytes"] += len(chunk)
+        os.chmod(dest, 0o755)
+        state["sha256"] = h.hexdigest()
+
+    async def start_download(self, url: str, filename: str):
+        """Download an installer in the background (no size limit, nothing goes
+        through the frontend). Poll with get_download_status.
+        Returns {"ok": true, "job_id": "..."}."""
+        try:
+            if not re.match(r"^https?://", url, re.I):
+                return {"ok": False, "error": f"URL okerra: {url}"}
+            filename = os.path.basename(filename) or "installer"
+            dest = os.path.join(tempfile.mkdtemp(prefix="ezdeck13_"), filename)
+            job_id = str(uuid.uuid4())[:8]
+            state = {"kind": "download", "done": False, "ok": False, "bytes": 0, "total": None,
+                     "path": dest, "sha256": None, "error": None, "cancelled": False}
+            self._jobs[job_id] = state
+
+            async def run():
+                try:
+                    await asyncio.to_thread(self._download_blocking, url, dest, state)
+                    state["ok"] = True
+                    decky.logger.info(f"[dl:{job_id}] {url} -> {dest} ({state['bytes']} B, sha256 {state['sha256']})")
+                except Exception as e:
+                    state["error"] = str(e)
+                    decky.logger.error(f"[dl:{job_id}] {url} failed: {e}")
+                finally:
+                    state["done"] = True
+
+            asyncio.create_task(run())
+            return {"ok": True, "job_id": job_id}
+        except Exception as e:
+            decky.logger.error(f"start_download error: {e}")
+            return {"ok": False, "error": str(e)}
+
+    async def get_download_status(self, job_id: str):
+        state = self._jobs.get(job_id)
+        if not state or state.get("kind") != "download":
+            return {"ok": False, "error": "Deskarga ez da aurkitu"}
+        res = {k: state[k] for k in ("done", "bytes", "total", "path", "sha256", "error")}
+        res["ok"] = True
+        res["success"] = state["ok"]
+        if state["done"]:
+            self._jobs.pop(job_id, None)
+        return res
+
+    async def cancel_download(self, job_id: str):
+        state = self._jobs.pop(job_id, None)
+        if state and state.get("kind") == "download":
+            state["cancelled"] = True
+        return {"ok": True}
 
     # Variables a GUI program needs to reach the user's graphical session
     _SESSION_VARS = (
@@ -174,26 +257,31 @@ class Plugin:
         argv[0] = exe
         return argv
 
-    async def prepare_app(self, command: str, cwd: str):
-        """Prepare a GUI installer to be launched *by Steam* (as a temporary
-        non-Steam shortcut), so gamescope shows its window in Gaming Mode.
+    async def prepare_app(self, exe: str, cwd: str, proton: bool = False):
+        """Prepare a GUI installer (the downloaded file `exe`) to be launched
+        *by Steam* (as a temporary non-Steam shortcut), so gamescope shows its
+        window in Gaming Mode.
 
-        Writes a wrapper script that runs the installer and records its pid,
-        output and exit code in a job dir; the frontend creates the shortcut
-        pointing at that script and polls get_job_status as usual.
+        Writes a wrapper script that records pid, output and exit code in a job
+        dir; the frontend polls get_job_status as usual.
+          proton=False: the wrapper runs `exe` itself; the shortcut targets the wrapper.
+          proton=True:  the shortcut targets `exe` with Proton as compat tool, and
+                        the wrapper goes in its launch options (`run.sh %command%`),
+                        so it runs Steam's whole Proton command line ("$@").
         Returns {"ok": true, "job_id", "script", "start_dir"}."""
         try:
-            argv = self._resolve_app(command, cwd)
+            argv = self._resolve_app(shlex.quote(exe), cwd)
             jobdir = tempfile.mkdtemp(prefix="ezdeck13_job_")
             q = shlex.quote
             d = q(jobdir)
             script = os.path.join(jobdir, "run.sh")
+            run_line = '"$@"' if proton else " ".join(q(a) for a in argv)
             with open(script, "w") as f:
                 f.write(
                     "#!/bin/bash\n"
                     f"echo $$ > {d}/pid\n"
                     f"cd {q(cwd)} || {{ echo 127 > {d}/exitcode; exit 127; }}\n"
-                    f"{' '.join(q(a) for a in argv)} >>{d}/stdout.log 2>>{d}/stderr.log\n"
+                    f"{run_line} >>{d}/stdout.log 2>>{d}/stderr.log\n"
                     "rc=$?\n"
                     f"echo \"$rc\" > {d}/exitcode.tmp && mv {d}/exitcode.tmp {d}/exitcode\n"
                     "exit $rc\n"
@@ -201,7 +289,7 @@ class Plugin:
             os.chmod(script, 0o755)
             job_id = str(uuid.uuid4())[:8]
             self._jobs[job_id] = {"kind": "app", "dir": jobdir}
-            decky.logger.info(f"[job:{job_id}] app prepared: {argv} (wrapper {script})")
+            decky.logger.info(f"[job:{job_id}] app prepared: {argv} proton={proton} (wrapper {script})")
             return {"ok": True, "job_id": job_id, "script": script, "start_dir": cwd}
         except Exception as e:
             decky.logger.error(f"prepare_app error: {e}")
@@ -313,6 +401,9 @@ class Plugin:
         job = self._jobs.pop(job_id, None)
         if not job:
             return {"ok": True}
+        if job.get("kind") == "download":
+            job["cancelled"] = True
+            return {"ok": True}
         if job.get("kind") == "app":
             try:
                 with open(os.path.join(job["dir"], "pid")) as f:
@@ -326,6 +417,41 @@ class Plugin:
         except Exception:
             pass
         return {"ok": True}
+
+    async def remove_compat_prefix(self, app_id: int):
+        """Delete the Proton prefix (steamapps/compatdata/<app_id>) that Steam
+        created for a temporary installer shortcut."""
+        try:
+            app_id = int(app_id) & 0xFFFFFFFF
+            # Non-Steam shortcut ids have the high bit set; never touch a real game's prefix
+            if app_id < 0x80000000:
+                return {"ok": False, "error": f"Ez da lasterbide baten appId-a: {app_id}"}
+            home = os.path.expanduser("~")
+            roots = [
+                os.path.join(home, ".steam", "steam"),
+                os.path.join(home, ".local", "share", "Steam"),
+                os.path.join(home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam"),
+            ]
+            libs = set()
+            for root in roots:
+                libs.add(os.path.realpath(os.path.join(root, "steamapps")))
+                try:
+                    with open(os.path.join(root, "config", "libraryfolders.vdf"), encoding="utf-8") as f:
+                        for m in re.finditer(r'"path"\s+"([^"]+)"', f.read()):
+                            libs.add(os.path.realpath(os.path.join(m.group(1), "steamapps")))
+                except Exception:
+                    pass
+            removed = []
+            for lib in libs:
+                prefix = os.path.join(lib, "compatdata", str(app_id))
+                if os.path.isdir(prefix) and not os.path.islink(prefix):
+                    shutil.rmtree(prefix, ignore_errors=True)
+                    removed.append(prefix)
+            decky.logger.info(f"remove_compat_prefix({app_id}): {removed}")
+            return {"ok": True, "removed": removed}
+        except Exception as e:
+            decky.logger.error(f"remove_compat_prefix error: {e}")
+            return {"ok": False, "error": str(e)}
 
     async def _main(self):
         self._jobs: dict = {}

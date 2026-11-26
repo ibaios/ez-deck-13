@@ -41,12 +41,41 @@ function computedGameId(appId: number): string {
   return ((BigInt(appId >>> 0) << 32n) | 0x02000000n).toString();
 }
 
+/** Picks a Proton compatibility tool name: Proton Experimental if available,
+ *  otherwise the first Proton Steam offers for this app. */
+async function pickProtonTool(appId: number): Promise<string> {
+  const fallback = "proton_experimental";
+  try {
+    const tools: any[] = (await steamApps()?.GetAvailableCompatTools?.(appId)) ?? [];
+    const names = tools.map(t => String(t?.strToolName ?? "")).filter(Boolean);
+    if (names.includes(fallback)) return fallback;
+    return names.find(n => /proton/i.test(n)) ?? fallback;
+  } catch { return fallback; }
+}
+
+export interface LaunchOptions {
+  /** Steam launch options for the shortcut, e.g. `"/path/wrapper.sh" %command%` */
+  launchOptions?: string;
+  /** Run the shortcut's target (a Windows .exe) through Proton */
+  proton?: boolean;
+}
+
 /** Creates the shortcut and starts it. Throws if Steam refuses. */
-export async function launchViaSteam(name: string, exePath: string, startDir: string): Promise<SteamLaunch> {
+export async function launchViaSteam(name: string, exePath: string, startDir: string, opts: LaunchOptions = {}): Promise<SteamLaunch> {
   const a = steamApps();
-  const appId = await a.AddShortcut(name, exePath, startDir, "");
+  const appId = await a.AddShortcut(name, exePath, startDir, opts.launchOptions ?? "");
   if (typeof appId !== "number" || appId <= 0) throw new Error(`AddShortcut-ek ez du appId baliodunik itzuli (${appId})`);
   try { a.SetShortcutName?.(appId, name); } catch {}
+  if (opts.launchOptions) {
+    try { a.SetAppLaunchOptions?.(appId, opts.launchOptions); } catch {}
+  }
+  if (opts.proton) {
+    if (typeof a.SpecifyCompatTool !== "function") {
+      try { a.RemoveShortcut?.(appId); } catch {}
+      throw new Error("Steam-ek ez du SpecifyCompatTool eskaintzen (Proton)");
+    }
+    a.SpecifyCompatTool(appId, await pickProtonTool(appId));
+  }
 
   // Wait for Steam to register the shortcut's gameid (needed by RunGame)
   let gameId: string | null = null;
@@ -85,10 +114,20 @@ export async function launchViaSteam(name: string, exePath: string, startDir: st
   return launch;
 }
 
-/** Stops the app if still running, then removes the shortcut. Idempotent. */
-export async function endSteamLaunch(launch: SteamLaunch, waitMs = 5000): Promise<void> {
-  if (launch.ended) return;
+const endPromises = new WeakMap<SteamLaunch, Promise<void>>();
+
+/** Stops the app if still running, then removes the shortcut. Idempotent:
+ *  later calls return the same promise, which settles when it is really over. */
+export function endSteamLaunch(launch: SteamLaunch, waitMs = 5000): Promise<void> {
+  const pending = endPromises.get(launch);
+  if (pending) return pending;
   launch.ended = true;
+  const p = doEndSteamLaunch(launch, waitMs);
+  endPromises.set(launch, p);
+  return p;
+}
+
+async function doEndSteamLaunch(launch: SteamLaunch, waitMs: number): Promise<void> {
   const a = steamApps();
   try {
     for (let t = 0; t < waitMs && launch.sawRunning && !launch.stopped; t += 250) await sleep(250);

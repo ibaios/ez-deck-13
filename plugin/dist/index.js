@@ -18,7 +18,6 @@ if (api._version != API_VERSION) {
 const call = api.call;
 const routerHook = api.routerHook;
 const toaster = api.toaster;
-const fetchNoCors = api.fetchNoCors;
 const definePlugin = (fn) => {
     return (...args) => {
         return fn(...args);
@@ -125,16 +124,47 @@ function readGameId(appId) {
 function computedGameId(appId) {
     return ((BigInt(appId >>> 0) << 32n) | 0x02000000n).toString();
 }
+/** Picks a Proton compatibility tool name: Proton Experimental if available,
+ *  otherwise the first Proton Steam offers for this app. */
+async function pickProtonTool(appId) {
+    const fallback = "proton_experimental";
+    try {
+        const tools = (await steamApps()?.GetAvailableCompatTools?.(appId)) ?? [];
+        const names = tools.map(t => String(t?.strToolName ?? "")).filter(Boolean);
+        if (names.includes(fallback))
+            return fallback;
+        return names.find(n => /proton/i.test(n)) ?? fallback;
+    }
+    catch {
+        return fallback;
+    }
+}
 /** Creates the shortcut and starts it. Throws if Steam refuses. */
-async function launchViaSteam(name, exePath, startDir) {
+async function launchViaSteam(name, exePath, startDir, opts = {}) {
     const a = steamApps();
-    const appId = await a.AddShortcut(name, exePath, startDir, "");
+    const appId = await a.AddShortcut(name, exePath, startDir, opts.launchOptions ?? "");
     if (typeof appId !== "number" || appId <= 0)
         throw new Error(`AddShortcut-ek ez du appId baliodunik itzuli (${appId})`);
     try {
         a.SetShortcutName?.(appId, name);
     }
     catch { }
+    if (opts.launchOptions) {
+        try {
+            a.SetAppLaunchOptions?.(appId, opts.launchOptions);
+        }
+        catch { }
+    }
+    if (opts.proton) {
+        if (typeof a.SpecifyCompatTool !== "function") {
+            try {
+                a.RemoveShortcut?.(appId);
+            }
+            catch { }
+            throw new Error("Steam-ek ez du SpecifyCompatTool eskaintzen (Proton)");
+        }
+        a.SpecifyCompatTool(appId, await pickProtonTool(appId));
+    }
     // Wait for Steam to register the shortcut's gameid (needed by RunGame)
     let gameId = null;
     for (let t = 0; t < 5000 && !gameId; t += 250) {
@@ -177,11 +207,19 @@ async function launchViaSteam(name, exePath, startDir) {
     }
     return launch;
 }
-/** Stops the app if still running, then removes the shortcut. Idempotent. */
-async function endSteamLaunch(launch, waitMs = 5000) {
-    if (launch.ended)
-        return;
+const endPromises = new WeakMap();
+/** Stops the app if still running, then removes the shortcut. Idempotent:
+ *  later calls return the same promise, which settles when it is really over. */
+function endSteamLaunch(launch, waitMs = 5000) {
+    const pending = endPromises.get(launch);
+    if (pending)
+        return pending;
     launch.ended = true;
+    const p = doEndSteamLaunch(launch, waitMs);
+    endPromises.set(launch, p);
+    return p;
+}
+async function doEndSteamLaunch(launch, waitMs) {
     const a = steamApps();
     try {
         for (let t = 0; t < waitMs && launch.sawRunning && !launch.stopped; t += 250)
@@ -397,11 +435,31 @@ function notifyRegistryUpdate() { registryUpdateListeners.forEach(cb => { try {
 catch (e) {
     reportError("core", e, "registryListener");
 } }); }
+function formatDownload(d) {
+    if (!d)
+        return "Deskargatzen...";
+    const mb = (n) => (n / 1048576).toFixed(1);
+    if (d.total)
+        return `Deskargatzen... %${Math.floor((d.bytes / d.total) * 100)} (${mb(d.bytes)} / ${mb(d.total)} MB)`;
+    return `Deskargatzen... ${mb(d.bytes)} MB`;
+}
 const installProgress = new Map();
 const installProgressListeners = new Map();
 const cancelFlags = new Map();
 // Installers of type "app" launched through Steam (temporary shortcut), by steamId
 const steamLaunches = new Map();
+const checksumDecisions = new Map();
+function answerChecksum(steamId, decision) {
+    const resolve = checksumDecisions.get(steamId);
+    checksumDecisions.delete(steamId);
+    resolve?.(decision);
+}
+function waitForChecksumDecision(steamId) {
+    return new Promise(resolve => {
+        answerChecksum(steamId, 'cancel'); // drop any stale prompt
+        checksumDecisions.set(steamId, resolve);
+    });
+}
 function setInstallProgress(steamId, progress) {
     if (progress === null)
         installProgress.delete(steamId);
@@ -430,6 +488,7 @@ function cancelInstall(steamId) {
         endSteamLaunch(launch).catch(() => { });
     }
     cancelFlags.set(steamId, true);
+    answerChecksum(steamId, 'cancel');
     setInstallProgress(steamId, null);
 }
 // Call after each await in startInstaller. If cancelled, also resets state to idle.
@@ -549,67 +608,130 @@ function LoadingBar({ label }) {
                         animation: "ezdeck-bar 1.2s ease-in-out infinite",
                     } }) })] }));
 }
+/** Rejects with `[label] ...` if `p` doesn't settle within `ms`. */
+function withTimeout(p, ms, label) {
+    return new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error(`[${label}] Ez du erantzun ${Math.round(ms / 1000)} segundotan`)), ms);
+        p.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); });
+    });
+}
 async function startInstaller(installer, steamId) {
     const current = installProgress.get(steamId);
     if (current && current.phase !== 'done')
         return; // already in progress
     let launch = null;
+    let isProton = false;
     setInstallProgress(steamId, { phase: 'downloading' });
     try {
-        const cacheBustedUrl = `${installer.url}?_t=${Date.now()}`;
-        const fetchResp = await fetchNoCors(cacheBustedUrl);
-        if (!fetchResp.ok) {
-            setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[DESKARGA] HTTP ${fetchResp.status}\nURL: ${installer.url}` } });
-            return;
-        }
-        const buffer = await fetchResp.arrayBuffer();
-        if (checkCancelled(steamId))
-            return;
-        const bytes = new Uint8Array(buffer);
-        let binary = '';
-        for (let i = 0; i < bytes.length; i += 8192) {
-            binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-        }
-        const b64 = btoa(binary);
-        const filename = installer.url.split("/").pop() ?? "installer.sh";
-        const dlResult = await call("save_installer", filename, b64);
-        if (checkCancelled(steamId))
-            return;
-        if (!dlResult.ok) {
-            setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[GORDETZEA] ${dlResult.error}` } });
-            return;
-        }
-        const localPath = dlResult.path;
-        const gamePath = await call("get_game_install_path", steamId);
-        if (checkCancelled(steamId))
-            return;
-        if (installer.command.includes('$(gamedir)') && !gamePath) {
-            setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Jokoaren karpeta ez da aurkitu (steamId: ${steamId})` } });
-            return;
+        const filename = (installer.url.split("?")[0].split("/").pop() || "installer.sh");
+        const expected = (installer.checksum ?? '').trim().toLowerCase();
+        let localPath;
+        // Download (again, if the user asks to retry after a checksum mismatch)
+        while (true) {
+            setInstallProgress(steamId, { phase: 'downloading' });
+            const cacheBustedUrl = `${installer.url}${installer.url.includes('?') ? '&' : '?'}_t=${Date.now()}`;
+            // The backend downloads straight to disk (large .exe files can't go through the frontend)
+            const start = await withTimeout(call("start_download", cacheBustedUrl, filename), 30000, "DESKARGA backend (main.py)");
+            if (checkCancelled(steamId)) {
+                if (start.job_id)
+                    call("cancel_job", start.job_id).catch(() => { });
+                return;
+            }
+            if (!start.ok) {
+                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[DESKARGA] ${start.error}\nURL: ${installer.url}` } });
+                return;
+            }
+            const dlJob = start.job_id;
+            setInstallProgress(steamId, { phase: 'downloading', jobId: dlJob });
+            let dl;
+            let lastBytes = -1, lastChange = Date.now();
+            while (true) {
+                await new Promise(r => setTimeout(r, 500));
+                if (checkCancelled(steamId))
+                    return; // cancelInstall already cancelled the job
+                dl = await withTimeout(call("get_download_status", dlJob), 30000, "DESKARGA backend (main.py)");
+                if (checkCancelled(steamId))
+                    return;
+                if (!dl.ok || dl.done)
+                    break;
+                const bytes = dl.bytes ?? 0;
+                if (bytes !== lastBytes) {
+                    lastBytes = bytes;
+                    lastChange = Date.now();
+                }
+                else if (Date.now() - lastChange > 120000) {
+                    call("cancel_job", dlJob).catch(() => { });
+                    dl = { ok: true, done: true, success: false, error: "Deskarga geldituta dago 2 minutuz" };
+                    break;
+                }
+                setInstallProgress(steamId, { phase: 'downloading', jobId: dlJob, downloaded: { bytes, total: dl.total ?? null } });
+            }
+            if (!dl.ok || !dl.success) {
+                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[DESKARGA] ${dl.error}\nURL: ${installer.url}` } });
+                return;
+            }
+            localPath = dl.path;
+            // No checksum in the API (old entry): nothing to verify
+            const actual = (dl.sha256 ?? '').toLowerCase();
+            if (!expected || actual === expected)
+                break;
+            setInstallProgress(steamId, { phase: 'checksum', checksum: { expected, actual } });
+            const decision = await waitForChecksumDecision(steamId);
+            if (checkCancelled(steamId))
+                return;
+            if (decision === 'continue')
+                break;
+            if (decision === 'cancel') {
+                setInstallProgress(steamId, null);
+                return;
+            }
+            // 'retry': loop and download again
         }
         const cwd = localPath.substring(0, localPath.lastIndexOf('/'));
-        const safeGamePath = (gamePath ?? '').replace(/([^a-zA-Z0-9_./-])/g, '\\$1');
-        const command = installer.command.replace(/\$\(gamedir\)/g, safeGamePath);
-        setInstallProgress(steamId, { phase: 'running', liveOutput: '' });
         const kind = installer.type === 'app' ? 'app' : 'shell';
+        let command;
+        if (kind === 'shell') {
+            const gamePath = await call("get_game_install_path", steamId);
+            if (checkCancelled(steamId))
+                return;
+            if (installer.command.includes('$(gamedir)') && !gamePath) {
+                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Jokoaren karpeta ez da aurkitu (steamId: ${steamId})` } });
+                return;
+            }
+            const safeGamePath = (gamePath ?? '').replace(/([^a-zA-Z0-9_./-])/g, '\\$1');
+            command = installer.command.replace(/\$\(gamedir\)/g, safeGamePath);
+        }
+        else {
+            // "app": the command field is ignored, the downloaded file itself is run
+            command = `'${localPath.replace(/'/g, `'\\''`)}'`; // shell-quoted, for start_command
+            isProton = /\.exe$/i.test(filename);
+        }
+        setInstallProgress(steamId, { phase: 'running', liveOutput: '' });
         // GUI installers go through Steam so gamescope shows their window in Gaming Mode
         const viaSteam = kind === 'app' && canLaunchViaSteam();
         let jobId;
+        if (isProton && !viaSteam) {
+            setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[PROTON] Windows-eko instalatzaileak (.exe) Steam bidez bakarrik exekuta daitezke, eta Steam-en APIa ez dago eskuragarri.` } });
+            return;
+        }
         if (viaSteam) {
-            const prep = await call("prepare_app", command, cwd);
+            const prep = await call("prepare_app", localPath, cwd, isProton);
             if (checkCancelled(steamId)) {
                 if (prep.job_id)
                     call("cleanup_job", prep.job_id).catch(() => { });
                 return;
             }
             if (!prep.ok) {
-                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${prep.error}\nKomandoa: ${command}\nKarpeta: ${cwd}` } });
+                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${prep.error}\nFitxategia: ${localPath}\nKarpeta: ${cwd}` } });
                 return;
             }
             jobId = prep.job_id;
             setInstallProgress(steamId, { phase: 'running', liveOutput: '', jobId });
             try {
-                launch = await launchViaSteam("Ez Deck 13 instalatzailea", prep.script, prep.start_dir);
+                launch = isProton
+                    // Steam runs the .exe through Proton; our wrapper wraps Steam's command line
+                    ? await launchViaSteam("Ez Deck 13 instalatzailea", localPath, prep.start_dir, { proton: true, launchOptions: `"${prep.script}" %command%` })
+                    : await launchViaSteam("Ez Deck 13 instalatzailea", prep.script, prep.start_dir);
                 steamLaunches.set(steamId, launch);
             }
             catch (e) {
@@ -650,9 +772,11 @@ async function startInstaller(installer, steamId) {
             }
             if (launch && !status.done) {
                 // Steam never ran the wrapper script
-                if (!status.started && Date.now() - startedAt > 30000) {
+                // (Proton may first need to be downloaded / set up by Steam: allow longer)
+                const startLimit = isProton ? 180000 : 30000;
+                if (!status.started && Date.now() - startedAt > startLimit) {
                     call("cancel_job", jobId).catch(() => { });
-                    setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[STEAM] Steam-ek ez du instalatzailea abiarazi 30 segundotan.` } });
+                    setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[STEAM] Steam-ek ez du instalatzailea abiarazi ${startLimit / 1000} segundotan.` } });
                     break;
                 }
                 // Steam says it stopped, but no exit code was written (killed / crashed)
@@ -702,7 +826,12 @@ async function startInstaller(installer, steamId) {
             // Remove the temporary shortcut (after Steam sees the app stop)
             if (steamLaunches.get(steamId) === launch)
                 steamLaunches.delete(steamId);
-            endSteamLaunch(launch).catch(() => { });
+            const ended = endSteamLaunch(launch).catch(() => { });
+            if (isProton) {
+                // Drop the Proton prefix Steam created for the temporary shortcut
+                const appId = launch.appId;
+                ended.then(() => call("remove_compat_prefix", appId)).catch(() => { });
+            }
             // The user was inside the installer, not looking at the popup: report by toast
             const res = installProgress.get(steamId)?.result;
             if (res) {
@@ -729,6 +858,8 @@ function InstallPopup({ game, steamId, onClose }) {
     });
     const [showDetails, setShowDetails] = SP_REACT.useState(false);
     const [cancelling, setCancelling] = SP_REACT.useState(false);
+    const [checksumInfo, setChecksumInfo] = SP_REACT.useState(() => installProgress.get(steamId)?.checksum ?? null);
+    const [downloaded, setDownloaded] = SP_REACT.useState(() => installProgress.get(steamId)?.downloaded);
     const outputRef = SP_REACT.useRef(null);
     const [registryEntry, setRegistryEntry] = SP_REACT.useState(() => loadRegistry().get(steamId));
     const installed = isGameInstalled(steamId);
@@ -739,6 +870,8 @@ function InstallPopup({ game, steamId, onClose }) {
             setPhase(progress?.phase ?? 'idle');
             setResult(progress?.result ?? null);
             setLiveOutput(progress?.liveOutput ?? '');
+            setChecksumInfo(progress?.checksum ?? null);
+            setDownloaded(progress?.downloaded);
             if (!progress)
                 setCancelling(false);
         });
@@ -772,6 +905,17 @@ function InstallPopup({ game, steamId, onClose }) {
             outputRef.current.scrollTop = outputRef.current.scrollHeight;
         }
     }, [liveOutput]);
+    // On a checksum mismatch, focus "try again" so the gamepad lands on the prompt
+    const retryBtnRef = SP_REACT.useRef(null);
+    SP_REACT.useEffect(() => {
+        if (phase !== 'checksum')
+            return;
+        const t = setTimeout(() => { try {
+            retryBtnRef.current?.focus();
+        }
+        catch { } }, 100);
+        return () => clearTimeout(t);
+    }, [phase]);
     // When the install finishes (success or failure), focus the close button
     const closeBtnRef = SP_REACT.useRef(null);
     SP_REACT.useEffect(() => {
@@ -821,7 +965,7 @@ function InstallPopup({ game, steamId, onClose }) {
                                     }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Dagoeneko instalatu duzu itzulpena" }), SP_JSX.jsxs("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: ["Jokoa edo itzulpena ez badabil behar bezala, ", SP_JSX.jsx("strong", { children: "itzulpena berrinstala dezakezu" }), ". Halere ez bada arazoa konpontzen, leheneratu jokoaren fitxategiak Steam-ek eskaintzen dituen aukerak erabilita, eta jarri gurekin harremanetan arazoa konpontzen lagun zaitzagun."] })] })), registryEntry?.state === 'updateAvailable' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
                                         marginBottom: "16px",
                                         padding: "0",
-                                    }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Itzulpenaren eguneratze bat eskuragarri dago." }), SP_JSX.jsx("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: "Eguneratze hau instalatzea gomendatzen dizugu. Baliteke jokoaren bertsio bat argitaratu delako beharrezkoa izatea, edo itzulpenak zituen akatsak zuzentzea." })] })), (phase === 'downloading' || phase === 'running') && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(LoadingBar, { label: phase === 'downloading' ? "Deskargatzen..." : "Instalatzen..." }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginTop: "8px", gap: "12px" }, children: [SP_JSX.jsx("div", { style: { flex: 1 }, children: showSlowMsg && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 2px", fontSize: "0.8em", opacity: 0.6 }, children: "Honek bere denbora beharko du..." }), phase === 'running' && (SP_JSX.jsx("button", { onClick: () => setShowDetails(d => !d), style: {
+                                    }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Itzulpenaren eguneratze bat eskuragarri dago." }), SP_JSX.jsx("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: "Eguneratze hau instalatzea gomendatzen dizugu. Baliteke jokoaren bertsio bat argitaratu delako beharrezkoa izatea, edo itzulpenak zituen akatsak zuzentzea." })] })), (phase === 'downloading' || phase === 'running') && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(LoadingBar, { label: phase === 'downloading' ? formatDownload(downloaded) : "Instalatzen..." }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginTop: "8px", gap: "12px" }, children: [SP_JSX.jsx("div", { style: { flex: 1 }, children: showSlowMsg && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 2px", fontSize: "0.8em", opacity: 0.6 }, children: "Honek bere denbora beharko du..." }), phase === 'running' && (SP_JSX.jsx("button", { onClick: () => setShowDetails(d => !d), style: {
                                                                     background: "none", border: "none",
                                                                     color: accent, cursor: "pointer",
                                                                     fontSize: "0.8em", padding: "0",
@@ -846,7 +990,30 @@ function InstallPopup({ game, steamId, onClose }) {
                                                 wordBreak: "break-all",
                                                 maxHeight: "180px",
                                                 overflowY: "auto",
-                                            }, children: liveOutput || "Ez dago irteerarik oraindik..." }))] })), phase === 'done' && result && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: {
+                                            }, children: liveOutput || "Ez dago irteerarik oraindik..." }))] })), phase === 'checksum' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px", fontSize: "1em", fontWeight: "bold", color: "#ff9800" }, children: "Deskargatutako fitxategia ez dator bat espero zenarekin" }), SP_JSX.jsx("p", { style: { margin: "0 0 10px", opacity: 0.85, fontSize: "0.9em" }, children: "Baliteke deskarga hondatuta egotea, edo fitxategia zerbitzarian aldatu izana. Berriro saia zaitezke, edo instalazioarekin jarraitu hala ere (zure ardurapean)." }), checksumInfo && (SP_JSX.jsx("pre", { style: {
+                                                margin: "0 0 12px",
+                                                padding: "8px 10px",
+                                                background: "rgba(255,255,255,0.05)",
+                                                borderRadius: "4px",
+                                                fontSize: "0.72em",
+                                                color: "rgba(255,255,255,0.7)",
+                                                whiteSpace: "pre-wrap",
+                                                wordBreak: "break-all",
+                                            }, children: `Espero zena: ${checksumInfo.expected}\nJasotakoa:   ${checksumInfo.actual}` })), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "row", style: { display: "flex", justifyContent: "flex-end", gap: "10px", flexWrap: "wrap" }, children: [SP_JSX.jsx("style", { children: `.ez13-checksum-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }` }), [
+                                                    { label: "Saiatu berriro", onClick: () => answerChecksum(steamId, 'retry'), ref: retryBtnRef },
+                                                    { label: "Jarraitu hala ere", onClick: () => answerChecksum(steamId, 'continue') },
+                                                    { label: "Utzi", onClick: () => { setCancelling(true); cancelInstall(steamId); } },
+                                                ].map(b => (SP_JSX.jsx(DFL.DialogButton, { ref: b.ref, className: "ez13-checksum-btn", onClick: b.onClick, style: {
+                                                        width: "auto",
+                                                        minWidth: "unset",
+                                                        background: "none",
+                                                        border: "1px solid rgba(255,255,255,0.25)",
+                                                        borderRadius: "4px",
+                                                        color: "rgba(255,255,255,0.75)",
+                                                        padding: "3px 12px",
+                                                        fontSize: "0.85em",
+                                                        lineHeight: "1.6",
+                                                    }, children: b.label }, b.label)))] })] })), phase === 'done' && result && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: {
                                                 margin: "0 0 10px",
                                                 fontSize: "1em",
                                                 fontWeight: "bold",
