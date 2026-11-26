@@ -148,7 +148,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'lastUpdated' => trim($_POST['lastUpdated'] ?? date('Y-m-d')),
         ];
 
-        if ($action === 'add') {
+        if ($checksumErrors) {
+            // Do not save: re-render the form with the submitted data and the error.
+            $error = "Ez da gorde. Ezin izan da fitxategia deskargatu checksum-a kalkulatzeko: "
+                   . implode(', ', array_keys($checksumErrors));
+            $failedGame = $game;
+            if ($action === 'update') $failedGame['id'] = (int)($_POST['id'] ?? 0);
+            $failedIsUpdate = ($action === 'update');
+        } elseif ($action === 'add') {
             $game['id'] = next_id($games);
             $games[] = $game;
             $success = "Jokoa gehituta (id: {$game['id']}).";
@@ -162,13 +169,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $success = "Jokoa eguneratuta.";
         }
 
-        save_games($games);
-        $location = 'games.php?source=' . $sourceIndex . '&msg=' . urlencode($success);
-        if ($checksumErrors) {
-            $location .= '&err=' . urlencode("Ezin izan da checksum-a kalkulatu URL hauetarako: " . implode(', ', array_keys($checksumErrors)));
+        if (!$checksumErrors) {
+            save_games($games);
+            header('Location: games.php?source=' . $sourceIndex . '&msg=' . urlencode($success));
+            exit;
         }
-        header('Location: ' . $location);
-        exit;
     }
 }
 
@@ -183,11 +188,18 @@ if (isset($_GET['edit'])) {
     }
 }
 
+// $editGame decides add/update mode; $formGame holds the values shown in the form.
+$formGame = $editGame;
+if (isset($failedGame)) {
+    $formGame = $failedGame;
+    $editGame = $failedIsUpdate ? $failedGame : null;
+}
+
 $msg = htmlspecialchars($_GET['msg'] ?? '');
-$err = htmlspecialchars($_GET['err'] ?? '');
+$err = htmlspecialchars($error);
 
 // Installers for the current form, as JSON for JS
-$formInstallers = json_encode(is_array($editGame) ? ($editGame['installers'] ?? []) : [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT);
+$formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? []) : [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT);
 ?>
 <!DOCTYPE html>
 <html lang="eu">
@@ -298,34 +310,34 @@ button, .btn {
     <div class="row">
       <div class="field">
         <label>Steam ID</label>
-        <input type="text" name="steamId" value="<?= htmlspecialchars($editGame['steamId'] ?? '') ?>" required>
+        <input type="text" name="steamId" value="<?= htmlspecialchars($formGame['steamId'] ?? '') ?>" required>
       </div>
       <div class="field">
         <label>Titulua</label>
-        <input type="text" name="title" value="<?= htmlspecialchars($editGame['title'] ?? '') ?>" required>
+        <input type="text" name="title" value="<?= htmlspecialchars($formGame['title'] ?? '') ?>" required>
       </div>
       <div class="field">
         <label>Egilea</label>
-        <input type="text" name="author" value="<?= htmlspecialchars($editGame['author'] ?? '') ?>">
+        <input type="text" name="author" value="<?= htmlspecialchars($formGame['author'] ?? '') ?>">
       </div>
       <div class="field">
         <label>Azken eguneraketa</label>
-        <input type="date" name="lastUpdated" value="<?= htmlspecialchars($editGame['lastUpdated'] ?? date('Y-m-d')) ?>">
+        <input type="date" name="lastUpdated" value="<?= htmlspecialchars($formGame['lastUpdated'] ?? date('Y-m-d')) ?>">
       </div>
     </div>
 
     <div class="field">
       <label>Ezaugarriak</label>
       <div class="check-group">
-        <label><input type="checkbox" name="official" <?= !empty($editGame['official']) ? 'checked' : '' ?>> Official</label>
-        <label><input type="checkbox" name="dlc"      <?= !empty($editGame['dlc'])      ? 'checked' : '' ?>> DLC</label>
-        <label><input type="checkbox" name="demo"     <?= !empty($editGame['demo'])     ? 'checked' : '' ?>> Demo</label>
+        <label><input type="checkbox" name="official" <?= !empty($formGame['official']) ? 'checked' : '' ?>> Official</label>
+        <label><input type="checkbox" name="dlc"      <?= !empty($formGame['dlc'])      ? 'checked' : '' ?>> DLC</label>
+        <label><input type="checkbox" name="demo"     <?= !empty($formGame['demo'])     ? 'checked' : '' ?>> Demo</label>
       </div>
     </div>
 
     <div class="field">
       <label>Argibideak (instructions)</label>
-      <textarea name="instructions" rows="2"><?= htmlspecialchars($editGame['instructions'] ?? '') ?></textarea>
+      <textarea name="instructions" rows="2"><?= htmlspecialchars($formGame['instructions'] ?? '') ?></textarea>
     </div>
 
     <!-- INSTALLERS -->
