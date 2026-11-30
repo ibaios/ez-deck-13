@@ -373,10 +373,6 @@ class SafeBoundary extends SP_REACT.Component {
         return this.props.children ?? null;
     }
 }
-/** Wraps a component type in a SafeBoundary (for addGlobalComponent etc.). */
-function withBoundary(feature, Comp) {
-    return (props) => (SP_JSX.jsx(SafeBoundary, { feature: feature, children: SP_JSX.jsx(Comp, { ...props }) }));
-}
 
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
 const REGISTRY_KEY = 'ezdeck13_registry';
@@ -435,12 +431,19 @@ function notifyRegistryUpdate() { registryUpdateListeners.forEach(cb => { try {
 catch (e) {
     reportError("core", e, "registryListener");
 } }); }
+// Basque number formatting: comma as decimal separator, "%" before the number
+function formatDecimal(n, digits) {
+    return n.toFixed(digits).replace('.', ',');
+}
+function formatPercent(n) {
+    return `%${Math.floor(n)}`;
+}
 function formatDownload(d) {
     if (!d)
         return "Deskargatzen...";
-    const mb = (n) => (n / 1048576).toFixed(1);
+    const mb = (n) => formatDecimal(n / 1048576, 1);
     if (d.total)
-        return `Deskargatzen... %${Math.floor((d.bytes / d.total) * 100)} (${mb(d.bytes)} / ${mb(d.total)} MB)`;
+        return `Deskargatzen... ${formatPercent((d.bytes / d.total) * 100)} (${mb(d.bytes)} / ${mb(d.total)} MB)`;
     return `Deskargatzen... ${mb(d.bytes)} MB`;
 }
 const installProgress = new Map();
@@ -578,13 +581,64 @@ function isGameInstalled(steamId) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return allApps.some((app) => String(app.appid) === steamId && app.installed);
 }
-// Global popup (sidebar-triggered): renders outside sidebar stacking context
-let globalPopupGame = null;
-let onGlobalPopupChange = null;
+// --- Install modal (opened through Steam's own modal manager) ---
+// showModal gives the popup its own gamepad navigation tree: focus is trapped
+// inside, the first button gets focus, and B closes it restoring focus.
+let openModalHandle = null;
+function closeInstallPopup() {
+    const h = openModalHandle;
+    openModalHandle = null;
+    try {
+        h?.Close();
+    }
+    catch { }
+}
+function openInstallPopup(game, steamId) {
+    closeInstallPopup();
+    attempt("popup", "showModal", undefined, () => {
+        openModalHandle = DFL.showModal(SP_JSX.jsx(InstallModal, { game: game, steamId: steamId }));
+    });
+}
+function InstallModal({ game, steamId, closeModal }) {
+    const close = () => {
+        openModalHandle = null;
+        closeModal?.();
+    };
+    return (SP_JSX.jsx(DFL.ModalRoot, { closeModal: close, onCancel: close, bAllowFullSize: true, children: SP_JSX.jsx(SafeBoundary, { feature: "popup", children: SP_JSX.jsx(InstallPopup, { game: game, steamId: steamId, onClose: close }) }) }));
+}
+// Gamepad direction values (GamepadButton enum in @decky/ui)
+const DIR_UP = 9, DIR_DOWN = 10, DIR_LEFT = 11, DIR_RIGHT = 12;
+/**
+ * Linear fallback for D-pad navigation inside a container. Steam's own
+ * navigation runs first; if focus did not move (e.g. pressing down with no
+ * button below), down/right go to the next `.ez13-nav` element in DOM order,
+ * and up/left to the previous one.
+ */
+function linearNavFallback(root, evt) {
+    const btn = evt?.detail?.button;
+    const forward = btn === DIR_DOWN || btn === DIR_RIGHT;
+    const backward = btn === DIR_UP || btn === DIR_LEFT;
+    if (!root || (!forward && !backward))
+        return;
+    const doc = root.ownerDocument;
+    const before = doc.activeElement;
+    setTimeout(() => {
+        try {
+            if (doc.activeElement !== before)
+                return; // Steam already moved focus
+            const items = Array.from(root.querySelectorAll(".ez13-nav"))
+                .filter(el => el.offsetParent !== null && !el.hasAttribute("disabled"));
+            const idx = before ? items.findIndex(el => el === before || el.contains(before)) : -1;
+            if (idx === -1)
+                return;
+            items[idx + (forward ? 1 : -1)]?.focus();
+        }
+        catch { }
+    }, 50);
+}
 // --- Popup ---
 const accent = "rgba(255, 155, 0, 1)";
 const accentFaint = "rgba(255, 155, 0, 0.15)";
-const accentBorder = "rgba(255, 155, 0, 0.45)";
 const blueAccent = "rgb(0, 155, 255)";
 const blueFaint = "rgba(0, 0, 55, 0.15)";
 const blueBorder = "rgba(0, 255, 255, 0.45)";
@@ -733,6 +787,9 @@ async function startInstaller(installer, steamId) {
                     ? await launchViaSteam("Ez Deck 13 instalatzailea", localPath, prep.start_dir, { proton: true, launchOptions: `"${prep.script}" %command%` })
                     : await launchViaSteam("Ez Deck 13 instalatzailea", prep.script, prep.start_dir);
                 steamLaunches.set(steamId, launch);
+                // The installer window takes over: get the popup out of its way.
+                // The result is reported by toast when the installer exits.
+                closeInstallPopup();
             }
             catch (e) {
                 call("cleanup_job", jobId).catch(() => { });
@@ -844,9 +901,22 @@ async function startInstaller(installer, steamId) {
                 }
                 catch { }
             }
+            // The toast is the result: don't show a stale result in the popup next time
+            setInstallProgress(steamId, null);
         }
     }
 }
+const smallBtnStyle = {
+    width: "auto",
+    minWidth: "unset",
+    background: "none",
+    border: "1px solid rgba(255,255,255,0.25)",
+    borderRadius: "4px",
+    color: "rgba(255,255,255,0.6)",
+    padding: "3px 12px",
+    fontSize: "0.85em",
+    lineHeight: "1.6",
+};
 function InstallPopup({ game, steamId, onClose }) {
     const getPhase = () => installProgress.get(steamId)?.phase ?? 'idle';
     const [phase, setPhase] = SP_REACT.useState(getPhase);
@@ -861,6 +931,7 @@ function InstallPopup({ game, steamId, onClose }) {
     const [checksumInfo, setChecksumInfo] = SP_REACT.useState(() => installProgress.get(steamId)?.checksum ?? null);
     const [downloaded, setDownloaded] = SP_REACT.useState(() => installProgress.get(steamId)?.downloaded);
     const outputRef = SP_REACT.useRef(null);
+    const navRootRef = SP_REACT.useRef(null);
     const [registryEntry, setRegistryEntry] = SP_REACT.useState(() => loadRegistry().get(steamId));
     const installed = isGameInstalled(steamId);
     // Sync with module-level install progress
@@ -910,168 +981,112 @@ function InstallPopup({ game, steamId, onClose }) {
     SP_REACT.useEffect(() => {
         if (phase !== 'checksum')
             return;
-        const t = setTimeout(() => { try {
+        const r = requestAnimationFrame(() => { try {
             retryBtnRef.current?.focus();
         }
-        catch { } }, 100);
-        return () => clearTimeout(t);
+        catch { } });
+        return () => cancelAnimationFrame(r);
     }, [phase]);
     // When the install finishes (success or failure), focus the close button
     const closeBtnRef = SP_REACT.useRef(null);
     SP_REACT.useEffect(() => {
         if (phase !== 'done')
             return;
-        const t = setTimeout(() => { try {
+        const r = requestAnimationFrame(() => { try {
             closeBtnRef.current?.focus();
         }
-        catch { } }, 100);
-        return () => clearTimeout(t);
+        catch { } });
+        return () => cancelAnimationFrame(r);
     }, [phase]);
-    return (SP_JSX.jsx("div", { onClick: onClose, style: {
-            position: "fixed", inset: 0,
-            background: "rgba(0, 0, 0, 0.75)",
-            zIndex: 8000,
-            display: "flex", alignItems: "center", justifyContent: "center", height: "100vh"
-        }, children: SP_JSX.jsxs("div", { onClick: e => e.stopPropagation(), style: {
-                background: "rgba(10, 10, 10, 0.3)",
-                backdropFilter: "blur(10px)",
-                borderTop: `1px solid ${accentBorder}`,
-                borderRadius: "12px",
-                boxShadow: `0 2px 12px ${accentBorder}`,
-                maxWidth: "90vw",
-                width: "90vw",
-                maxHeight: "75vh",
-                display: "flex",
-                flexDirection: "column",
-                overflow: "hidden",
-                color: "rgba(255, 255, 255, 0.9)",
-                fontSize: "0.9em",
-                lineHeight: "1.6",
-            }, children: [SP_JSX.jsxs("div", { style: {
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        padding: "16px 24px 14px",
-                        flexShrink: 0,
-                    }, children: [SP_JSX.jsx("h3", { style: { color: accent, margin: 0, fontSize: "1.2em" }, children: game.title }), SP_JSX.jsx("button", { onClick: onClose, style: {
-                                background: "none", border: "none",
-                                color: "rgba(255,255,255,0.5)",
-                                cursor: "pointer", fontSize: "1.2em",
-                                borderRadius: "4px",
-                                marginLeft: "0", flexShrink: 0, padding: 0,
-                            }, children: "\u2715" })] }), SP_JSX.jsxs("div", { style: { overflowY: "auto", padding: "16px 24px 20px" }, children: [!installed && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoa euskaraz jartzeko, ", SP_JSX.jsx("strong", { children: "lehenengo instalatu" }), " egin beharko duzu. Instala ezazu, eta sakatu berriro botoia."] })), installed && game.official && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoaren euskarazko ", SP_JSX.jsx("strong", { children: "itzulpena ofizialki gehituta" }), " dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan."] })), installed && !game.official && game.installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("p", { style: { margin: "0 0 12px" }, children: ["Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako ", SP_JSX.jsx("strong", { children: "argibideak" }), ", zeure kabuz instala dezazun:"] }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && game.installers.length > 0 && (SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [registryEntry?.state === 'installed' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
-                                        marginBottom: "16px",
-                                        padding: "0",
-                                    }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Dagoeneko instalatu duzu itzulpena" }), SP_JSX.jsxs("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: ["Jokoa edo itzulpena ez badabil behar bezala, ", SP_JSX.jsx("strong", { children: "itzulpena berrinstala dezakezu" }), ". Halere ez bada arazoa konpontzen, leheneratu jokoaren fitxategiak Steam-ek eskaintzen dituen aukerak erabilita, eta jarri gurekin harremanetan arazoa konpontzen lagun zaitzagun."] })] })), registryEntry?.state === 'updateAvailable' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
-                                        marginBottom: "16px",
-                                        padding: "0",
-                                    }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Itzulpenaren eguneratze bat eskuragarri dago." }), SP_JSX.jsx("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: "Eguneratze hau instalatzea gomendatzen dizugu. Baliteke jokoaren bertsio bat argitaratu delako beharrezkoa izatea, edo itzulpenak zituen akatsak zuzentzea." })] })), (phase === 'downloading' || phase === 'running') && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(LoadingBar, { label: phase === 'downloading' ? formatDownload(downloaded) : "Instalatzen..." }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginTop: "8px", gap: "12px" }, children: [SP_JSX.jsx("div", { style: { flex: 1 }, children: showSlowMsg && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 2px", fontSize: "0.8em", opacity: 0.6 }, children: "Honek bere denbora beharko du..." }), phase === 'running' && (SP_JSX.jsx("button", { onClick: () => setShowDetails(d => !d), style: {
-                                                                    background: "none", border: "none",
-                                                                    color: accent, cursor: "pointer",
-                                                                    fontSize: "0.8em", padding: "0",
-                                                                    textDecoration: "underline", textAlign: "left",
-                                                                }, children: showDetails ? "Ezkutatu xehetasunak" : "Erakutsi xehetasunak" }))] })) }), SP_JSX.jsx("button", { onClick: () => { setCancelling(true); cancelInstall(steamId); }, disabled: cancelling, style: {
-                                                        flexShrink: 0,
-                                                        background: "none",
-                                                        border: `1px solid rgba(255,255,255,0.25)`,
-                                                        borderRadius: "4px",
-                                                        color: cancelling ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.6)",
-                                                        padding: "3px 12px",
-                                                        cursor: cancelling ? "default" : "pointer",
-                                                        fontSize: "0.85em",
-                                                    }, children: cancelling ? "Uzten..." : "Utzi" })] }), showDetails && phase === 'running' && (SP_JSX.jsx("pre", { ref: outputRef, style: {
-                                                margin: "6px 0 0",
-                                                padding: "8px 10px",
-                                                background: "rgba(255,255,255,0.05)",
+    return (SP_JSX.jsxs(DFL.Focusable, { ref: navRootRef, onGamepadDirection: (evt) => linearNavFallback(navRootRef.current, evt), style: {
+            display: "flex",
+            flexDirection: "column",
+            maxHeight: "75vh",
+            color: "rgba(255, 255, 255, 0.9)",
+            fontSize: "0.9em",
+            lineHeight: "1.6",
+        }, children: [SP_JSX.jsx("style", { children: `.ez13-small-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }` }), SP_JSX.jsx("div", { style: { padding: "0 0 14px", flexShrink: 0 }, children: SP_JSX.jsx("h3", { style: { color: accent, margin: 0, fontSize: "1.2em" }, children: game.title }) }), SP_JSX.jsxs("div", { style: { overflowY: "auto", padding: "0 0 4px" }, children: [!installed && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoa euskaraz jartzeko, ", SP_JSX.jsx("strong", { children: "lehenengo instalatu" }), " egin beharko duzu. Instala ezazu, eta sakatu berriro botoia."] })), installed && game.official && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoaren euskarazko ", SP_JSX.jsx("strong", { children: "itzulpena ofizialki gehituta" }), " dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan."] })), installed && !game.official && game.installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("p", { style: { margin: "0 0 12px" }, children: ["Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako ", SP_JSX.jsx("strong", { children: "argibideak" }), ", zeure kabuz instala dezazun:"] }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && game.installers.length > 0 && (SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [registryEntry?.state === 'installed' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
+                                    marginBottom: "16px",
+                                    padding: "0",
+                                }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Dagoeneko instalatu duzu itzulpena" }), SP_JSX.jsxs("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: ["Jokoa edo itzulpena ez badabil behar bezala, ", SP_JSX.jsx("strong", { children: "itzulpena berrinstala dezakezu" }), ". Halere ez bada arazoa konpontzen, leheneratu jokoaren fitxategiak Steam-ek eskaintzen dituen aukerak erabilita, eta jarri gurekin harremanetan arazoa konpontzen lagun zaitzagun."] })] })), registryEntry?.state === 'updateAvailable' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
+                                    marginBottom: "16px",
+                                    padding: "0",
+                                }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Itzulpenaren eguneratze bat eskuragarri dago." }), SP_JSX.jsx("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: "Eguneratze hau instalatzea gomendatzen dizugu. Baliteke jokoaren bertsio bat argitaratu delako beharrezkoa izatea, edo itzulpenak zituen akatsak zuzentzea." })] })), (phase === 'downloading' || phase === 'running') && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(LoadingBar, { label: phase === 'downloading' ? formatDownload(downloaded) : "Instalatzen..." }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginTop: "8px", gap: "12px" }, children: [SP_JSX.jsx("div", { style: { flex: 1 }, children: showSlowMsg && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 2px", fontSize: "0.8em", opacity: 0.6 }, children: "Honek bere denbora beharko du..." }), phase === 'running' && (SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-small-btn", onClick: () => setShowDetails(d => !d), style: { ...smallBtnStyle, color: accent, fontSize: "0.8em", padding: "0 8px" }, children: showDetails ? "Ezkutatu xehetasunak" : "Erakutsi xehetasunak" }))] })) }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-small-btn", preferredFocus: true, onClick: () => { setCancelling(true); cancelInstall(steamId); }, disabled: cancelling, style: {
+                                                    ...smallBtnStyle,
+                                                    flexShrink: 0,
+                                                    color: cancelling ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.6)",
+                                                }, children: cancelling ? "Uzten..." : "Utzi" })] }), showDetails && phase === 'running' && (SP_JSX.jsx("pre", { ref: outputRef, style: {
+                                            margin: "6px 0 0",
+                                            padding: "8px 10px",
+                                            background: "rgba(255,255,255,0.05)",
+                                            borderRadius: "4px",
+                                            fontSize: "0.72em",
+                                            color: "rgba(255,255,255,0.7)",
+                                            whiteSpace: "pre-wrap",
+                                            wordBreak: "break-all",
+                                            maxHeight: "180px",
+                                            overflowY: "auto",
+                                        }, children: liveOutput || "Ez dago irteerarik oraindik..." }))] })), phase === 'checksum' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px", fontSize: "1em", fontWeight: "bold", color: "#ff9800" }, children: "Deskargatutako fitxategia ez dator bat espero zenarekin" }), SP_JSX.jsx("p", { style: { margin: "0 0 10px", opacity: 0.85, fontSize: "0.9em" }, children: "Baliteke deskarga hondatuta egotea, edo fitxategia zerbitzarian aldatu izana. Berriro saia zaitezke, edo instalazioarekin jarraitu hala ere (zure ardurapean)." }), checksumInfo && (SP_JSX.jsx("pre", { style: {
+                                            margin: "0 0 12px",
+                                            padding: "8px 10px",
+                                            background: "rgba(255,255,255,0.05)",
+                                            borderRadius: "4px",
+                                            fontSize: "0.72em",
+                                            color: "rgba(255,255,255,0.7)",
+                                            whiteSpace: "pre-wrap",
+                                            wordBreak: "break-all",
+                                        }, children: `Espero zena: ${checksumInfo.expected}\nJasotakoa:   ${checksumInfo.actual}` })), SP_JSX.jsx("div", { style: { display: "flex", justifyContent: "flex-end", gap: "10px", flexWrap: "wrap" }, children: [
+                                            { label: "Saiatu berriro", onClick: () => answerChecksum(steamId, 'retry'), ref: retryBtnRef },
+                                            { label: "Jarraitu hala ere", onClick: () => answerChecksum(steamId, 'continue') },
+                                            { label: "Utzi", onClick: () => { setCancelling(true); cancelInstall(steamId); } },
+                                        ].map(b => (SP_JSX.jsx(DFL.DialogButton, { ref: b.ref, className: "ez13-nav ez13-small-btn", preferredFocus: !!b.ref, onClick: b.onClick, style: { ...smallBtnStyle, color: "rgba(255,255,255,0.75)" }, children: b.label }, b.label))) })] })), phase === 'done' && result && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: {
+                                            margin: "0 0 10px",
+                                            fontSize: "1em",
+                                            fontWeight: "bold",
+                                            color: result.success ? "#4caf50" : "#f44336",
+                                        }, children: result.success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!" }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.9em" }, children: result.success
+                                            ? (result.postInstallInstructions || "Orain jokoa euskaraz erabili ahalko duzu.")
+                                            : "Saiatu berriro, edo jarri gurekin harremanetan, arazoa konpontzen lagundu ahal izateko." }), result.errorMsg && (SP_JSX.jsx("pre", { style: {
+                                            margin: "12px 0 0",
+                                            padding: "8px 10px",
+                                            background: "rgba(255,255,255,0.05)",
+                                            borderRadius: "4px",
+                                            fontSize: "0.75em",
+                                            color: "#f44336",
+                                            whiteSpace: "pre-wrap",
+                                            wordBreak: "break-all",
+                                        }, children: result.errorMsg })), SP_JSX.jsx("div", { style: { marginTop: "12px", display: "flex", justifyContent: "flex-end" }, children: SP_JSX.jsx(DFL.DialogButton, { ref: closeBtnRef, className: "ez13-nav ez13-small-btn", preferredFocus: true, onClick: onClose, style: smallBtnStyle, children: "Itxi" }) })] })), phase === 'idle' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [registryEntry?.state !== 'installed' && registryEntry?.state !== 'updateAvailable' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px" }, children: "Instalatu itzulpena jokoa euskaraz erabili ahal izateko." }), SP_JSX.jsx("p", { style: { margin: "0 0 16px", opacity: 0.8, fontSize: "0.9em" }, children: "Itzulpena automatikoki instala dezakezu ondorengo instalazio aukeren bitartez." })] })), SP_JSX.jsx("div", { style: {
+                                            display: "grid",
+                                            gridTemplateColumns: game.installers.length === 1 ? "minmax(0, 1fr)" : "1fr 1fr",
+                                            gap: "16px",
+                                            ...(game.installers.length === 1 ? { maxWidth: "50%", margin: "0 auto" } : {}),
+                                        }, children: game.installers.map((installer, idx) => (SP_JSX.jsxs("div", { style: {
+                                                display: "flex",
+                                                flexDirection: "column",
+                                                gap: "8px",
+                                                padding: "14px 16px",
+                                                borderTop: `1px solid ${blueBorder}`,
                                                 borderRadius: "4px",
-                                                fontSize: "0.72em",
-                                                color: "rgba(255,255,255,0.7)",
-                                                whiteSpace: "pre-wrap",
-                                                wordBreak: "break-all",
-                                                maxHeight: "180px",
-                                                overflowY: "auto",
-                                            }, children: liveOutput || "Ez dago irteerarik oraindik..." }))] })), phase === 'checksum' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px", fontSize: "1em", fontWeight: "bold", color: "#ff9800" }, children: "Deskargatutako fitxategia ez dator bat espero zenarekin" }), SP_JSX.jsx("p", { style: { margin: "0 0 10px", opacity: 0.85, fontSize: "0.9em" }, children: "Baliteke deskarga hondatuta egotea, edo fitxategia zerbitzarian aldatu izana. Berriro saia zaitezke, edo instalazioarekin jarraitu hala ere (zure ardurapean)." }), checksumInfo && (SP_JSX.jsx("pre", { style: {
-                                                margin: "0 0 12px",
-                                                padding: "8px 10px",
-                                                background: "rgba(255,255,255,0.05)",
-                                                borderRadius: "4px",
-                                                fontSize: "0.72em",
-                                                color: "rgba(255,255,255,0.7)",
-                                                whiteSpace: "pre-wrap",
-                                                wordBreak: "break-all",
-                                            }, children: `Espero zena: ${checksumInfo.expected}\nJasotakoa:   ${checksumInfo.actual}` })), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "row", style: { display: "flex", justifyContent: "flex-end", gap: "10px", flexWrap: "wrap" }, children: [SP_JSX.jsx("style", { children: `.ez13-checksum-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }` }), [
-                                                    { label: "Saiatu berriro", onClick: () => answerChecksum(steamId, 'retry'), ref: retryBtnRef },
-                                                    { label: "Jarraitu hala ere", onClick: () => answerChecksum(steamId, 'continue') },
-                                                    { label: "Utzi", onClick: () => { setCancelling(true); cancelInstall(steamId); } },
-                                                ].map(b => (SP_JSX.jsx(DFL.DialogButton, { ref: b.ref, className: "ez13-checksum-btn", onClick: b.onClick, style: {
-                                                        width: "auto",
-                                                        minWidth: "unset",
-                                                        background: "none",
-                                                        border: "1px solid rgba(255,255,255,0.25)",
-                                                        borderRadius: "4px",
-                                                        color: "rgba(255,255,255,0.75)",
-                                                        padding: "3px 12px",
-                                                        fontSize: "0.85em",
-                                                        lineHeight: "1.6",
-                                                    }, children: b.label }, b.label)))] })] })), phase === 'done' && result && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: {
-                                                margin: "0 0 10px",
-                                                fontSize: "1em",
-                                                fontWeight: "bold",
-                                                color: result.success ? "#4caf50" : "#f44336",
-                                            }, children: result.success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!" }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.9em" }, children: result.success
-                                                ? (result.postInstallInstructions || "Orain jokoa euskaraz erabili ahalko duzu.")
-                                                : "Saiatu berriro, edo jarri gurekin harremanetan, arazoa konpontzen lagundu ahal izateko." }), result.errorMsg && (SP_JSX.jsx("pre", { style: {
-                                                margin: "12px 0 0",
-                                                padding: "8px 10px",
-                                                background: "rgba(255,255,255,0.05)",
-                                                borderRadius: "4px",
-                                                fontSize: "0.75em",
-                                                color: "#f44336",
-                                                whiteSpace: "pre-wrap",
-                                                wordBreak: "break-all",
-                                            }, children: result.errorMsg })), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "row", style: { marginTop: "12px", display: "flex", justifyContent: "flex-end" }, children: [SP_JSX.jsx("style", { children: `.ez13-close-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }` }), SP_JSX.jsx(DFL.DialogButton, { ref: closeBtnRef, className: "ez13-close-btn", onClick: onClose, style: {
-                                                        width: "auto",
-                                                        minWidth: "unset",
-                                                        background: "none",
-                                                        border: "1px solid rgba(255,255,255,0.25)",
-                                                        borderRadius: "4px",
-                                                        color: "rgba(255,255,255,0.6)",
-                                                        padding: "3px 12px",
-                                                        fontSize: "0.85em",
-                                                        lineHeight: "1.6",
-                                                    }, children: "Itxi" })] })] })), phase === 'idle' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [registryEntry?.state !== 'installed' && registryEntry?.state !== 'updateAvailable' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px" }, children: "Instalatu itzulpena jokoa euskaraz erabili ahal izateko." }), SP_JSX.jsx("p", { style: { margin: "0 0 16px", opacity: 0.8, fontSize: "0.9em" }, children: "Itzulpena automatikoki instala dezakezu ondorengo instalazio aukeren bitartez." })] })), SP_JSX.jsx(DFL.Focusable, { "flow-children": "row", children: SP_JSX.jsx("div", { style: {
-                                                    display: "grid",
-                                                    gridTemplateColumns: game.installers.length === 1 ? "minmax(0, 1fr)" : "1fr 1fr",
-                                                    gap: "16px",
-                                                    ...(game.installers.length === 1 ? { maxWidth: "50%", margin: "0 auto" } : {}),
-                                                }, children: game.installers.map((installer, idx) => (SP_JSX.jsxs("div", { style: {
-                                                        display: "flex",
-                                                        flexDirection: "column",
-                                                        gap: "8px",
-                                                        padding: "14px 16px",
-                                                        borderTop: `1px solid ${blueBorder}`,
-                                                        borderRadius: "4px",
-                                                        boxShadow: `0 2px 12px rgba(0, 155, 255, 0.12)`,
-                                                        background: blueFaint,
-                                                    }, children: [SP_JSX.jsx("style", { children: `.ez13-install-btn:focus { background: #adf !important; box-shadow: rgba(155, 155, 255, 0.55) 0px 2px 12px !important }` }), SP_JSX.jsx("p", { style: { margin: 0, color: blueAccent, fontWeight: "bold", fontSize: "0.95em" }, children: installer.label }), installer.description && (SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.85em" }, children: installer.description })), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-install-btn", onClick: () => startInstaller(installer, steamId), style: {
-                                                                marginTop: "4px",
-                                                                background: blueAccent,
-                                                                border: "none",
-                                                                borderRadius: "2px",
-                                                                color: "#000",
-                                                                padding: "8px 16px",
-                                                                cursor: "pointer",
-                                                                fontSize: "0.9em",
-                                                                fontWeight: "bold",
-                                                                width: "100%",
-                                                            }, children: "INSTALATU" })] }, idx))) }) })] }))] }))] })] }) }));
+                                                boxShadow: `0 2px 12px rgba(0, 155, 255, 0.12)`,
+                                                background: blueFaint,
+                                            }, children: [SP_JSX.jsx("style", { children: `.ez13-install-btn:focus { background: #adf !important; box-shadow: rgba(155, 155, 255, 0.55) 0px 2px 12px !important }` }), SP_JSX.jsx("p", { style: { margin: 0, color: blueAccent, fontWeight: "bold", fontSize: "0.95em" }, children: installer.label }), installer.description && (SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.85em" }, children: installer.description })), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-install-btn", preferredFocus: idx === 0, onClick: () => startInstaller(installer, steamId), style: {
+                                                        marginTop: "4px",
+                                                        background: blueAccent,
+                                                        border: "none",
+                                                        borderRadius: "2px",
+                                                        color: "#000",
+                                                        padding: "8px 16px",
+                                                        cursor: "pointer",
+                                                        fontSize: "0.9em",
+                                                        fontWeight: "bold",
+                                                        width: "100%",
+                                                    }, children: "INSTALATU" })] }, idx))) })] }))] }))] })] }));
 }
 // --- Badge (injected into game header via route patch) ---
 function InlineGameBadge({ steamId }) {
     const [ready, setReady] = SP_REACT.useState(false);
     const [regEntry, setRegEntry] = SP_REACT.useState(undefined);
     const [badgeOnRight, setBadgeOnRight] = SP_REACT.useState(() => pluginConfig.badgeOnRight);
-    const [showPopup, setShowPopup] = SP_REACT.useState(false);
     SP_REACT.useEffect(() => {
         initPlugin().then(() => {
             setRegEntry(loadRegistry().get(steamId));
@@ -1115,30 +1130,30 @@ function InlineGameBadge({ steamId }) {
                 minWidth: "180px",
             }, children: SP_JSX.jsxs("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }, children: ["Joko hau ", SP_JSX.jsx("strong", { style: { color: accent }, children: "ofizialki euskaraz" }), " dago!"] }) }));
     }
-    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: {
-                    position: "absolute",
-                    top: "46px",
-                    ...badgeSide,
-                    zIndex: 7999,
-                    background: "rgba(10, 10, 10, 0.9)",
-                    borderTop: `1px solid ${blueBorder}`,
-                    borderRadius: "8px",
-                    boxShadow: `${blueBorder} 0 2px 12px`,
-                    padding: "10px 14px",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "stretch",
-                    gap: "8px",
-                    minWidth: "180px",
-                }, children: [SP_JSX.jsx("style", { children: `.ez13-badge-btn:focus { box-shadow: 0 0 0 2px ${accent}, 0 0 18px 4px ${accentFaint} !important; outline: none; }` }), SP_JSX.jsx("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }, children: badgeLabel }), regEntry && (SP_JSX.jsx(DFL.Focusable, { "flow-children": "row", children: SP_JSX.jsxs(DFL.DialogButton, { className: "ez13-badge-btn", onClick: () => setShowPopup(true), style: {
-                                background: accentFaint,
-                                borderTop: `1px solid rgba(255, 155, 0, 0.45)`,
-                                boxShadow: "rgba(255, 155, 0, 0.45) 0 2px 12px",
-                                color: accent,
-                                fontSize: "1em",
-                                fontWeight: "bold",
-                                textTransform: "uppercase",
-                            }, children: [SP_JSX.jsx(ImEllo, { style: { position: "relative", top: "2px" } }), "\u00A0\u00A0\u00A0", buttonLabel] }) }))] }), showPopup && (SP_JSX.jsx(SafeBoundary, { feature: "popup", children: SP_JSX.jsx(InstallPopup, { game: game, steamId: steamId, onClose: () => setShowPopup(false) }) }))] }));
+    return (SP_JSX.jsx(SP_JSX.Fragment, { children: SP_JSX.jsxs("div", { style: {
+                position: "absolute",
+                top: "46px",
+                ...badgeSide,
+                zIndex: 7999,
+                background: "rgba(10, 10, 10, 0.9)",
+                borderTop: `1px solid ${blueBorder}`,
+                borderRadius: "8px",
+                boxShadow: `${blueBorder} 0 2px 12px`,
+                padding: "10px 14px",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "stretch",
+                gap: "8px",
+                minWidth: "180px",
+            }, children: [SP_JSX.jsx("style", { children: `.ez13-badge-btn:focus { box-shadow: 0 0 0 2px ${accent}, 0 0 18px 4px ${accentFaint} !important; outline: none; }` }), SP_JSX.jsx("span", { style: { fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }, children: badgeLabel }), regEntry && (SP_JSX.jsx(DFL.Focusable, { "flow-children": "row", children: SP_JSX.jsxs(DFL.DialogButton, { className: "ez13-badge-btn", onClick: () => openInstallPopup(game, steamId), style: {
+                            background: accentFaint,
+                            borderTop: `1px solid rgba(255, 155, 0, 0.45)`,
+                            boxShadow: "rgba(255, 155, 0, 0.45) 0 2px 12px",
+                            color: accent,
+                            fontSize: "1em",
+                            fontWeight: "bold",
+                            textTransform: "uppercase",
+                        }, children: [SP_JSX.jsx(ImEllo, { style: { position: "relative", top: "2px" } }), "\u00A0\u00A0\u00A0", buttonLabel] }) }))] }) }));
 }
 // --- Route patch: inject InlineGameBadge into game header ---
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1178,20 +1193,6 @@ function patchGameDetailsRoute() {
         routeProps.renderFunc.__ezdeck13Patched = true;
         return routerTree;
     }));
-}
-// --- Global popup (triggered from sidebar) ---
-function GameInstallPopupGlobal() {
-    const [game, setGame] = SP_REACT.useState(globalPopupGame);
-    SP_REACT.useEffect(() => {
-        onGlobalPopupChange = setGame;
-        return () => { onGlobalPopupChange = null; };
-    }, []);
-    if (!game)
-        return null;
-    return (SP_JSX.jsx(InstallPopup, { game: game, steamId: game.steamId, onClose: () => {
-            globalPopupGame = null;
-            setGame(null);
-        } }));
 }
 // --- Sidebar panel ---
 function getInstalledFromCache() {
@@ -1258,9 +1259,8 @@ function Content() {
         return SP_JSX.jsx(ConfigView, { onClose: () => setShowConfig(false) });
     }
     return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px" }, "flow-children": "horizontal", children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0 }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: analyzeGames, disabled: loading, style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }, children: loading ? (SP_JSX.jsx("span", { children: "Aztertzen..." })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [localizedGames !== null ? SP_JSX.jsx(FaSync, {}) : SP_JSX.jsx(FaEye, {}), SP_JSX.jsx("span", { children: localizedGames !== null ? "Berritu zerrenda" : "Aztertu jokoak" })] })) }) }), SP_JSX.jsx("div", { style: { flexShrink: 0, display: "flex" }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: () => setShowConfig(true), style: { minWidth: "unset", padding: "8px 12px", height: "100%" }, children: SP_JSX.jsx(FaCog, {}) }) })] })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), localizedGames !== null && localizedGames.length === 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Ez da euskarazko itzulpenik aurkitu instalatuta dituzun jokoentzako." }) })), localizedGames !== null && localizedGames.length > 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: [localizedGames.length, " jokok dute euskarazko itzulpena erabilgarri:"] }) })), localizedGames?.map((game) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => {
-                        globalPopupGame = game;
-                        onGlobalPopupChange?.(game);
                         DFL.Navigation.CloseSideMenus();
+                        openInstallPopup(game, game.steamId);
                     }, children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: game.title }), SP_JSX.jsxs("span", { style: { fontSize: "0.75em", opacity: 0.6 }, children: ["Azken eguneratzea: ", game.lastUpdated] })] }) }) }, game.id)))] }));
 }
 // --- Library section: "Euskaraz" tab ---
@@ -1501,11 +1501,9 @@ function PanelFallback() {
 function SafeContent() {
     return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(SafeBoundary, { feature: "panel", fallback: SP_JSX.jsx(PanelFallback, {}), children: SP_JSX.jsx(Content, {}) }), SP_JSX.jsx(SafeBoundary, { feature: "core", children: SP_JSX.jsx(SafetyNotice, {}) })] }));
 }
-const SafeGlobalPopup = withBoundary("popup", GameInstallPopupGlobal);
 // --- Plugin entry ---
 var index = definePlugin(() => {
     // Each setup step is isolated: if one fails, the others (and Steam) keep working.
-    attempt("popup", "addGlobalComponent", undefined, () => routerHook.addGlobalComponent("EzDeck13GamePopup", SafeGlobalPopup));
     const libraryPatch = attempt("library", "addPatch", null, () => patchLibrary());
     const gameDetailsPatch = attempt("badge", "addPatch", null, () => patchGameDetailsRoute());
     let initTriggered = false;
@@ -1547,7 +1545,7 @@ var index = definePlugin(() => {
             }
             catch { }
             try {
-                routerHook.removeGlobalComponent("EzDeck13GamePopup");
+                closeInstallPopup();
             }
             catch { }
         },

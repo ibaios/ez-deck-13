@@ -76,13 +76,52 @@ class Plugin:
         for cafile in ("/etc/ssl/certs/ca-certificates.crt", "/etc/ca-certificates/extracted/tls-ca-bundle.pem"):
             if os.path.exists(cafile):
                 return ssl.create_default_context(cafile=cafile)
+        # No system bundle: use certifi's (bundled with Decky Loader, which uses it too)
+        try:
+            import certifi
+            return ssl.create_default_context(cafile=certifi.where())
+        except Exception as e:
+            decky.logger.warning(f"No CA bundle found (system or certifi: {e}); using Python defaults")
         return ssl.create_default_context()
 
+    _DOWNLOAD_ATTEMPTS = 3
+
+    @staticmethod
+    def _is_transient(e: Exception) -> bool:
+        """Network errors worth retrying. Certificate errors and HTTP 4xx are
+        deterministic: retrying them would only delay the error."""
+        import http.client
+        import socket
+        import ssl
+        import urllib.error
+        if isinstance(e, urllib.error.HTTPError):
+            return e.code >= 500 or e.code in (408, 429)
+        if isinstance(e, urllib.error.URLError):
+            return not isinstance(e.reason, ssl.SSLCertVerificationError)
+        return isinstance(e, (TimeoutError, socket.timeout, ConnectionError,
+                              http.client.IncompleteRead, http.client.RemoteDisconnected))
+
     def _download_blocking(self, url: str, dest: str, state: dict) -> None:
-        """Stream `url` into `dest`, hashing as it goes. Runs in a worker thread."""
+        """Download `url` into `dest`, retrying transient network errors.
+        Runs in a worker thread."""
+        import time
+        for attempt in range(1, self._DOWNLOAD_ATTEMPTS + 1):
+            try:
+                self._download_once(url, dest, state)
+                return
+            except Exception as e:
+                if state.get("cancelled") or attempt == self._DOWNLOAD_ATTEMPTS or not self._is_transient(e):
+                    raise
+                decky.logger.warning(f"Download attempt {attempt} failed ({type(e).__name__}: {e}); retrying")
+                time.sleep(2 * attempt)
+
+    def _download_once(self, url: str, dest: str, state: dict) -> None:
+        """Stream `url` into `dest`, hashing as it goes."""
         import hashlib
         import urllib.request
         h = hashlib.sha256()
+        state["bytes"] = 0
+        state["total"] = None
         req = urllib.request.Request(url, headers={"User-Agent": "ez-deck-13", "Cache-Control": "no-cache"})
         with urllib.request.urlopen(req, timeout=60, context=self._ssl_context()) as resp:
             total = resp.headers.get("Content-Length")
@@ -120,8 +159,8 @@ class Plugin:
                     state["ok"] = True
                     decky.logger.info(f"[dl:{job_id}] {url} -> {dest} ({state['bytes']} B, sha256 {state['sha256']})")
                 except Exception as e:
-                    state["error"] = str(e)
-                    decky.logger.error(f"[dl:{job_id}] {url} failed: {e}")
+                    state["error"] = f"{type(e).__name__}: {e}"
+                    decky.logger.error(f"[dl:{job_id}] {url} failed: {type(e).__name__}: {e}")
                 finally:
                     state["done"] = True
 

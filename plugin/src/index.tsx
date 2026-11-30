@@ -16,13 +16,16 @@ import {
   gamepadTabbedPageClasses,
   wrapReactType,
   replacePatch,
+  ModalRoot,
+  showModal,
 } from "@decky/ui";
+import type { GamepadEvent } from "@decky/ui";
 import { call, definePlugin, routerHook, toaster } from "@decky/api";
 import { useState, useEffect, useRef } from "react";
 import { ImEllo } from "react-icons/im";
 import { FaEye, FaSync, FaCog } from "react-icons/fa";
 import { SteamLaunch, canLaunchViaSteam, launchViaSteam, endSteamLaunch, endAllSteamLaunches } from "./steamLaunch";
-import { SafeBoundary, guard, attempt, reportError, withBoundary, onSafetyChange, getDisabledFeatures, resetFeatures, FEATURE_LABELS } from "./safety";
+import { SafeBoundary, guard, attempt, reportError, onSafetyChange, getDisabledFeatures, resetFeatures, FEATURE_LABELS } from "./safety";
 
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
 
@@ -120,10 +123,18 @@ interface InstallProgress {
   downloaded?: { bytes: number; total: number | null };
 }
 
+// Basque number formatting: comma as decimal separator, "%" before the number
+function formatDecimal(n: number, digits: number): string {
+  return n.toFixed(digits).replace('.', ',');
+}
+function formatPercent(n: number): string {
+  return `%${Math.floor(n)}`;
+}
+
 function formatDownload(d?: { bytes: number; total: number | null }): string {
   if (!d) return "Deskargatzen...";
-  const mb = (n: number) => (n / 1048576).toFixed(1);
-  if (d.total) return `Deskargatzen... ${Math.floor((d.bytes / d.total) * 100)}% (${mb(d.bytes)} / ${mb(d.total)} MB)`;
+  const mb = (n: number) => formatDecimal(n / 1048576, 1);
+  if (d.total) return `Deskargatzen... ${formatPercent((d.bytes / d.total) * 100)} (${mb(d.bytes)} / ${mb(d.total)} MB)`;
   return `Deskargatzen... ${mb(d.bytes)} MB`;
 }
 const installProgress = new Map<string, InstallProgress>();
@@ -243,15 +254,75 @@ function isGameInstalled(steamId: string): boolean {
   return allApps.some((app: any) => String(app.appid) === steamId && app.installed);
 }
 
-// Global popup (sidebar-triggered): renders outside sidebar stacking context
-let globalPopupGame: LocalizedGame | null = null;
-let onGlobalPopupChange: ((game: LocalizedGame | null) => void) | null = null;
+// --- Install modal (opened through Steam's own modal manager) ---
+// showModal gives the popup its own gamepad navigation tree: focus is trapped
+// inside, the first button gets focus, and B closes it restoring focus.
+
+let openModalHandle: { Close: () => void } | null = null;
+
+function closeInstallPopup(): void {
+  const h = openModalHandle;
+  openModalHandle = null;
+  try { h?.Close(); } catch {}
+}
+
+function openInstallPopup(game: LocalizedGame, steamId: string): void {
+  closeInstallPopup();
+  attempt("popup", "showModal", undefined, () => {
+    openModalHandle = showModal(<InstallModal game={game} steamId={steamId} />);
+  });
+}
+
+function InstallModal({ game, steamId, closeModal }: {
+  game: LocalizedGame;
+  steamId: string;
+  closeModal?: () => void;
+}) {
+  const close = () => {
+    openModalHandle = null;
+    closeModal?.();
+  };
+  return (
+    <ModalRoot closeModal={close} onCancel={close} bAllowFullSize>
+      <SafeBoundary feature="popup">
+        <InstallPopup game={game} steamId={steamId} onClose={close} />
+      </SafeBoundary>
+    </ModalRoot>
+  );
+}
+
+// Gamepad direction values (GamepadButton enum in @decky/ui)
+const DIR_UP = 9, DIR_DOWN = 10, DIR_LEFT = 11, DIR_RIGHT = 12;
+
+/**
+ * Linear fallback for D-pad navigation inside a container. Steam's own
+ * navigation runs first; if focus did not move (e.g. pressing down with no
+ * button below), down/right go to the next `.ez13-nav` element in DOM order,
+ * and up/left to the previous one.
+ */
+function linearNavFallback(root: HTMLElement | null, evt: GamepadEvent): void {
+  const btn = evt?.detail?.button;
+  const forward = btn === DIR_DOWN || btn === DIR_RIGHT;
+  const backward = btn === DIR_UP || btn === DIR_LEFT;
+  if (!root || (!forward && !backward)) return;
+  const doc = root.ownerDocument;
+  const before = doc.activeElement as HTMLElement | null;
+  setTimeout(() => {
+    try {
+      if (doc.activeElement !== before) return; // Steam already moved focus
+      const items = Array.from(root.querySelectorAll<HTMLElement>(".ez13-nav"))
+        .filter(el => el.offsetParent !== null && !el.hasAttribute("disabled"));
+      const idx = before ? items.findIndex(el => el === before || el.contains(before)) : -1;
+      if (idx === -1) return;
+      items[idx + (forward ? 1 : -1)]?.focus();
+    } catch {}
+  }, 50);
+}
 
 // --- Popup ---
 
 const accent = "rgba(255, 155, 0, 1)";
 const accentFaint = "rgba(255, 155, 0, 0.15)";
-const accentBorder = "rgba(255, 155, 0, 0.45)";
 const blueAccent = "rgb(0, 155, 255)";
 const blueFaint = "rgba(0, 0, 55, 0.15)";
 const blueBorder = "rgba(0, 255, 255, 0.45)";
@@ -410,6 +481,9 @@ async function startInstaller(installer: Installer, steamId: string): Promise<vo
           ? await launchViaSteam("Ez Deck 13 instalatzailea", localPath, prep.start_dir!, { proton: true, launchOptions: `"${prep.script!}" %command%` })
           : await launchViaSteam("Ez Deck 13 instalatzailea", prep.script!, prep.start_dir!);
         steamLaunches.set(steamId, launch);
+        // The installer window takes over: get the popup out of its way.
+        // The result is reported by toast when the installer exits.
+        closeInstallPopup();
       } catch (e) {
         call<[string], { ok: boolean }>("cleanup_job", jobId).catch(() => {});
         setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[STEAM] Ezin izan da instalatzailea Steam bidez abiarazi: ${e}` } });
@@ -508,9 +582,23 @@ async function startInstaller(installer: Installer, steamId: string): Promise<vo
           });
         } catch {}
       }
+      // The toast is the result: don't show a stale result in the popup next time
+      setInstallProgress(steamId, null);
     }
   }
 }
+
+const smallBtnStyle: React.CSSProperties = {
+  width: "auto",
+  minWidth: "unset",
+  background: "none",
+  border: "1px solid rgba(255,255,255,0.25)",
+  borderRadius: "4px",
+  color: "rgba(255,255,255,0.6)",
+  padding: "3px 12px",
+  fontSize: "0.85em",
+  lineHeight: "1.6",
+};
 
 function InstallPopup({ game, steamId, onClose }: {
   game: LocalizedGame;
@@ -530,6 +618,7 @@ function InstallPopup({ game, steamId, onClose }: {
   const [checksumInfo, setChecksumInfo] = useState<{ expected: string; actual: string } | null>(() => installProgress.get(steamId)?.checksum ?? null);
   const [downloaded, setDownloaded] = useState<{ bytes: number; total: number | null } | undefined>(() => installProgress.get(steamId)?.downloaded);
   const outputRef = useRef<HTMLPreElement>(null);
+  const navRootRef = useRef<HTMLDivElement>(null);
   const [registryEntry, setRegistryEntry] = useState<RegistryEntry | undefined>(() => loadRegistry().get(steamId));
   const installed = isGameInstalled(steamId);
 
@@ -582,72 +671,41 @@ function InstallPopup({ game, steamId, onClose }: {
   const retryBtnRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (phase !== 'checksum') return;
-    const t = setTimeout(() => { try { retryBtnRef.current?.focus(); } catch {} }, 100);
-    return () => clearTimeout(t);
+    const r = requestAnimationFrame(() => { try { retryBtnRef.current?.focus(); } catch {} });
+    return () => cancelAnimationFrame(r);
   }, [phase]);
 
   // When the install finishes (success or failure), focus the close button
   const closeBtnRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (phase !== 'done') return;
-    const t = setTimeout(() => { try { closeBtnRef.current?.focus(); } catch {} }, 100);
-    return () => clearTimeout(t);
+    const r = requestAnimationFrame(() => { try { closeBtnRef.current?.focus(); } catch {} });
+    return () => cancelAnimationFrame(r);
   }, [phase]);
 
   return (
-    <div
-      onClick={onClose}
+    <Focusable
+      ref={navRootRef}
+      onGamepadDirection={(evt: GamepadEvent) => linearNavFallback(navRootRef.current, evt)}
       style={{
-        position: "fixed", inset: 0,
-        background: "rgba(0, 0, 0, 0.75)",
-        zIndex: 8000,
-        display: "flex", alignItems: "center", justifyContent: "center", height: "100vh"
+        display: "flex",
+        flexDirection: "column",
+        maxHeight: "75vh",
+        color: "rgba(255, 255, 255, 0.9)",
+        fontSize: "0.9em",
+        lineHeight: "1.6",
       }}
     >
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{
-          background: "rgba(10, 10, 10, 0.3)",
-          backdropFilter: "blur(10px)",
-          borderTop: `1px solid ${accentBorder}`,
-          borderRadius: "12px",
-          boxShadow: `0 2px 12px ${accentBorder}`,
-          maxWidth: "90vw",
-          width: "90vw",
-          maxHeight: "75vh",
-          display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
-          color: "rgba(255, 255, 255, 0.9)",
-          fontSize: "0.9em",
-          lineHeight: "1.6",
-        }}
-      >
-        {/* Sticky header */}
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "16px 24px 14px",
-          flexShrink: 0,
-        }}>
+        <style>{`.ez13-small-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }`}</style>
+        {/* Header (B / the modal's close icon close it) */}
+        <div style={{ padding: "0 0 14px", flexShrink: 0 }}>
           <h3 style={{ color: accent, margin: 0, fontSize: "1.2em" }}>
             {game.title}
           </h3>
-          <button
-            onClick={onClose}
-            style={{
-              background: "none", border: "none",
-              color: "rgba(255,255,255,0.5)",
-              cursor: "pointer", fontSize: "1.2em",
-              borderRadius: "4px",
-              marginLeft: "0", flexShrink: 0, padding: 0,
-            }}
-          >&#x2715;</button>
         </div>
 
         {/* Scrollable body */}
-        <div style={{ overflowY: "auto", padding: "16px 24px 20px" }}>
+        <div style={{ overflowY: "auto", padding: "0 0 4px" }}>
 
           {/* Case 1: not installed */}
           {!installed && (
@@ -719,37 +777,30 @@ function InstallPopup({ game, steamId, onClose }: {
                             Honek bere denbora beharko du...
                           </p>
                           {phase === 'running' && (
-                            <button
+                            <DialogButton
+                              className="ez13-nav ez13-small-btn"
                               onClick={() => setShowDetails(d => !d)}
-                              style={{
-                                background: "none", border: "none",
-                                color: accent, cursor: "pointer",
-                                fontSize: "0.8em", padding: "0",
-                                textDecoration: "underline", textAlign: "left",
-                              }}
+                              style={{ ...smallBtnStyle, color: accent, fontSize: "0.8em", padding: "0 8px" }}
                             >
                               {showDetails ? "Ezkutatu xehetasunak" : "Erakutsi xehetasunak"}
-                            </button>
+                            </DialogButton>
                           )}
                         </>
                       )}
                     </div>
-                    <button
+                    <DialogButton
+                      className="ez13-nav ez13-small-btn"
+                      preferredFocus
                       onClick={() => { setCancelling(true); cancelInstall(steamId); }}
                       disabled={cancelling}
                       style={{
+                        ...smallBtnStyle,
                         flexShrink: 0,
-                        background: "none",
-                        border: `1px solid rgba(255,255,255,0.25)`,
-                        borderRadius: "4px",
                         color: cancelling ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.6)",
-                        padding: "3px 12px",
-                        cursor: cancelling ? "default" : "pointer",
-                        fontSize: "0.85em",
                       }}
                     >
                       {cancelling ? "Uzten..." : "Utzi"}
-                    </button>
+                    </DialogButton>
                   </div>
                   {showDetails && phase === 'running' && (
                     <pre ref={outputRef} style={{
@@ -793,8 +844,7 @@ function InstallPopup({ game, steamId, onClose }: {
                       {`Espero zena: ${checksumInfo.expected}\nJasotakoa:   ${checksumInfo.actual}`}
                     </pre>
                   )}
-                  <Focusable flow-children="row" style={{ display: "flex", justifyContent: "flex-end", gap: "10px", flexWrap: "wrap" }}>
-                    <style>{`.ez13-checksum-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }`}</style>
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", flexWrap: "wrap" }}>
                     {([
                       { label: "Saiatu berriro", onClick: () => answerChecksum(steamId, 'retry'), ref: retryBtnRef },
                       { label: "Jarraitu hala ere", onClick: () => answerChecksum(steamId, 'continue') },
@@ -803,24 +853,15 @@ function InstallPopup({ game, steamId, onClose }: {
                       <DialogButton
                         key={b.label}
                         ref={b.ref}
-                        className="ez13-checksum-btn"
+                        className="ez13-nav ez13-small-btn"
+                        preferredFocus={!!b.ref}
                         onClick={b.onClick}
-                        style={{
-                          width: "auto",
-                          minWidth: "unset",
-                          background: "none",
-                          border: "1px solid rgba(255,255,255,0.25)",
-                          borderRadius: "4px",
-                          color: "rgba(255,255,255,0.75)",
-                          padding: "3px 12px",
-                          fontSize: "0.85em",
-                          lineHeight: "1.6",
-                        }}
+                        style={{ ...smallBtnStyle, color: "rgba(255,255,255,0.75)" }}
                       >
                         {b.label}
                       </DialogButton>
                     ))}
-                  </Focusable>
+                  </div>
                 </>
               )}
 
@@ -854,27 +895,17 @@ function InstallPopup({ game, steamId, onClose }: {
                       {result.errorMsg}
                     </pre>
                   )}
-                  <Focusable flow-children="row" style={{ marginTop: "12px", display: "flex", justifyContent: "flex-end" }}>
-                    <style>{`.ez13-close-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }`}</style>
+                  <div style={{ marginTop: "12px", display: "flex", justifyContent: "flex-end" }}>
                     <DialogButton
                       ref={closeBtnRef}
-                      className="ez13-close-btn"
+                      className="ez13-nav ez13-small-btn"
+                      preferredFocus
                       onClick={onClose}
-                      style={{
-                        width: "auto",
-                        minWidth: "unset",
-                        background: "none",
-                        border: "1px solid rgba(255,255,255,0.25)",
-                        borderRadius: "4px",
-                        color: "rgba(255,255,255,0.6)",
-                        padding: "3px 12px",
-                        fontSize: "0.85em",
-                        lineHeight: "1.6",
-                      }}
+                      style={smallBtnStyle}
                     >
                       Itxi
                     </DialogButton>
-                  </Focusable>
+                  </div>
                 </>
               )}
 
@@ -891,7 +922,6 @@ function InstallPopup({ game, steamId, onClose }: {
                       </p>
                     </>
                   )}
-                <Focusable flow-children="row">
                 <div style={{
                   display: "grid",
                   gridTemplateColumns: game.installers.length === 1 ? "minmax(0, 1fr)" : "1fr 1fr",
@@ -922,7 +952,8 @@ function InstallPopup({ game, steamId, onClose }: {
                         </p>
                       )}
                         <DialogButton
-                          className="ez13-install-btn"
+                          className="ez13-nav ez13-install-btn"
+                          preferredFocus={idx === 0}
                           onClick={() => startInstaller(installer, steamId)}
                           style={{
                             marginTop: "4px",
@@ -942,7 +973,6 @@ function InstallPopup({ game, steamId, onClose }: {
                     </div>
                   ))}
                 </div>
-                </Focusable>
                 </>
               )}
 
@@ -950,8 +980,7 @@ function InstallPopup({ game, steamId, onClose }: {
           )}
 
         </div>
-      </div>
-    </div>
+    </Focusable>
   );
 }
 
@@ -961,7 +990,6 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
   const [ready, setReady] = useState(false);
   const [regEntry, setRegEntry] = useState<RegistryEntry | undefined>(undefined);
   const [badgeOnRight, setBadgeOnRight] = useState(() => pluginConfig.badgeOnRight);
-  const [showPopup, setShowPopup] = useState(false);
 
   useEffect(() => {
     initPlugin().then(() => {
@@ -1047,7 +1075,7 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
           <Focusable flow-children="row">
             <DialogButton
               className="ez13-badge-btn"
-              onClick={() => setShowPopup(true)}
+              onClick={() => openInstallPopup(game, steamId)}
               style={{
                 background: accentFaint,
                 borderTop: `1px solid rgba(255, 155, 0, 0.45)`,
@@ -1063,16 +1091,6 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
           </Focusable>
         )}
       </div>
-
-      {showPopup && (
-        <SafeBoundary feature="popup">
-          <InstallPopup
-            game={game}
-            steamId={steamId}
-            onClose={() => setShowPopup(false)}
-          />
-        </SafeBoundary>
-      )}
     </>
   );
 }
@@ -1135,29 +1153,6 @@ function patchGameDetailsRoute(): any {
     (routeProps.renderFunc as any).__ezdeck13Patched = true;
     return routerTree;
   }));
-}
-
-// --- Global popup (triggered from sidebar) ---
-
-function GameInstallPopupGlobal() {
-  const [game, setGame] = useState<LocalizedGame | null>(globalPopupGame);
-
-  useEffect(() => {
-    onGlobalPopupChange = setGame;
-    return () => { onGlobalPopupChange = null; };
-  }, []);
-
-  if (!game) return null;
-  return (
-    <InstallPopup
-      game={game}
-      steamId={game.steamId}
-      onClose={() => {
-        globalPopupGame = null;
-        setGame(null);
-      }}
-    />
-  );
 }
 
 // --- Sidebar panel ---
@@ -1345,9 +1340,8 @@ function Content() {
       {localizedGames?.map((game) => (
         <PanelSectionRow key={game.id}>
           <ButtonItem layout="below" onClick={() => {
-            globalPopupGame = game;
-            onGlobalPopupChange?.(game);
             Navigation.CloseSideMenus();
+            openInstallPopup(game, game.steamId);
           }}>
             <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
               <span style={{ fontSize: "0.9em" }}>{game.title}</span>
@@ -1654,14 +1648,10 @@ function SafeContent() {
   );
 }
 
-const SafeGlobalPopup = withBoundary("popup", GameInstallPopupGlobal);
-
 // --- Plugin entry ---
 
 export default definePlugin(() => {
   // Each setup step is isolated: if one fails, the others (and Steam) keep working.
-  attempt("popup", "addGlobalComponent", undefined, () =>
-    routerHook.addGlobalComponent("EzDeck13GamePopup", SafeGlobalPopup));
   const libraryPatch = attempt("library", "addPatch", null, () => patchLibrary());
   const gameDetailsPatch = attempt("badge", "addPatch", null, () => patchGameDetailsRoute());
 
@@ -1690,7 +1680,7 @@ export default definePlugin(() => {
       try { endAllSteamLaunches(); } catch {}
       try { if (libraryPatch) routerHook.removePatch("/library", libraryPatch); } catch {}
       try { if (gameDetailsPatch) routerHook.removePatch("/library/app/:appid", gameDetailsPatch); } catch {}
-      try { routerHook.removeGlobalComponent("EzDeck13GamePopup"); } catch {}
+      try { closeInstallPopup(); } catch {}
     },
   };
 });
