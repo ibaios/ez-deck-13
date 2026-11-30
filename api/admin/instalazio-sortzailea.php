@@ -4,387 +4,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Instalazio scripten sortzailea</title>
-
-    <link href="https://fonts.googleapis.com/css?family=Raleway&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css?family=Roboto&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css?family=Roboto+Slab&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css?family=Roboto+Condensed&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css?family=Cutiva+Mono&display=swap" rel="stylesheet">
-    <link href="/main.css?v=20261028" rel="stylesheet">
-
-    <style>
-
-      .wizard-intro {
-        margin-bottom: 32px;
-        color: #888;
-        font-size: 0.95em;
-      }
-
-      nav {
-        margin-bottom: 28px;
-      }
-
-      nav a {
-        margin-right: 15px;
-        font-weight: bold;
-      }
-
-      /* Fields */
-      .field {
-        margin-bottom: 18px;
-      }
-
-      .field:last-child {
-        margin-bottom: 0;
-      }
-
-      .field label {
-        display: block;
-        margin-bottom: 6px;
-        font-weight: 600;
-        font-size: 0.95em;
-      }
-
-      .field input[type="text"],
-      .field input[type="email"],
-      .field input[type="url"],
-      .field textarea {
-        width: 100%;
-        padding: 9px 12px;
-        border-radius: 5px;
-        font-size: 0.95em;
-        font-family: inherit;
-        background: rgba(255,255,255,0.07);
-        border: 1px solid rgba(255,255,255,0.2);
-        color: inherit;
-      }
-
-      .field textarea {
-        resize: vertical;
-        font-family: monospace;
-        font-size: 0.85em;
-        min-height: 120px;
-      }
-
-      .field input[type="text"]:focus,
-      .field input[type="email"]:focus,
-      .field input[type="url"]:focus,
-      .field textarea:focus {
-        outline: none;
-        border-color: rgba(255,255,255,0.5);
-      }
-
-      /* Radio groups */
-      .radio-group {
-        display: flex;
-        gap: 12px;
-        flex-wrap: wrap;
-      }
-
-      .radio-option {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        cursor: pointer;
-        padding: 8px 16px;
-        border-radius: 6px;
-        border: 1px solid rgba(255,255,255,0.2);
-        transition: background 0.15s, border-color 0.15s;
-        font-size: 0.95em;
-        user-select: none;
-      }
-
-      .radio-option:hover {
-        background: rgba(255,255,255,0.08);
-      }
-
-      .radio-option input[type="radio"] {
-        accent-color: currentColor;
-      }
-
-      /* Checkbox fields */
-      .checkbox-label {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        cursor: pointer;
-        font-weight: 600;
-        font-size: 0.95em;
-        margin-bottom: 10px;
-        user-select: none;
-      }
-
-      .checkbox-label input[type="checkbox"] {
-        width: 17px;
-        height: 17px;
-        accent-color: currentColor;
-        cursor: pointer;
-      }
-
-      .checkbox-store {
-        display: flex;
-        gap: 12px;
-        flex-wrap: wrap;
-      }
-
-      .store-option {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        cursor: pointer;
-        padding: 8px 16px;
-        border-radius: 6px;
-        border: 1px solid rgba(255,255,255,0.2);
-        transition: background 0.15s, border-color 0.15s;
-        font-size: 0.95em;
-        user-select: none;
-      }
-
-      .store-option:hover {
-        background: rgba(255,255,255,0.08);
-      }
-
-      .store-option input[type="checkbox"] {
-        accent-color: currentColor;
-      }
-
-      /* Conditional blocks */
-      .conditional {
-        display: none;
-      }
-
-      .conditional.visible {
-        display: block;
-      }
-
-      /* ASCII textarea area */
-      .ascii-block {
-        display: none;
-        margin-top: 10px;
-      }
-
-      .ascii-block.visible {
-        display: block;
-      }
-
-      /* Language list */
-      .hizkuntzak-block-inner {
-        background: rgba(255,255,255,0.04);
-        border: 1px solid rgba(255,255,255,0.12);
-        border-radius: 7px;
-        padding: 14px 16px;
-        margin-bottom: 18px;
-      }
-
-      .hizkuntzak-block-inner > label {
-        display: block;
-        font-weight: 600;
-        font-size: 0.95em;
-        margin-bottom: 10px;
-      }
-
-      .hizkuntza-row {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        margin-bottom: 8px;
-      }
-
-      .hizkuntza-row input[type="text"] {
-        padding: 7px 10px;
-        border-radius: 5px;
-        font-size: 0.9em;
-        font-family: inherit;
-        background: rgba(255,255,255,0.07);
-        border: 1px solid rgba(255,255,255,0.2);
-        color: inherit;
-      }
-
-      .hizkuntza-row input[type="text"]:focus {
-        outline: none;
-        border-color: rgba(255,255,255,0.5);
-      }
-
-      .hizkuntza-row .kod-input {
-        width: 72px;
-        flex: 0 0 72px;
-      }
-
-      .hizkuntza-row .izen-input {
-        flex: 1;
-      }
-
-      .btn-kendu {
-        flex: 0 0 auto;
-        background: rgba(255,80,80,0.12);
-        border: 1px solid rgba(255,80,80,0.25);
-        color: inherit;
-        padding: 6px 11px;
-        border-radius: 5px;
-        cursor: pointer;
-        font-size: 0.85em;
-        opacity: 0.85;
-        transition: background 0.15s;
-      }
-
-      .btn-kendu:hover:not(:disabled) {
-        background: rgba(255,80,80,0.25);
-        opacity: 1;
-      }
-
-      .btn-kendu:disabled {
-        opacity: 0.3;
-        cursor: not-allowed;
-      }
-
-      .btn-gehitu {
-        margin-top: 4px;
-        background: rgba(255,255,255,0.07);
-        border: 1px solid rgba(255,255,255,0.18);
-        color: inherit;
-        padding: 7px 14px;
-        border-radius: 5px;
-        cursor: pointer;
-        font-size: 0.85em;
-        transition: background 0.15s;
-      }
-
-      .btn-gehitu:hover {
-        background: rgba(255,255,255,0.13);
-      }
-
-      /* URL entry list */
-      .url-entry {
-        margin-bottom: 10px;
-        padding: 10px 12px;
-        border: 1px solid rgba(255,255,255,0.1);
-        border-radius: 6px;
-        font-size: 1rem;
-      }
-
-      .url-entry-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 6px;
-      }
-
-      .url-entry-title {
-        font-size: 0.85em;
-        font-weight: 600;
-        opacity: 0.75;
-      }
-
-      .url-entry-main {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin-bottom: 6px;
-      }
-
-      .url-entry-main:last-child {
-        margin-bottom: 0;
-      }
-
-      .url-entry-main input[type="text"],
-      .url-entry-main input[type="url"] {
-        flex: 1;
-        padding: 9px 12px;
-        border-radius: 5px;
-        font-size: 0.95em;
-        font-family: inherit;
-        background: rgba(255,255,255,0.07);
-        border: 1px solid rgba(255,255,255,0.2);
-        color: inherit;
-        width: 100%;
-      }
-
-      .url-entry-main input[type="text"]:focus,
-      .url-entry-main input[type="url"]:focus {
-        outline: none;
-        border-color: rgba(255,255,255,0.5);
-      }
-
-      .url-lang-label {
-        color: rgba(255,255,255,0.6);
-        font-size: 0.85em;
-        flex: 0 0 110px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-
-      .url-prefix,
-      .url-suffix {
-        color: rgba(255,255,255,0.45);
-        font-family: monospace;
-        font-size: 0.85em;
-        white-space: nowrap;
-        flex: 0 0 auto;
-      }
-
-      .url-entry-previews {
-        margin-top: 4px;
-        padding-left: 4px;
-      }
-
-      .url-preview-line {
-        display: block;
-        font-family: monospace;
-        font-size: 0.82em;
-        color: rgba(255,255,255,0.38);
-        line-height: 1.6;
-        white-space: pre;
-      }
-
-      /* Submit area */
-      .submit-area {
-        margin-top: 36px;
-        text-align: center;
-      }
-
-      .btn-sortu {
-        box-shadow: 1px 1px 9px #599;
-        background-color: #133;
-        text-transform: uppercase;
-        color: #599;
-        padding: 0.5em 1em;
-        font-family: "Roboto Condensed", sans-serif;
-        font-weight: bold;
-        font-size: 1.2rem;
-        margin: 1em 0.5em 1em 0;
-        margin-right: 0.5em;
-        margin-left: 0px;
-        display: inline-block;
-        text-decoration: none;
-        border: none;
-        border-radius: 4em;
-        line-height: 1em;
-      }
-
-      .btn-sortu:hover {
-        box-shadow: 2px 2px 4px #133, -10px 14px 16px rgba(25, 100, 170, .7), 16px -15px 20px rgba(5, 120, 155, .4), -28px -4px 14px rgba(155, 100, 0, .5);
-        background-color: #ddd;
-        color: #133;
-      }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+    <link rel="stylesheet" href="admin.css?v=2">
   </head>
   <body>
 
-    <div id="container">
+    <nav class="topnav" aria-label="Administrazioa">
+      <div class="wrap">
+        <a class="brand" href="games.php">Ez Deck <span>13</span><small>admin</small></a>
+        <ul>
+          <li><a href="games.php">Jokoak</a></li>
+          <li><a href="hub.php">Hubak</a></li>
+          <li><a href="instalazio-sortzailea.php" aria-current="page">Scripten sortzailea</a></li>
+        </ul>
+      </div>
+    </nav>
 
-      <form id="wizard-form" onsubmit="return false;">
-
-        <div class="card">
-
-        <h3>Instalazio scripten sortzailea</h3>
-
+    <header class="page-head">
+      <div class="wrap">
+        <p class="eyebrow">Administrazioa · scriptak</p>
+        <h1>Instalazio scripten sortzailea</h1>
         <p class="wizard-intro">Erantzun galdera hauei, eta <span id="sistema-izena">GNU/Linux + Steam Deck</span> sistemetan erabiltzeko instalazio scripta sortuko da automatikoki.</p>
+      </div>
+    </header>
 
-        <!-- SECTION 0: Sistema eragilea -->
+    <main class="wrap">
 
-          <h4>Sistema eragilea</h4>
+      <form id="wizard-form" class="wizard" onsubmit="return false;">
+
+        <!-- 1: Sistema eragilea -->
+        <section class="card step">
+          <h2><span class="step-num">1</span> Sistema eragilea</h2>
 
           <div class="field">
             <label>Zer sistematarako sortu nahi duzu instalatzailea?</label>
@@ -399,18 +51,17 @@
               </label>
             </div>
           </div>
+        </section>
 
-        <!-- SECTION 1: Oinarrizko datuak -->
+        <!-- 2: Oinarrizko datuak -->
+        <section class="card step">
+          <h2><span class="step-num">2</span> Oinarrizko datuak</h2>
 
-          <h4>Oinarrizko datuak</h4>
-
-          <!-- Jokoaren izena -->
           <div class="field">
             <label for="joko-izena">Jokoaren izena</label>
             <input type="text" id="joko-izena" name="joko_izena" placeholder="adb. Nire Jokoa">
           </div>
 
-          <!-- Motorra -->
           <div class="field">
             <label>Zer motor erabilita garatu dute jokoa?</label>
             <div class="radio-group">
@@ -425,22 +76,22 @@
             </div>
           </div>
 
-          <!-- Itzultzailea -->
-          <div class="field">
-            <label for="itzultzailea">Itzulpenaren egilea</label>
-            <input type="text" id="itzultzailea" name="itzultzailea">
+          <div class="row">
+            <div class="field">
+              <label for="itzultzailea">Itzulpenaren egilea</label>
+              <input type="text" id="itzultzailea" name="itzultzailea">
+            </div>
+            <div class="field">
+              <label for="emaila">Harremanetarako email helbidea</label>
+              <input type="email" id="emaila" name="emaila" placeholder="adb. kontaktua@adibidea.eus">
+            </div>
           </div>
+        </section>
 
-          <!-- Emaila -->
-          <div class="field">
-            <label for="emaila">Harremanetarako email helbidea</label>
-            <input type="email" id="emaila" name="emaila" placeholder="adb. kontaktua@adibidea.eus">
-          </div>
+        <!-- 3: Dendak -->
+        <section class="card step">
+          <h2><span class="step-num">3</span> Dendak</h2>
 
-        <!-- SECTION 2: Dendak -->
-          <h4>Dendak</h4>
-
-          <!-- Dendak -->
           <div class="field">
             <label>Kontuan hartu beharreko dendak</label>
             <div class="checkbox-store">
@@ -455,7 +106,6 @@
             </div>
           </div>
 
-          <!-- Steam karpeta (conditional) -->
           <div class="conditional" id="steam-karpeta-block">
             <div class="field">
               <label for="steam-karpeta">Steameko karpetaren izena</label>
@@ -463,7 +113,6 @@
             </div>
           </div>
 
-          <!-- GOG karpeta (conditional) -->
           <div class="conditional" id="gog-karpeta-block">
             <div class="field">
               <label for="gog-karpeta">GOGeko karpetaren izena</label>
@@ -471,18 +120,18 @@
             </div>
           </div>
 
-          <!-- Azpikarpeta -->
           <div class="conditional" id="azpikarpeta-block">
             <div class="field">
               <label for="subdir-input">Jokoko datuen azpikarpeta</label>
               <input type="text" id="subdir-input" name="subdir" placeholder="adb. NireJokoa_Data">
             </div>
           </div>
+        </section>
 
-        <!-- SECTION 3: Itzulpena -->
-          <h4>Itzulpena</h4>
+        <!-- 4: Itzulpena -->
+        <section class="card step">
+          <h2><span class="step-num">4</span> Itzulpena</h2>
 
-          <!-- Hizkuntza gainidatzi -->
           <div class="field">
             <label>Zer hizkuntza gainidatzi nahi den galdetu?</label>
             <div class="radio-group">
@@ -497,7 +146,6 @@
             </div>
           </div>
 
-          <!-- Hizkuntzen zerrenda -->
           <div class="conditional" id="hizkuntzak-block">
             <div class="hizkuntzak-block-inner">
               <label>Hizkuntzak</label>
@@ -506,54 +154,50 @@
             </div>
           </div>
 
-          <!-- Beste bat -->
           <div class="conditional field" id="beste-itzulpen-block">
             <label>Itzulpenaren ZIP fitxategia</label>
             <div id="l10n-url-zerrenda"></div>
           </div>
 
-          <!-- Unity EMIP -->
           <div class="conditional field" id="emip-block">
             <label>EMIP fitxategiak</label>
             <div id="emip-url-zerrenda"></div>
             <button type="button" id="emip-url-gehitu-btn" class="btn-gehitu">+ Gehitu fitxategia</button>
           </div>
 
-          <!-- data.unity3d -->
           <div class="conditional field" id="unity3d-block">
-              <label>Baliabideak data.unity3d fitxategi batean daude?</label>
-              <div class="radio-group">
-                <label class="radio-option">
-                  <input type="radio" name="unity3d" value="bai">
-                  Bai
-                </label>
-                <label class="radio-option">
-                  <input type="radio" name="unity3d" value="ez" checked>
-                  Ez
-                </label>
-              </div>
+            <label>Baliabideak data.unity3d fitxategi batean daude?</label>
+            <div class="radio-group">
+              <label class="radio-option">
+                <input type="radio" name="unity3d" value="bai">
+                Bai
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="unity3d" value="ez" checked>
+                Ez
+              </label>
             </div>
-
-            <!-- data.unity3d konprimatuta -->
-            <div class="conditional field" id="unity3d-konprimatu-block">
-                <label>Baliabideen data.unity3d fitxategia konprimatuta dago?</label>
-                <div class="radio-group">
-                  <label class="radio-option">
-                    <input type="radio" name="unity3d_konprimatu" value="bai">
-                    Bai
-                  </label>
-                  <label class="radio-option">
-                    <input type="radio" name="unity3d_konprimatu" value="ez" checked>
-                    Ez
-                  </label>
-                </div>
           </div>
 
+          <div class="conditional field" id="unity3d-konprimatu-block">
+            <label>Baliabideen data.unity3d fitxategia konprimatuta dago?</label>
+            <div class="radio-group">
+              <label class="radio-option">
+                <input type="radio" name="unity3d_konprimatu" value="bai">
+                Bai
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="unity3d_konprimatu" value="ez" checked>
+                Ez
+              </label>
+            </div>
+          </div>
+        </section>
 
-        <!-- SECTION 4: ASCII artea -->
-          <h4>ASCII artea</h4>
+        <!-- 5: ASCII artea -->
+        <section class="card step">
+          <h2><span class="step-num">5</span> ASCII artea <span class="optional">aukerakoa</span></h2>
 
-          <!-- Hasierako ASCII artea -->
           <div class="field">
             <label class="checkbox-label">
               <input type="checkbox" id="ascii-hasiera-check" name="ascii_hasiera_aktibo" value="1">
@@ -564,7 +208,6 @@
             </div>
           </div>
 
-          <!-- Amaierako ASCII artea -->
           <div class="field">
             <label class="checkbox-label">
               <input type="checkbox" id="ascii-amaiera-check" name="ascii_amaiera_aktibo" value="1">
@@ -574,15 +217,16 @@
               <textarea name="ascii_amaiera" placeholder="Idatzi ASCII artea hemen..."></textarea>
             </div>
           </div>
+        </section>
 
-        <!-- Submit -->
         <div class="submit-area">
-          <button type="submit" class="button btn-sortu">Sortu instalatzailea</button>
+          <button type="submit" class="btn btn-primary btn-sortu">Sortu instalatzailea</button>
+          <p class="hint">Scripta zure nabigatzailean sortzen da eta zuzenean deskargatzen da (.sh edo .bat).</p>
         </div>
 
       </form>
 
-    </div>
+    </main>
 
     <script>
     (function () {

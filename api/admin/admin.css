@@ -296,3 +296,167 @@ code {
   .brand small { display: none; }
   .card { padding: 16px; }
 }
+
+/* ── Scripten sortzailea (instalazio-sortzailea.php) ── */
+.wizard-intro { color: var(--ink-soft); font-size: 1.02rem; max-width: 62ch; margin: 10px 0 0; }
+.wizard { display: flex; flex-direction: column; gap: 20px; max-width: 860px; }
+
+.step h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.85rem;
+  font-weight: 800;
+  flex: none;
+}
+.optional {
+  font-family: var(--f-mono);
+  font-size: 0.7rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  background: var(--surface-2);
+  padding: 2px 8px;
+  border-radius: 5px;
+}
+.step .field:last-child { margin-bottom: 0; }
+.field input[type=url] {
+  width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-family: inherit;
+}
+.field input[type=url]:focus, .field input[type=email]:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.ascii-block textarea { font-family: var(--f-mono); font-size: 0.82rem; min-height: 120px; line-height: 1.3; }
+
+/* Aukera-botoiak (radio / checkbox) pilula gisa */
+.radio-group, .checkbox-store { display: flex; gap: 10px; flex-wrap: wrap; }
+.radio-option, .store-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  font-weight: 500;
+  font-size: 0.9rem;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+.radio-option:hover, .store-option:hover { border-color: var(--accent); }
+.radio-option:has(input:checked), .store-option:has(input:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.radio-option input, .store-option input { accent-color: var(--accent); margin: 0; }
+
+.checkbox-label { display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 10px; user-select: none; }
+.checkbox-label input { accent-color: var(--accent); width: 17px; height: 17px; margin: 0; }
+
+/* Baldintzapeko blokeak (JSek .visible jartzen du) */
+.conditional, .ascii-block { display: none; }
+.conditional.visible, .ascii-block.visible { display: block; }
+.ascii-block { margin-top: 8px; }
+
+/* Hizkuntzen zerrenda */
+.hizkuntzak-block-inner {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.hizkuntza-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.hizkuntza-row input[type=text] {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-family: inherit;
+  min-width: 0;
+}
+.hizkuntza-row input[type=text]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.hizkuntza-row .kod-input { flex: 0 0 76px; width: 76px; font-family: var(--f-mono); }
+.hizkuntza-row .izen-input { flex: 1; }
+
+.btn-kendu {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: 0.8rem;
+}
+.btn-kendu:hover:not(:disabled) { background: var(--red); color: var(--surface); }
+.btn-kendu:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn-gehitu {
+  margin-top: 4px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 0.82rem;
+}
+.btn-gehitu:hover { background: var(--green); color: var(--surface); }
+
+/* Fitxategien URLak */
+.url-entry {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.url-entry-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.url-entry-title { font-family: var(--f-mono); font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); }
+.url-entry-main { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.url-entry-main:last-child { margin-bottom: 0; }
+.url-entry-main input[type=text], .url-entry-main input[type=url] {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-family: var(--f-mono);
+}
+.url-entry-main input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.url-lang-label { flex: 0 0 110px; color: var(--ink-soft); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.url-prefix, .url-suffix { flex: 0 0 auto; color: var(--ink-soft); font-family: var(--f-mono); font-size: 0.82rem; white-space: nowrap; }
+.url-entry-previews { margin-top: 4px; padding-left: 4px; overflow-x: auto; }
+.url-preview-line { display: block; font-family: var(--f-mono); font-size: 0.78rem; color: var(--ink-soft); line-height: 1.6; white-space: pre; }
+
+/* Bidali */
+.submit-area { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-top: 4px; }
+.btn-sortu { padding: 12px 26px; font-size: 1rem; font-family: var(--f-display); letter-spacing: 0.01em; }
+
+@media (max-width: 560px) {
+  .url-lang-label { flex-basis: 70px; }
+  .url-entry-main { flex-wrap: wrap; }
+}
