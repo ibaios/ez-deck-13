@@ -205,73 +205,34 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <html lang="eu">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jokoen kudeaketa</title>
-<style>
-* { box-sizing: border-box; }
-body { font-family: sans-serif; margin: 0; padding: 20px; background: #f5f5f5; color: #222; }
-h1, h2, h3 { margin-top: 0; }
-a { color: #0066cc; }
-nav { margin-bottom: 20px; }
-nav a { margin-right: 15px; font-weight: bold; }
-.card { background: #fff; border-radius: 6px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
-table { border-collapse: collapse; width: 100%; }
-th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #e0e0e0; }
-th { background: #f0f0f0; font-weight: 600; }
-tr:hover td { background: #fafafa; }
-input[type=text], input[type=date], textarea, select {
-    width: 100%; padding: 7px 10px; border: 1px solid #ccc;
-    border-radius: 4px; font-size: 14px; font-family: inherit;
-}
-textarea { resize: vertical; }
-label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 14px; }
-.field { margin-bottom: 14px; }
-.row { display: flex; gap: 16px; }
-.row .field { flex: 1; }
-.check-group { display: flex; gap: 20px; margin-top: 6px; }
-.check-group label { font-weight: normal; display: flex; align-items: center; gap: 6px; }
-button, .btn {
-    padding: 8px 16px; border: none; border-radius: 4px;
-    cursor: pointer; font-size: 14px; text-decoration: none; display: inline-block;
-}
-.btn-primary { background: #0066cc; color: #fff; }
-.btn-danger  { background: #cc2200; color: #fff; }
-.btn-secondary { background: #666; color: #fff; }
-.btn-add     { background: #28a745; color: #fff; }
-.btn-small   { padding: 4px 10px; font-size: 13px; }
-.msg-ok  { background: #d4edda; color: #155724; padding: 10px 16px; border-radius: 4px; margin-bottom: 16px; }
-.msg-err { background: #f8d7da; color: #721c24; padding: 10px 16px; border-radius: 4px; margin-bottom: 16px; word-break: break-all; }
-.checksum { font-family: monospace; font-size: 12px; color: #555; margin-top: 4px; word-break: break-all; }
-.badge { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 12px; background: #ddd; }
-.badge-yes { background: #c3e6cb; color: #155724; }
-
-/* Installer blocks */
-#installers-list { margin-bottom: 12px; }
-.installer-block {
-    border: 1px solid #d0d0d0; border-radius: 6px;
-    margin-bottom: 12px; background: #fafafa;
-}
-.installer-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 10px 14px; cursor: pointer; user-select: none;
-    background: #f0f0f0; border-radius: 6px 6px 0 0;
-    border-bottom: 1px solid #d0d0d0;
-}
-.installer-header:hover { background: #e8e8e8; }
-.installer-header .handle { font-weight: bold; flex: 1; }
-.installer-header .toggle-icon { margin-left: 8px; font-size: 12px; color: #666; }
-.installer-body { padding: 14px; display: block; }
-.installer-body.collapsed { display: none; }
-.installer-empty { color: #888; font-size: 14px; font-style: italic; padding: 10px 0; }
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="admin.css?v=1">
 </head>
 <body>
 
-<nav>
-  <a href="games.php">Jokoak</a>
-  <a href="hub.php">Hubak</a>
+<nav class="topnav" aria-label="Administrazioa">
+  <div class="wrap">
+    <a class="brand" href="games.php">Ez Deck <span>13</span><small>admin</small></a>
+    <ul>
+      <li><a href="games.php" aria-current="page">Jokoak</a></li>
+      <li><a href="hub.php">Hubak</a></li>
+      <li><a href="instalazio-sortzailea.php">Scripten sortzailea</a></li>
+    </ul>
+  </div>
 </nav>
 
-<h1>Jokoen kudeaketa</h1>
+<header class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Administrazioa · jokoak</p>
+    <h1>Jokoen kudeaketa</h1>
+  </div>
+</header>
+
+<main class="wrap">
 
 <?php if ($msg): ?><div class="msg-ok"><?= $msg ?></div><?php endif; ?>
 <?php if ($err): ?><div class="msg-err"><?= $err ?></div><?php endif; ?>
@@ -279,7 +240,7 @@ button, .btn {
 <!-- SOURCE SELECTOR -->
 <div class="card">
   <?php if ($sources): ?>
-    <div class="field" style="max-width: 640px;">
+    <div class="field" style="max-width: 640px; margin-bottom: 0;">
       <label>Iturria (hub-ofiziala.json)</label>
       <select onchange="window.location.href = 'games.php?source=' + this.value">
         <?php foreach ($sources as $i => $src): ?>
@@ -290,10 +251,10 @@ button, .btn {
       </select>
     </div>
     <?php if (!$sourceFilename): ?>
-      <p style="color:#cc2200;">Hautatutako iturria (<?= htmlspecialchars($sourceUrl) ?>) ez da fitxategi lokal baliogarria; "games.json" erakusten ari da ordez.</p>
+      <p class="warn">Hautatutako iturria (<?= htmlspecialchars($sourceUrl) ?>) ez da fitxategi lokal baliogarria; "games.json" erakusten ari da ordez.</p>
     <?php endif; ?>
   <?php else: ?>
-    <p style="color:#cc2200;">Ez da iturririk aurkitu hub-ofiziala.json fitxategian. "games.json" erakusten ari da lehenetsita.</p>
+    <p class="warn">Ez da iturririk aurkitu hub-ofiziala.json fitxategian. "games.json" erakusten ari da lehenetsita.</p>
   <?php endif; ?>
 </div>
 
@@ -342,12 +303,12 @@ button, .btn {
 
     <!-- INSTALLERS -->
     <div class="field">
-      <label>Installers</label>
+      <label>Instalatzaileak (installers)</label>
       <div id="installers-list"></div>
-      <button type="button" class="btn btn-add btn-small" onclick="addInstaller()">+ Installer berria</button>
+      <button type="button" class="btn btn-add btn-small" onclick="addInstaller()">+ Instalatzaile berria</button>
     </div>
 
-    <div style="margin-top: 20px;">
+    <div class="form-actions">
       <button type="submit" class="btn btn-primary"><?= $editGame ? 'Eguneratu' : 'Gehitu' ?></button>
       <?php if ($editGame): ?>
         <a href="games.php?source=<?= $sourceIndex ?>" class="btn btn-secondary">Utzi</a>
@@ -358,7 +319,8 @@ button, .btn {
 
 <!-- GAMES LIST -->
 <div class="card">
-  <h2>Jokoen zerrenda (<?= count($games) ?>)</h2>
+  <h2>Jokoen zerrenda <span class="count"><?= count($games) ?></span></h2>
+  <div class="table-wrap">
   <table>
     <thead>
       <tr>
@@ -377,18 +339,18 @@ button, .btn {
     <tbody>
     <?php foreach ($games as $g): ?>
       <tr>
-        <td><?= $g['id'] ?></td>
-        <td><?= htmlspecialchars($g['steamId'] ?? '') ?></td>
+        <td class="num"><?= $g['id'] ?></td>
+        <td class="mono"><?= htmlspecialchars($g['steamId'] ?? '') ?></td>
         <td><?= htmlspecialchars($g['title'] ?? '') ?></td>
         <td><?= htmlspecialchars($g['author'] ?? '') ?></td>
         <td><?= !empty($g['official']) ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
         <td><?= !empty($g['dlc'])      ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
         <td><?= !empty($g['demo'])     ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
-        <td><?= count($g['installers'] ?? []) ?></td>
-        <td><?= htmlspecialchars($g['lastUpdated'] ?? '') ?></td>
-        <td>
+        <td class="num"><?= count($g['installers'] ?? []) ?></td>
+        <td class="mono"><?= htmlspecialchars($g['lastUpdated'] ?? '') ?></td>
+        <td class="actions">
           <a href="games.php?source=<?= $sourceIndex ?>&edit=<?= $g['id'] ?>" class="btn btn-secondary btn-small">Editatu</a>
-          <form method="POST" action="games.php" style="display:inline" onsubmit="return confirm('Ziur zaude?')">
+          <form method="POST" action="games.php" onsubmit="return confirm('Ziur zaude?')">
             <input type="hidden" name="action" value="delete">
             <input type="hidden" name="source" value="<?= $sourceIndex ?>">
             <input type="hidden" name="id" value="<?= $g['id'] ?>">
@@ -399,6 +361,7 @@ button, .btn {
     <?php endforeach; ?>
     </tbody>
   </table>
+  </div>
 </div>
 
 <script>
@@ -406,7 +369,7 @@ const INITIAL_INSTALLERS = <?= $formInstallers ?>;
 let installerCount = 0;
 
 function installerLabel(inst) {
-    return inst.label || inst.url || '(installer berria)';
+    return inst.label || inst.url || '(instalatzaile berria)';
 }
 
 function addInstaller(data) {
@@ -481,7 +444,7 @@ function toggleInstaller(idx) {
 
 function updateInstallerLabel(idx, value) {
     const lbl = document.getElementById('installer-label-' + idx);
-    if (lbl) lbl.textContent = value || '(installer berria)';
+    if (lbl) lbl.textContent = value || '(instalatzaile berria)';
 }
 
 function escHtml(str) {
@@ -496,6 +459,8 @@ function escAttr(str) {
 // Render existing installers on page load
 INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));
 </script>
+
+</main>
 
 </body>
 </html>

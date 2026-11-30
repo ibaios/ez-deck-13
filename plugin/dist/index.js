@@ -502,7 +502,7 @@ function checkCancelled(steamId) {
     setInstallProgress(steamId, null);
     return true;
 }
-function updateRegistryFromData(apiData) {
+function updateRegistryFromData(apiData, silent = false) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const allApps = window.appStore?.allApps ?? [];
     const installedIds = new Set(
@@ -549,11 +549,32 @@ function updateRegistryFromData(apiData) {
     }
     saveRegistry(reg);
     notifyRegistryUpdate();
+    if (silent)
+        return foundGames;
     if (newTitles.length > 0 && toaster && pluginConfig.showNotifications)
         toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 7000 });
     if (updatedTitles.length > 0 && toaster && pluginConfig.showNotifications)
         toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: updatedTitles.join(', '), duration: 7000 });
     return foundGames;
+}
+// Forget every install record: afterwards all games are treated as not having
+// the translation installed. Settings (CONFIG_KEY) are kept.
+function clearPluginData() {
+    try {
+        localStorage.removeItem(REGISTRY_KEY);
+    }
+    catch { }
+    // Drop finished/failed install results; running installs keep going
+    for (const [steamId, p] of Array.from(installProgress)) {
+        if (p.phase === 'done')
+            setInstallProgress(steamId, null);
+    }
+    if (localizedGamesMap.size > 0) {
+        updateRegistryFromData(Array.from(localizedGamesMap.values()), true);
+    }
+    else {
+        notifyRegistryUpdate();
+    }
 }
 function initPlugin() {
     if (!initPromise) {
@@ -1110,7 +1131,7 @@ function InlineGameBadge({ steamId }) {
         return null;
     const badgeLabel = regEntry?.state === 'installed' ? "Itzulpena instalatuta dago!" :
         regEntry?.state === 'updateAvailable' ? "Eguneratzea eskuragarri dago!" :
-            "Joko hau euskaraz dago!";
+            "Joko hau euskaraz jar daiteke!";
     const buttonLabel = (regEntry?.state === 'installed' || regEntry?.state === 'updateAvailable')
         ? "Kudeatu"
         : "Jarri euskaraz";
@@ -1224,7 +1245,10 @@ function ConfigView({ onClose }) {
                                             background: cfg.badgeOnRight ? "#1a9fff" : "rgba(255,255,255,0.05)",
                                             borderTop: cfg.badgeOnRight ? `1px solid rgba(255,255,255,0.45)` : "1px solid rgba(255,255,255,0.1)",
                                             color: cfg.badgeOnRight ? "#23262e" : "#fff",
-                                        }, children: "Eskuinean" })] }) }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "Liburutegia", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi 'Euskaraz' atala", checked: cfg.showEuskarazSection, onChange: (v) => updateCfg({ showEuskarazSection: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi instalatutakoak soilik "Euskaraz" atalean', checked: cfg.euskarazInstalledOnly, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazInstalledOnly: v }) }) })] }), SP_JSX.jsx(DFL.PanelSection, { children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onClose, children: "\u2190 Itzuli" }) }) })] }));
+                                        }, children: "Eskuinean" })] }) }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "Liburutegia", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi 'Euskaraz' atala", checked: cfg.showEuskarazSection, onChange: (v) => updateCfg({ showEuskarazSection: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi instalatutakoak soilik "Euskaraz" atalean', checked: cfg.euskarazInstalledOnly, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazInstalledOnly: v }) }) })] }), SP_JSX.jsx(DFL.PanelSection, { title: "Garbitu datuak", children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", description: "Itzulpenen instalazioei buruzko datu guztiak ezabatzen ditu. Ezarpenak ez dira aldatzen.", onClick: () => DFL.showModal(SP_JSX.jsx(DFL.ConfirmModal, { strTitle: "Garbitu datuak", strDescription: "Ez Deck 13-k gordetako datu guztiak ezabatuko dira, eta joko guztiak itzulpena instalatu gabe balego bezala agertuko dira. Ziur zaude?", strOKButtonText: "Garbitu", strCancelButtonText: "Utzi", bDestructiveWarning: true, onOK: () => {
+                                attempt("core", "clearPluginData", undefined, clearPluginData);
+                                toaster.toast({ title: "Ez Deck 13", body: "Datuak garbitu dira", duration: 4000 });
+                            } })), children: "Garbitu datuak" }) }) }), SP_JSX.jsx(DFL.PanelSection, { children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onClose, children: "\u2190 Itzuli" }) }) })] }));
 }
 function Content() {
     const [localizedGames, setLocalizedGames] = SP_REACT.useState(getInstalledFromCache);

@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="eu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ez Deck 13 dokumentazioa</title>
+<meta name="description" content="Euskarazko itzulpenak Steam Deck-en: APIa, administrazio orriak eta Decky plugina.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="estiloa.css">
+</head>
+<body>
+
+<nav class="topnav" aria-label="Atalak">
+  <div class="wrap">
+    <a class="brand" href="#">Ez Deck <span>13</span></a>
+    <ul>
+      <li><a class="nav" href="#arkitektura">Arkitektura</a></li>
+      <li><a class="nav" href="#apia">APIa</a></li>
+      <li><a class="nav" href="#admin">Administrazioa</a></li>
+      <li><a class="nav" href="#plugina">Decky plugina</a></li>
+      <li><a class="nav" href="#instalatu">Nola instalatu</a></li>
+      <li><a class="nav" href="#etorkizuna">Etorkizuna</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Dokumentazioa</p>
+      <h1>Ez Deck 13</h1>
+      <p class="lead">Euskarazko itzulpenak Steam Deck-en. Jokoa ireki, burbuila sakatu, eta kitto: euskaraz.</p>
+      <ul class="pieces">
+        <li><b>API</b>JSON fitxategiak zerbitzatzen ditu</li>
+        <li><b>Admin</b>PHP orriak datuak kudeatzeko</li>
+        <li><b>Decky</b>Steam Deck-eko plugina</li>
+      </ul>
+    </div>
+
+    <figure class="shot" style="margin:0">
+      <img class="screen" src="0-jokoaren-orria.jpg" width="1280" height="800" alt="Hollow Knight jokoaren orria Steam Deck-en. Goian eskuinean, burbuila: Joko hau euskaraz jar daiteke Jarri euskaraz.">
+      <figcaption>Jokoaren orria, pluginaren burbuilarekin.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<main>
+
+<!-- ═════════════════ BIDEOA ═════════════════ -->
+<section class="demo" id="bideoa">
+  <div class="wrap">
+    <figure class="shot">
+      <video class="screen" controls muted playsinline preload="metadata" poster="bideoa-azala.jpg" width="1280" height="800">
+        <source src="ez-deck-13_audio-gabe.mp4" type="video/mp4">
+        Zure nabigatzaileak ezin du bideoa erakutsi. <a href="ez-deck-13_audio-gabe.mp4">Deskargatu bideoa</a>.
+      </video>
+      <figcaption>Ez Deck 13 martxan, Steam Deck-en (2:28, audiorik gabe).</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ═════════════════ 1. ARKITEKTURA ═════════════════ -->
+<section class="chapter" id="arkitektura">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="chapter-num">1 / 6</span>
+      <h2>Arkitektura orokorra</h2>
+      <p>Lau pieza, eta datu-baserik ez. Dena JSON fitxategi soiletan dago.</p>
+    </div>
+
+    <div class="arch" role="img" aria-label="Diagrama: administrazio orriek JSON fitxategiak idazten dituzte, APIak irakurri eta batzen ditu, pluginak APIari galdetzen dio eta instalatzailea exekutatzen du">
+      <div class="node">
+        <span class="who">Itzultzaileak</span>
+        <span class="name">Administrazioa</span>
+        <div class="items"><span>games.php</span><span>hub.php</span><span>instalazio-sortzailea.php</span></div>
+        <span class="note">Jokoak, hubak eta scriptak sortu eta editatu.</span>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 28 14"><path d="M1 7h24M19 2l6 5-6 5"/></svg>idatzi</div>
+      <div class="node">
+        <span class="who">Zerbitzaria</span>
+        <span class="name">Datuak</span>
+        <div class="items"><span>data/games.json</span><span>data/hub-ofiziala.json</span><span>data/*.json</span></div>
+        <span class="note">Joko-zerrendak eta hubak.</span>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 28 14"><path d="M1 7h24M19 2l6 5-6 5"/></svg>irakurri</div>
+      <div class="node hot">
+        <span class="who">Zerbitzaria</span>
+        <span class="name">REST APIa</span>
+        <div class="items"><span>index.php</span><span>/api/hub/hub-ofiziala</span></div>
+        <span class="note">Iturriak batu, iragazi eta JSON itzuli.</span>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 28 14"><path d="M1 7h24M19 2l6 5-6 5"/></svg>JSON</div>
+      <div class="node">
+        <span class="who">Steam Deck</span>
+        <span class="name">Decky plugina</span>
+        <div class="items"><span>src/index.tsx</span><span>main.py</span></div>
+        <span class="note">Instalatutako jokoekin gurutzatu eta instalatu.</span>
+      </div>
+    </div>
+
+    <div class="arch-bottom">
+      <div class="card">
+        <h4>Joko-fitxategia</h4>
+        <p>Jokoen zerrenda bat, adibidez <code>games.json</code>. Joko bakoitzak bere instalatzaileak dakartza.</p>
+      </div>
+      <div class="card">
+        <h4>Hub-a</h4>
+        <p>Iturrien zerrenda bat (URLak). APIak iturri guztiak deskargatu eta zerrenda bakarrean batzen ditu.</p>
+        <p>Iturri bat beste zerbitzari batean egon daiteke. Beste talde batek bere zerrenda mantendu dezake, eta hub-ean URL bat gehitu besterik ez da behar.</p>
+      </div>
+    </div>
+
+    <h3>Bidaia osoa, itzulpenetik jokalariraino</h3>
+    <ol class="steps">
+      <li><div><b>Itzultzaileak scripta sortzen du</b><span>Instalazio scripten sortzailearekin, eta bere zerbitzarira igotzen du.</span></div></li>
+      <li><div><b>Jokoa gehitzen du games.php-n</b><span>Steam IDa, instalatzailearen URLa eta komandoa. Checksum-a automatikoki kalkulatzen da.</span></div></li>
+      <li><div><b>APIak hub-aren bidez zerbitzatzen du</b><span>Iturri guztiak batuta, <code>/api/hub/hub-ofiziala</code> helbidean.</span></div></li>
+      <li><div><b>Plugina konturatzen da</b><span>Jokoa Deck-ean instalatuta badago, jakinarazpena eta burbuila agertzen dira.</span></div></li>
+      <li><div><b>Jokalariak "Instalatu" sakatzen du</b><span>Pluginak deskargatu, egiaztatu eta exekutatzen du. Terminalik ez.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ═════════════════ 2. APIa ═════════════════ -->
+<section class="chapter" id="apia">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="chapter-num">2 / 6</span>
+      <h2>APIa</h2>
+      <p>PHP fitxategi bakarra (<code>index.php</code>). Irakurtzeko bakarrik: <code>GET</code> eskaerak, JSON erantzunak.</p>
+    </div>
+
+    <ul class="points">
+      <li>Oinarria: <code>https://ibaios.eus/ez-deck-13/api</code></li>
+      <li><code>.htaccess</code>-ek helbide guztiak <code>index.php</code>-ra bideratzen ditu.</li>
+      <li>CORS irekita (<code>Access-Control-Allow-Origin: *</code>): edozein webgune edo aplikaziok erabil dezake.</li>
+      <li><code>data/</code> karpetatik kanpoko fitxategiak ezin dira irakurri (<code>realpath</code> egiaztapena).</li>
+    </ul>
+
+    <h3>Helbideak</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Eskaera</th><th>Zer itzultzen du</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag get">GET</span> <code>/</code></td><td>Helbide guztien zerrenda.</td></tr>
+          <tr><td><span class="tag get">GET</span> <code>/api/files</code></td><td><code>data/</code> karpetako JSON fitxategiak.</td></tr>
+          <tr><td><span class="tag get">GET</span> <code>/api/hub/:huba</code></td><td>Hub-aren iturri guztietako jokoak, batuta. <b>Pluginak hau erabiltzen du.</b></td></tr>
+          <tr><td><span class="tag get">GET</span> <code>/api/data/:fitxategia</code></td><td>Fitxategi bateko joko guztiak.</td></tr>
+          <tr><td><span class="tag get">GET</span> <code>/api/data/:fitxategia/:id</code></td><td>Joko bakarra, <code>id</code> bidez.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Iragazkiak</h3>
+    <p>Hub-ean zein fitxategietan balio dute. Batera erabil daitezke (guztiek bete behar dute).</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Parametroa</th><th>Balioak</th><th>Emaitza</th></tr></thead>
+        <tbody>
+          <tr><td><code>?steamId=</code></td><td><span class="t">367520</span></td><td>Joko bakarra (objektua, ez zerrenda). Ez badago, 404.</td></tr>
+          <tr><td><code>?official=</code></td><td><span class="t">true · false · 1 · 0</span></td><td>Itzulpen ofizialak bai/ez.</td></tr>
+          <tr><td><code>?dlc=</code></td><td><span class="t">true · false · 1 · 0</span></td><td>DLCak bai/ez.</td></tr>
+          <tr><td><code>?demo=</code></td><td><span class="t">true · false · 1 · 0</span></td><td>Demoak bai/ez.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Emaitzak nondik datozen</h3>
+    <div class="grid two">
+      <div>
+        <ol class="steps">
+          <li><div><b>Hub fitxategia irakurri</b><span><code>/api/hub/hub-ofiziala</code> → <code>data/hub-ofiziala.json</code></span></div></li>
+          <li><div><b>Iturri bakoitza deskargatu</b><span>HTTP bidez, 10 segundoko muga. Iturria APIaren erantzuna bada (<code>{success, data}</code>), <code>data</code> ateratzen da.</span></div></li>
+          <li><div><b>Batu eta iragazi</b><span>Zerrenda bakarra, eta gero <code>steamId</code> / <code>official</code> / <code>dlc</code> / <code>demo</code> iragazkiak.</span></div></li>
+          <li><div><b>Erantzuna</b><span>Iturriren batek huts egiten badu, gainerakoak itzultzen dira, eta akatsa <code>errors</code> eremuan.</span></div></li>
+        </ol>
+      </div>
+      <div style="min-width:0">
+<pre class="code"><code><span class="c">// data/hub-ofiziala.json</span>
+{
+  <span class="k">"name"</span>: <span class="s">"Hub Ofiziala"</span>,
+  <span class="k">"description"</span>: <span class="s">"Euskarazko itzulpen ofizialak eta komunitatekoak"</span>,
+  <span class="k">"sources"</span>: [
+    <span class="s">"https://ibaios.eus/ez-deck-13/api/data/games.json"</span>
+  ]
+}</code></pre>
+<pre class="code"><code><span class="c">// GET /api/hub/hub-ofiziala</span>
+{
+  <span class="k">"success"</span>: true,
+  <span class="k">"hub"</span>: <span class="s">"Hub Ofiziala"</span>,
+  <span class="k">"data"</span>: [ <span class="c">/* jokoak */</span> ],
+  <span class="k">"errors"</span>: [ <span class="c">/* huts egin duten iturriak, egonez gero */</span> ]
+}</code></pre>
+      </div>
+    </div>
+
+    <h3>Joko baten eremuak</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Eremua</th><th>Mota</th><th>Zertarako</th></tr></thead>
+        <tbody>
+          <tr><td><code>id</code></td><td><span class="t">zenbakia</span></td><td>Identifikatzailea fitxategi barruan. Automatikoa.</td></tr>
+          <tr><td><code>steamId</code></td><td><span class="t">testua</span></td><td>Steam-eko App IDa. <b>Gakoa:</b> honekin lotzen da jokoa Deck-eko liburutegiarekin.</td></tr>
+          <tr><td><code>title</code></td><td><span class="t">testua</span></td><td>Jokoaren izena, jakinarazpenetan erakusteko.</td></tr>
+          <tr><td><code>official</code></td><td><span class="t">bool</span></td><td>Jokoak berak dakar euskara. Ez du instalatzailerik behar.</td></tr>
+          <tr><td><code>dlc</code> · <code>demo</code></td><td><span class="t">bool</span></td><td>Iragazteko.</td></tr>
+          <tr><td><code>author</code></td><td><span class="t">testua</span></td><td>Itzultzailea edo taldea.</td></tr>
+          <tr><td><code>instructions</code></td><td><span class="t">testua</span></td><td>Argibide orokorrak, instalazio leihoan agertzen dira.</td></tr>
+          <tr><td><code>installers</code></td><td><span class="t">zerrenda</span></td><td>Instalatzaileak (ikus behean). Hutsik egon daiteke.</td></tr>
+          <tr><td><code>lastUpdated</code></td><td><span class="t">UUUU-HH-EE</span></td><td>Pluginak data honekin jakiten du itzulpena eguneratu dela.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Instalatzaile baten eremuak</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Eremua</th><th>Zertarako</th></tr></thead>
+        <tbody>
+          <tr><td><code>type</code></td><td><span class="tag shell">shell</span> (lehenetsia) edo <span class="tag app">app</span>. Ikus <a href="#motak">instalatzaile motak</a>.</td></tr>
+          <tr><td><code>label</code></td><td>Botoiaren testua. Adb. "Instalatu gaztelania ordezkatuta".</td></tr>
+          <tr><td><code>description</code></td><td>Azalpen laburra, botoiaren azpian.</td></tr>
+          <tr><td><code>url</code></td><td>Deskargatu beharreko fitxategia (<code>.sh</code>, exekutagarria, <code>.exe</code>…).</td></tr>
+          <tr><td><code>checksum</code></td><td>Fitxategiaren SHA-256a. games.php-k kalkulatzen du gordetzean.</td></tr>
+          <tr><td><code>command</code></td><td>Exekutatu beharreko komandoa. <code>$(gamedir)</code> jokoaren karpetarekin ordezkatzen da.</td></tr>
+          <tr><td><code>postInstallInstructions</code></td><td>Ondo amaitzean erakusten den mezua.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+<pre class="code"><code>{
+  <span class="k">"id"</span>: 1,
+  <span class="k">"steamId"</span>: <span class="s">"367520"</span>,
+  <span class="k">"title"</span>: <span class="s">"Hollow Knight"</span>,
+  <span class="k">"official"</span>: false, <span class="k">"dlc"</span>: false, <span class="k">"demo"</span>: false,
+  <span class="k">"author"</span>: <span class="s">"ibaios"</span>,
+  <span class="k">"installers"</span>: [{
+    <span class="k">"type"</span>: <span class="s">"shell"</span>,
+    <span class="k">"label"</span>: <span class="s">"Instalatu gaztelania ordezkatuta"</span>,
+    <span class="k">"url"</span>: <span class="s">"https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu.sh"</span>,
+    <span class="k">"checksum"</span>: <span class="s">"9f2c…e41a"</span>,
+    <span class="k">"command"</span>: <span class="s">"bash ./hollow-knight-eu.sh es $(gamedir)/hollow_knight_Data"</span>,
+    <span class="k">"postInstallInstructions"</span>: <span class="s">"Jokoa gaztelaniaz konfiguratuta bazeneukan…"</span>
+  }],
+  <span class="k">"lastUpdated"</span>: <span class="s">"2026-03-14"</span>
+}</code></pre>
+  </div>
+</section>
+
+<!-- ═════════════════ 3. ADMINISTRAZIOA ═════════════════ -->
+<section class="chapter" id="admin">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="chapter-num">3 / 6</span>
+      <h2>Administrazio orriak</h2>
+      <p>Hiru PHP orri, <code>api/admin/</code> karpetan. Ez dago JSONa eskuz editatu beharrik.</p>
+    </div>
+
+    <h3>games.php · Jokoen kudeaketa</h3>
+    <div class="grid two">
+      <div>
+        <ul class="points">
+          <li><b>Iturria hautatu.</b> Goiko zerrendak hub-ofizialaren iturriak erakusten ditu. Zerbitzari honetako fitxategiak bakarrik edita daitezke (URLaren azken zatia, adb. <code>games.json</code>).</li>
+          <li><b>Jokoa gehitu edo editatu.</b> Steam IDa, titulua, egilea, data, ezaugarriak (Official / DLC / Demo) eta argibideak.</li>
+          <li><b>Instalatzaileak.</b> Nahi beste. Bakoitza tolestu, ireki edo ezabatu daiteke. Mota, etiketa, deskribapena, URLa, komandoa eta ondorengo argibideak.</li>
+          <li><b>Checksum automatikoa.</b> Gordetzean, URL bakoitza deskargatu eta SHA-256a kalkulatzen da. Fitxategi handiak ere bai: zatika irakurtzen dira.</li>
+          <li><b>Deskargak huts egiten badu, ez da gordetzen.</b> Errorea erakusten da eta formularioak idatzitakoa gordetzen du.</li>
+          <li><b>Zerrenda.</b> Jokoen taula: IDa, Steam IDa, ezaugarriak, instalatzaile kopurua, Editatu / Ezabatu.</li>
+        </ul>
+        <div class="callout">
+          <span class="mark">!</span>
+          <div>
+            <p><b>Instalatzailea aldatzen baduzu, gorde berriro jokoa.</b></p>
+            <p>Bestela checksum-a zaharra izango da eta pluginak abisua emango du.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ORDEZKATU: pantaila-argazkia — games.php, jokoa editatzen -->
+      <figure class="shot">
+        <div class="browser" role="img" aria-label="Maketa: games.php orria, joko bat editatzen">
+          <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">ibaios.eus/ez-deck-13/api/admin/games.php</span></div>
+          <div class="page">
+            <div class="navl"><span>Jokoak</span><span>Hubak</span></div>
+            <div class="ptitle">Jokoa editatu (id: 1)</div>
+            <div class="fgrid">
+              <div class="f"><label>Steam ID</label><span class="in">367520</span></div>
+              <div class="f"><label>Titulua</label><span class="in">Hollow Knight</span></div>
+              <div class="f"><label>Egilea</label><span class="in">ibaios</span></div>
+              <div class="f"><label>Azken eguneraketa</label><span class="in">2026-03-14</span></div>
+            </div>
+            <div class="chk"><span>☐ Official</span><span>☐ DLC</span><span>☐ Demo</span></div>
+            <div class="inst">
+              <div class="ih"><span>Instalatu gaztelania ordezkatuta</span><span style="color:var(--red)">Ezabatu</span></div>
+              <div class="fgrid">
+                <div class="f"><label>Mota</label><span class="in">shell</span></div>
+                <div class="f"><label>URL</label><span class="in">https://ibaios.eus/itzulpenak/…/hollow-knight-eu.sh</span></div>
+              </div>
+              <div class="sha">SHA-256: 9f2c41d0a7…e41a</div>
+              <div class="f"><label>Komandoa</label><span class="in">bash ./hollow-knight-eu.sh es $(gamedir)/hollow_knight_Data</span></div>
+            </div>
+            <span class="pbtn">Eguneratu</span>
+          </div>
+        </div>
+        <figcaption>games.php: joko bat bere instalatzailearekin. <em>gutxi gorabeherako irudia</em></figcaption>
+      </figure>
+    </div>
+
+    <h3>hub.php · Huben kudeaketa</h3>
+    <div class="grid two">
+      <div>
+        <ul class="points">
+          <li><b>Hub-ak sortu, editatu eta ezabatu.</b> <code>data/hub-*.json</code> fitxategiak dira.</li>
+          <li><b>Eremuak:</b> izena, deskribapena eta iturriak (lerro bakoitzeko URL bat).</li>
+          <li><b>Fitxategi izena garbitzen da:</b> <code>hub-</code> aurrizkia, eta letra xeheak, zenbakiak eta marratxoak bakarrik.</li>
+          <li>Iturri bat APIaren beraren helbidea izan daiteke, edo kanpoko edozein JSON.</li>
+        </ul>
+      </div>
+      <!-- ORDEZKATU: pantaila-argazkia — hub.php -->
+      <figure class="shot">
+        <div class="browser" role="img" aria-label="Maketa: hub.php orria, hub baten iturriak editatzen">
+          <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">ibaios.eus/ez-deck-13/api/admin/hub.php</span></div>
+          <div class="page">
+            <div class="ptitle">Huba editatu: hub-ofiziala.json</div>
+            <div class="f"><label>Izena</label><span class="in">Hub Ofiziala</span></div>
+            <div class="f"><label>Iturriak (lerro bakoitzeko bat)</label><span class="in" style="white-space:normal">https://ibaios.eus/ez-deck-13/api/data/games.json</span></div>
+            <span class="pbtn">Gorde</span>
+            <div class="mini-table">
+              <div><span>Fitxategia</span><span>Izena</span><span>Iturriak</span></div>
+              <div><span>hub-ofiziala.json</span><span>Hub Ofiziala</span><span>1</span></div>
+            </div>
+          </div>
+        </div>
+        <figcaption>hub.php: hub bat eta bere iturriak. <em>gutxi gorabeherako irudia</em></figcaption>
+      </figure>
+    </div>
+
+    <h3>instalazio-sortzailea.php · Scripten sortzailea</h3>
+    <p>Formulario bat betez, instalazio script osoa sortzen du. Dena nabigatzailean gertatzen da (JavaScript), eta fitxategia zuzenean deskargatzen da.</p>
+
+    <div class="grid two">
+      <div class="card">
+        <h4>Aukerak</h4>
+        <ul class="points">
+          <li><b>Sistema:</b> GNU/Linux + Steam Deck (<code>.sh</code>) edo Windows (<code>.bat</code>).</li>
+          <li><b>Motorra:</b> Unity (ItzulTool + EMIP adabakiak) edo beste bat (ZIP bat deskonprimatu).</li>
+          <li><b>Egilea eta emaila:</b> akatsen mezuetan agertzen dira.</li>
+          <li><b>Dendak:</b> Steam eta/edo GOG, eta jokoaren karpetaren izena bakoitzean.</li>
+          <li><b>Azpikarpeta:</b> datuak dauden lekua, adb. <code>NireJokoa_Data</code>.</li>
+          <li><b>Hizkuntzak:</b> zein hizkuntza ordezkatu galdetu ala ez. Baietz bada, kode bat eta URL bat hizkuntza bakoitzeko.</li>
+          <li><b>Unity xehetasunak:</b> <code>data.unity3d</code> fitxategian dagoen, eta konprimatuta dagoen.</li>
+          <li><b>ASCII artea</b> hasieran eta amaieran, nahi izanez gero.</li>
+        </ul>
+      </div>
+      <div style="min-width:0">
+<pre class="code"><code><span class="c"># Sortutako scriptaren egitura</span>
+
+<span class="c"># 1. Aldagaiak</span>
+gamename=<span class="s">'Nire Jokoa'</span>
+steamfolder=<span class="s">'NireJokoa'</span>
+subdir=<span class="s">'NireJokoa_Data'</span>
+
+<span class="c"># 2. Funtzioak</span>
+choose_overridden_lang() { … }  <span class="c"># $1 edo galdetu</span>
+get_game_path() { … }           <span class="c"># $2 edo bilatu</span>
+handle_error() { … }            <span class="c"># garbitu + exit 1</span>
+
+<span class="c"># 3. Exekuzioa</span>
+<span class="k">choose_overridden_lang</span> "${1:-}"
+<span class="k">get_game_path</span> "${2:-}"
+<span class="k">create_temp_folder</span>
+<span class="k">download_itzultool</span>
+<span class="k">download_emip</span>
+<span class="k">apply_emip</span>
+<span class="k">final_message</span>
+exit 0</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════════ 4. PLUGINA ═════════════════ -->
+<section class="chapter" id="plugina">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="chapter-num">4 / 6</span>
+      <h2>Decky plugina</h2>
+      <p>Steam Deck-eko Gaming Mode-n bertan bizi da. Jokalariak ez du inoiz terminalik ikusi behar.</p>
+    </div>
+
+    <div class="grid two">
+      <div class="card">
+        <span class="file">src/index.tsx · TypeScript / React</span>
+        <h4>Frontend-a</h4>
+        <p>Steam-en interfazearen barruan. APIari galdetu, burbuila, leihoak, liburutegiko atala eta ezarpenak.</p>
+      </div>
+      <div class="card">
+        <span class="file">main.py · Python</span>
+        <h4>Backend-a</h4>
+        <p>Sistemarekin lan egiten du: jokoaren karpeta bilatu, deskargatu, SHA-256a kalkulatu eta prozesuak exekutatu.</p>
+      </div>
+    </div>
+
+    <h3>Zer ikusten du jokalariak</h3>
+    <div class="shots">
+      <figure class="shot">
+        <img class="screen" src="1-ez-deck-13-instalazioa.jpg" width="1280" height="800" loading="lazy" alt="Instalazio leihoa Hollow Knight-erako, bi aukerarekin: Instalatu gaztelania ordezkatuta eta Instalatu frantsesa ordezkatuta.">
+        <figcaption>Instalazio leihoa. Gamepad-arekin nabigatzen da; B sakatuta ixten da.</figcaption>
+      </figure>
+
+      <figure class="shot">
+        <img class="screen" src="2-liburutegia-euskaraz.jpg" width="1280" height="800" loading="lazy" alt="Steam Deck-eko liburutegia, Euskaraz fitxa hautatuta, 19 jokorekin.">
+        <figcaption>Liburutegiko "Euskaraz" atala: euskaraz dauden jokoak.</figcaption>
+      </figure>
+
+      <figure class="shot">
+        <img class="screen" src="3-ez-deck-13-ezarpenak.jpg" width="1280" height="800" loading="lazy" alt="Ez Deck 13 pluginaren alboko panela: jakinarazpenak, burbuilaren posizioa eta liburutegiko aukerak.">
+        <figcaption>Alboko panela: ezarpenak, eta instalazioen datuak garbitzeko aukera.</figcaption>
+      </figure>
+
+      <div class="card" style="align-self:start">
+        <h4>Jakinarazpenak</h4>
+        <ul class="points">
+          <li>"Euskarazko joko berriak daude!": instalatuta duzun joko batek itzulpena dauka.</li>
+          <li>"Joko batzuen itzulpenak eguneratu dira": <code>lastUpdated</code> instalatu zenuen eguna baino berriagoa da.</li>
+        </ul>
+        <p>Pluginak joko bakoitzaren egoera gogoratzen du: <i>aurkitua</i>, <i>instalatua</i>, <i>eguneraketa dago</i> edo <i>desagertua</i>.</p>
+      </div>
+    </div>
+
+    <h3>Nola dabilen, barrutik</h3>
+    <ol class="steps">
+      <li><div><b>Abiaraztean, APIari galdetu</b><span><code>GET /api/hub/hub-ofiziala</code>, behin.</span></div></li>
+      <li><div><b>Instalatutako jokoekin gurutzatu</b><span>Steam-ek dakizki zein joko dauden instalatuta. <code>steamId</code> bera dutenak hartzen dira.</span></div></li>
+      <li><div><b>Burbuila eta atala erakutsi</b><span>Jokoaren orrian burbuila; liburutegian "Euskaraz" atala.</span></div></li>
+      <li><div><b>Instalatu</b><span>Deskargatu → checksum-a egiaztatu → exekutatu → emaitza.</span></div></li>
+    </ol>
+
+    <div class="callout">
+      <span class="mark">✓</span>
+      <div>
+        <p><b>Steam lehenik, plugina gero.</b></p>
+        <p>Pluginaren zati batek huts egiten badu (burbuila, atala, leihoa…), zati hori desgaitu egiten da saio horretarako, eta Steam bere jatorrizko itxurarekin geratzen da.</p>
+      </div>
+    </div>
+
+    <h3>Instalazio bat, urratsez urrats</h3>
+    <ol class="steps">
+      <li><div><b>Deskarga</b><span>Backend-ak zuzenean diskora deskargatzen du, aldi baterako karpeta batean. Sare-akatsetan, 3 saiakera.</span></div></li>
+      <li><div><b>Checksum-a</b><span>Deskargatutakoaren SHA-256a APIkoarekin konparatzen da. Bat ez badatoz, abisua: berriro saiatu edo utzi.</span></div></li>
+      <li><div><b>Exekuzioa</b><span>Instalatzaile motaren arabera (ikus behean).</span></div></li>
+      <li><div><b>Emaitza</b><span>Irteera-kodea 0 bada, ondo: <code>postInstallInstructions</code> erakusten da. Bestela, errorea eta logak.</span></div></li>
+    </ol>
+
+    <h3 id="motak">Instalatzaile motak</h3>
+    <div class="types">
+      <div class="type">
+        <h4><span class="tag shell">shell</span> Scripta · lehenetsia</h4>
+        <p class="when">Bash script bat. Kasu gehienetarako.</p>
+        <ol>
+          <li><code>command</code>-eko <code>$(gamedir)</code> jokoaren karpetarekin ordezkatu.</li>
+          <li><code>bash -c</code> bidez exekutatu, deskarga karpetan.</li>
+          <li>Irteera irakurri eta irteera-kodea itzuli.</li>
+        </ol>
+      </div>
+      <div class="type app">
+        <h4><span class="tag app">app</span> Linux exekutagarria</h4>
+        <p class="when">Leiho propioa duen instalatzailea (GUI).</p>
+        <ol>
+          <li>Steam-en aldi baterako lasterbide bat sortu.</li>
+          <li>Steam-ek abiarazten du, Gaming Mode-n leihoa ikusteko.</li>
+          <li>Bilgarri batek irteera-kodea eta logak gordetzen ditu.</li>
+          <li>Amaitzean, jakinarazpena eta lasterbidea kendu.</li>
+        </ol>
+      </div>
+      <div class="type exe">
+        <h4><span class="tag exe">app · .exe</span> Windows instalatzailea</h4>
+        <p class="when">URLa <code>.exe</code>-n amaitzen bada.</p>
+        <ol>
+          <li><code>app</code> bezala, baina Proton bateragarritasun-tresna gisa.</li>
+          <li>Proton lehen aldiz prestatu behar bada, itxaron gehiago (3 min arte).</li>
+          <li>Amaitzean, Steam-ek sortutako Proton aurrizkia ezabatu.</li>
+        </ol>
+      </div>
+    </div>
+
+    <h3>Jokoaren karpeta: Deck-ak ematen digu</h3>
+    <p>Backend-ak Steam-en fitxategietan bilatzen du, scriptak ezer bilatu beharrik izan gabe:</p>
+<pre class="code"><code>libraryfolders.vdf          <span class="c"># Steam liburutegi guztiak (barneko memoria, SD txartela…)</span>
+  └─ appmanifest_367520.acf <span class="c"># jokoaren "installdir"</span>
+      └─ steamapps/common/Hollow Knight   <span class="k">→ $(gamedir)</span></code></pre>
+    <p>Steam ohikoa eta Flatpak bertsioa onartzen dira.</p>
+
+    <div class="callout">
+      <span class="mark">→</span>
+      <div>
+        <p><b>Itzultzaileak script bakarra behar du.</b></p>
+        <p>Deskarga, egiaztapena, karpeta bilatzea eta interfazea pluginaren lana dira. Scriptak aukerak parametro bidez hartzen ditu, eta kito.</p>
+      </div>
+    </div>
+
+    <div class="grid two">
+      <div class="card">
+        <h4>Scriptaren kontratua</h4>
+        <ul class="points">
+          <li><code>$1</code>: ordezkatu beharreko hizkuntza (<code>es</code>, <code>fr</code>…).</li>
+          <li><code>$2</code>: jokoaren datuen karpeta. Pluginak <code>$(gamedir)</code>-ekin betetzen du.</li>
+          <li>Parametrorik gabe: galdetu egiten du, eta karpeta bera bilatzen du.</li>
+          <li><code>exit 0</code> ondo; <code>exit 1</code> errorea.</li>
+        </ul>
+        <p>Sortzaileak egiten dituen scriptek kontratu hau betetzen dute.</p>
+      </div>
+      <div style="min-width:0">
+<pre class="code"><code><span class="c"># Pluginak (API-ko "command" eremua)</span>
+bash ./hollow-knight-eu.sh es <span class="k">$(gamedir)</span>/hollow_knight_Data
+
+<span class="c"># Mahaigainean, eskuz (berdin balio du)</span>
+bash ./hollow-knight-eu.sh
+<span class="s">Zein hizkuntza gainidatzi nahi duzu?
+  1: Gaztelania
+  2: Frantsesa</span></code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════════ 5. NOLA INSTALATU ═════════════════ -->
+<section class="chapter" id="instalatu">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="chapter-num">5 / 6</span>
+      <h2>Nola instalatu</h2>
+      <p>Lehen aldian bakarrik egin behar da. Hiru urrats: plugina deskargatu, Decky instalatu eta plugina gehitu. 10 minutu inguru.</p>
+    </div>
+
+    <div class="grid three install-need">
+      <div class="card"><h4>Steam Deck</h4><p>Edo SteamOS duen beste edozein ordenagailu.</p></div>
+      <div class="card"><h4>Interneta</h4><p>Wifi bidez konektatuta.</p></div>
+      <div class="card"><h4>Teklatua (aukeran)</h4><p>Mahaigain moduan erosoagoa da, baina pantailako teklatuak ere balio du (<kbd>STEAM</kbd> + <kbd>X</kbd>).</p></div>
+    </div>
+
+    <h3><span class="stage">A</span> Deskargatu plugina GitHub-etik</h3>
+    <ol class="steps">
+      <li><div><b>Ireki proiektuaren argitalpenen orria</b><span><a href="https://github.com/ibaios/ez-deck-13/releases"><code>github.com/ibaios/ez-deck-13/releases</code></a></span></div></li>
+      <li><div><b>Deskargatu azken bertsioko ZIP fitxategia</b><span><code>ez-deck-13.zip</code>, "Assets" atalean. Ez deskonprimatu.</span></div></li>
+    </ol>
+    <p class="aside">Zuzenean Steam Deck-en egin dezakezu mahaigain moduan (ikus B atala), edo beste ordenagailu batean eta gero USB edo SD txartel bidez pasatu.</p>
+
+    <h3><span class="stage">B</span> Instalatu Decky Loader</h3>
+    <p>Decky da Steam Deck-ean pluginak erabiltzeko aukera ematen duen programa. Behin bakarrik instalatzen da.</p>
+    <ol class="steps">
+      <li><div><b>Joan mahaigain modura</b><span><kbd>STEAM</kbd> botoia → <i>Power</i> → <i>Switch to Desktop</i>.</span></div></li>
+      <li><div><b>Jarri pasahitz bat, ez baduzu</b><span>Ireki <i>Konsole</i> aplikazioa eta idatzi <code>passwd</code>. Decky-ren instalatzaileak eskatuko du.</span></div></li>
+      <li><div><b>Deskargatu Decky-ren instalatzailea</b><span>Nabigatzailean, joan <a href="https://decky.xyz"><code>decky.xyz</code></a> helbidera eta sakatu <i>Download</i>. <code>decky_installer.desktop</code> fitxategia jaitsiko da.</span></div></li>
+      <li><div><b>Exekutatu instalatzailea</b><span>Klik bikoitza fitxategian. Aukeratu bertsio egonkorra (<i>Release</i>) eta idatzi zure pasahitza.</span></div></li>
+      <li><div><b>Itzuli Gaming Mode-ra</b><span>Mahaigaineko <i>Return to Gaming Mode</i> ikonoa.</span></div></li>
+      <li><div><b>Egiaztatu</b><span>Sakatu <kbd>···</kbd> botoia (ezarpen azkarrak). Ezkerreko zerrendan entxufe baten ikonoa agertu behar da: hori da Decky.</span></div></li>
+    </ol>
+
+    <h3><span class="stage">C</span> Instalatu Ez Deck 13 plugina</h3>
+    <ol class="steps">
+      <li><div><b>Ireki Decky-ren ezarpenak</b><span><kbd>···</kbd> → entxufearen ikonoa → goian eskuinean, engranajearen ikonoa.</span></div></li>
+      <li><div><b>Aktibatu garatzaile modua</b><span><i>General</i> → <i>Developer mode</i> aktibatu. <i>Developer</i> izeneko fitxa berria agertuko da.</span></div></li>
+      <li><div><b>Instalatu ZIP fitxategitik</b><span><i>Developer</i> → <i>Install Plugin from ZIP File</i> → <i>Browse</i>, eta aukeratu A urratsean deskargatutako <code>ez-deck-13.zip</code> (normalean <code>Downloads</code> karpetan).</span></div></li>
+      <li><div><b>Baieztatu</b><span>Decky-k galdetuko du ea instalatu nahi duzun. Sakatu <i>Install</i>.</span></div></li>
+      <li><div><b>Prest</b><span><kbd>···</kbd> → entxufea: <b>Ez Deck 13</b> zerrendan agertzen da. Ireki euskaraz dagoen joko bat, eta burbuila ikusiko duzu.</span></div></li>
+    </ol>
+
+    <div class="callout">
+      <span class="mark">↻</span>
+      <div>
+        <p><b>Bertsio berri bat dagoenean</b></p>
+        <p>Errepikatu A eta C urratsak. Decky-k ordezkatu egiten du aurreko bertsioa; ezarpenak gorde egiten dira.</p>
+      </div>
+    </div>
+    <p class="aside">Plugina Decky-ren denda ofizialean onartzen denean, C atala askoz errazagoa izango da: dendan bilatu eta <i>Install</i> sakatu. Ikus <a href="#etorkizuna">Etorkizuna</a>.</p>
+  </div>
+</section>
+
+<!-- ═════════════════ 6. ETORKIZUNA ═════════════════ -->
+<section class="chapter future" id="etorkizuna">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="chapter-num">6 / 6</span>
+      <h2>Etorkizunerako aukerak</h2>
+      <p>APIa irekia eta sinplea da. Steam Deck lehen bezeroa besterik ez da.</p>
+    </div>
+
+    <div class="grid two">
+      <div class="card">
+        <h4>Windows-erako scriptak <span class="status half">erdi eginda</span></h4>
+        <p>Sortzaileak <code>.bat</code> scriptak sortzen ditu dagoeneko. Falta dena:</p>
+        <ul class="points">
+          <li>APIan instalatzaile bakoitzaren sistema adierazi (adb. <code>platform: linux | windows</code>).</li>
+          <li>Joko garrantzitsuenentzat <code>.bat</code> bertsioak sortu eta igo.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Beste sistemak, Deck-en estiloan <span class="status todo">ideia</span></h4>
+        <p>Edozein aplikaziok egin dezake pluginak egiten duena:</p>
+        <ul class="points">
+          <li>Windows, Ubuntu edo beste Linux batzuetarako aplikazio txiki bat.</li>
+          <li>Steam-en <code>libraryfolders.vdf</code> sistema guztietan dago: instalatutako jokoak eta karpetak era berean aurki daitezke.</li>
+          <li>API bera, JSON bera, instalatzaile berak.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Decky-ren denda ofiziala <span class="status todo">egiteko</span></h4>
+        <p>Orain eskuz instalatu behar da. Dendan egoteko, Decky-ren plugin biltegira bidali eta berrikuspena gainditu behar da:</p>
+        <ul class="points">
+          <li>Lizentzia eta README argia.</li>
+          <li><code>plugin.json</code> osatu (irudia hutsik dago oraindik).</li>
+          <li>Azaldu zergatik deskargatzen eta exekutatzen duen kodea, eta nola babesten den (checksum-a).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Game Erauntsiaren zerrenda <span class="status todo">egiteko</span></h4>
+        <p>Game Erauntsiak euskaratutako jokoen zerrenda bat dauka. Hurrengo urratsak:</p>
+        <ul class="points">
+          <li>Joko horiek APIan gehitu, bere <code>steamId</code>-arekin. Instalatzailerik gabe ere, Deck-ak abisatuko du.</li>
+          <li>Garrantzitsuenentzat instalazio scriptak sortu, sortzailearekin.</li>
+          <li>Game Erauntsiak bere iturri propioa izan dezake hub-ean: bere fitxategia, bere zerbitzarian.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Beste hobekuntza txiki batzuk</h3>
+    <div class="grid three">
+      <div class="card"><h4>Hub-a aukeratu</h4><p>Pluginak <code>hub-ofiziala</code> erabiltzen du beti. Ezarpenetan aukeratu ahal izatea.</p></div>
+      <div class="card"><h4>Admin orriak babestu</h4><p>Ziurtatu sarbidea pasahitzarekin edo zerbitzariaren mailan mugatuta dagoela.</p></div>
+      <div class="card"><h4>README eguneratu</h4><p><code>api/README.md</code>-k eremu zaharrak erakusten ditu (<code>installerUrl</code>). Orri hau oinarri gisa erabil daiteke.</p></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    Ez Deck 13 · ibaios · 2026
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Irudia jatorrizko tamainan">
+  <button type="button" class="lightbox-close" aria-label="Itxi">✕</button>
+  <img alt="">
+</div>
+
+<script>
+/* Irudiak jatorrizko tamainan: klik (edo Sartu) ireki; klik, Esc edo ✕ itxi */
+(function () {
+  var box = document.getElementById('lightbox');
+  var big = box.querySelector('img');
+  var last = null;
+
+  function open(img) {
+    last = img;
+    big.src = img.currentSrc || img.src;
+    big.alt = img.alt;
+    box.hidden = false;
+    document.body.classList.add('lightbox-open');
+    box.querySelector('.lightbox-close').focus();
+  }
+  function close() {
+    box.hidden = true;
+    big.removeAttribute('src');
+    document.body.classList.remove('lightbox-open');
+    if (last) last.focus();
+  }
+
+  document.querySelectorAll('img.screen').forEach(function (img) {
+    img.tabIndex = 0;
+    img.setAttribute('role', 'button');
+    img.title = 'Sakatu handitzeko';
+    img.addEventListener('click', function () { open(img); });
+    img.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(img); }
+    });
+  });
+  box.addEventListener('click', close);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !box.hidden) close();
+  });
+})();
+</script>
+
+</body>
+</html>

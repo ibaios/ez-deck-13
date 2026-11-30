@@ -17,6 +17,7 @@ import {
   wrapReactType,
   replacePatch,
   ModalRoot,
+  ConfirmModal,
   showModal,
 } from "@decky/ui";
 import type { GamepadEvent } from "@decky/ui";
@@ -191,7 +192,7 @@ function checkCancelled(steamId: string): boolean {
 }
 
 
-function updateRegistryFromData(apiData: LocalizedGame[]): LocalizedGame[] {
+function updateRegistryFromData(apiData: LocalizedGame[], silent = false): LocalizedGame[] {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allApps: any[] = (window as any).appStore?.allApps ?? [];
   const installedIds = new Set<string>(
@@ -225,9 +226,25 @@ function updateRegistryFromData(apiData: LocalizedGame[]): LocalizedGame[] {
   }
   saveRegistry(reg);
   notifyRegistryUpdate();
-if (newTitles.length > 0 && toaster && pluginConfig.showNotifications) toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 7000 });
+  if (silent) return foundGames;
+  if (newTitles.length > 0 && toaster && pluginConfig.showNotifications) toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 7000 });
   if (updatedTitles.length > 0 && toaster && pluginConfig.showNotifications) toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: updatedTitles.join(', '), duration: 7000 });
   return foundGames;
+}
+
+// Forget every install record: afterwards all games are treated as not having
+// the translation installed. Settings (CONFIG_KEY) are kept.
+function clearPluginData(): void {
+  try { localStorage.removeItem(REGISTRY_KEY); } catch {}
+  // Drop finished/failed install results; running installs keep going
+  for (const [steamId, p] of Array.from(installProgress)) {
+    if (p.phase === 'done') setInstallProgress(steamId, null);
+  }
+  if (localizedGamesMap.size > 0) {
+    updateRegistryFromData(Array.from(localizedGamesMap.values()), true);
+  } else {
+    notifyRegistryUpdate();
+  }
 }
 
 function initPlugin(): Promise<void> {
@@ -1018,7 +1035,7 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
   const badgeLabel =
     regEntry?.state === 'installed' ? "Itzulpena instalatuta dago!" :
     regEntry?.state === 'updateAvailable' ? "Eguneratzea eskuragarri dago!" :
-    "Joko hau euskaraz dago!";
+    "Joko hau euskaraz jar daiteke";
 
   const buttonLabel =
     (regEntry?.state === 'installed' || regEntry?.state === 'updateAvailable')
@@ -1236,6 +1253,29 @@ function ConfigView({ onClose }: { onClose: () => void }) {
             disabled={!cfg.showEuskarazSection}
             onChange={(v: boolean) => updateCfg({ euskarazInstalledOnly: v })}
           />
+        </PanelSectionRow>
+      </PanelSection>
+      <PanelSection title="Garbitu datuak">
+        <PanelSectionRow>
+          <ButtonItem
+            layout="below"
+            description="Itzulpenen instalazioei buruzko datu guztiak ezabatzen ditu. Ezarpenak ez dira aldatzen."
+            onClick={() => showModal(
+              <ConfirmModal
+                strTitle="Garbitu datuak"
+                strDescription="Ez Deck 13-k gordetako datu guztiak ezabatuko dira, eta joko guztiak itzulpena instalatu gabe balego bezala agertuko dira. Ziur zaude?"
+                strOKButtonText="Garbitu"
+                strCancelButtonText="Utzi"
+                bDestructiveWarning
+                onOK={() => {
+                  attempt("core", "clearPluginData", undefined, clearPluginData);
+                  toaster.toast({ title: "Ez Deck 13", body: "Datuak garbitu dira", duration: 4000 });
+                }}
+              />
+            )}
+          >
+            Garbitu datuak
+          </ButtonItem>
         </PanelSectionRow>
       </PanelSection>
       <PanelSection>

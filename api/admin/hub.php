@@ -108,43 +108,34 @@ $msg = htmlspecialchars($_GET['msg'] ?? '');
 <html lang="eu">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Huben kudeaketa</title>
-<style>
-* { box-sizing: border-box; }
-body { font-family: sans-serif; margin: 0; padding: 20px; background: #f5f5f5; color: #222; }
-h1 { margin-top: 0; }
-a { color: #0066cc; }
-nav { margin-bottom: 20px; }
-nav a { margin-right: 15px; font-weight: bold; }
-.card { background: #fff; border-radius: 6px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
-table { border-collapse: collapse; width: 100%; }
-th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #e0e0e0; vertical-align: top; }
-th { background: #f0f0f0; font-weight: 600; }
-tr:hover td { background: #fafafa; }
-input[type=text], textarea { width: 100%; padding: 7px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; font-family: inherit; }
-textarea { resize: vertical; }
-label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 14px; }
-.field { margin-bottom: 14px; }
-.hint { font-size: 12px; color: #666; margin-top: 3px; }
-button, .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; text-decoration: none; display: inline-block; }
-.btn-primary { background: #0066cc; color: #fff; }
-.btn-danger { background: #cc2200; color: #fff; }
-.btn-secondary { background: #666; color: #fff; }
-.btn-small { padding: 4px 10px; font-size: 13px; }
-.msg-ok { background: #d4edda; color: #155724; padding: 10px 16px; border-radius: 4px; margin-bottom: 16px; }
-.msg-err { background: #f8d7da; color: #721c24; padding: 10px 16px; border-radius: 4px; margin-bottom: 16px; }
-.source-list { font-family: monospace; font-size: 13px; word-break: break-all; }
-.source-list li { margin-bottom: 4px; }
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="admin.css?v=1">
 </head>
 <body>
 
-<nav>
-  <a href="games.php">Jokoak</a>
-  <a href="hub.php">Hubak</a>
+<nav class="topnav" aria-label="Administrazioa">
+  <div class="wrap">
+    <a class="brand" href="games.php">Ez Deck <span>13</span><small>admin</small></a>
+    <ul>
+      <li><a href="games.php">Jokoak</a></li>
+      <li><a href="hub.php" aria-current="page">Hubak</a></li>
+      <li><a href="instalazio-sortzailea.php">Scripten sortzailea</a></li>
+    </ul>
+  </div>
 </nav>
 
-<h1>Huben kudeaketa</h1>
+<header class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Administrazioa · hubak</p>
+    <h1>Huben kudeaketa</h1>
+  </div>
+</header>
+
+<main class="wrap">
 
 <?php if ($msg): ?><div class="msg-ok"><?= $msg ?></div><?php endif; ?>
 <?php if ($error): ?><div class="msg-err"><?= htmlspecialchars($error) ?></div><?php endif; ?>
@@ -171,8 +162,10 @@ button, .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: poin
       <textarea name="sources" rows="6"><?= htmlspecialchars(implode("\n", $editHub['sources'] ?? [])) ?></textarea>
       <p class="hint">URL absolutuak, lerro bakoitzeko bat. Adib.: https://ibaios.eus/ez-deck-13/api/data/games.json</p>
     </div>
-    <button type="submit" class="btn btn-primary">Eguneratu</button>
-    <a href="hub.php" class="btn btn-secondary">Utzi</a>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Eguneratu</button>
+      <a href="hub.php" class="btn btn-secondary">Utzi</a>
+    </div>
   </form>
 
   <?php else: ?>
@@ -197,17 +190,20 @@ button, .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: poin
       <textarea name="sources" rows="4" placeholder="https://adibidea.com/data/games.json"></textarea>
       <p class="hint">URL absolutuak. Geroago ere gehitu daitezke.</p>
     </div>
-    <button type="submit" class="btn btn-primary">Sortu</button>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Sortu</button>
+    </div>
   </form>
   <?php endif; ?>
 </div>
 
 <!-- HUBS LIST -->
 <div class="card">
-  <h2>Hubak (<?= count($hubs) ?>)</h2>
+  <h2>Hubak <span class="count"><?= count($hubs) ?></span></h2>
   <?php if (empty($hubs)): ?>
     <p>Ez dago hubik oraindik.</p>
   <?php else: ?>
+  <div class="table-wrap">
   <table>
     <thead>
       <tr>
@@ -227,15 +223,15 @@ button, .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: poin
         <td><?= htmlspecialchars($h['name'] ?? '') ?></td>
         <td><?= htmlspecialchars($h['description'] ?? '') ?></td>
         <td>
-          <ul class="source-list" style="margin:0; padding-left:16px;">
+          <ul class="source-list">
             <?php foreach ($h['sources'] ?? [] as $src): ?>
               <li><?= htmlspecialchars($src) ?></li>
             <?php endforeach; ?>
           </ul>
         </td>
-        <td>
+        <td class="actions">
           <a href="hub.php?edit=<?= urlencode($hf) ?>" class="btn btn-secondary btn-small">Editatu</a>
-          <form method="POST" action="hub.php" style="display:inline" onsubmit="return confirm('Ziur zaude?')">
+          <form method="POST" action="hub.php" onsubmit="return confirm('Ziur zaude?')">
             <input type="hidden" name="action" value="delete">
             <input type="hidden" name="filename" value="<?= htmlspecialchars($hf) ?>">
             <button type="submit" class="btn btn-danger btn-small">Ezabatu</button>
@@ -245,8 +241,11 @@ button, .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: poin
     <?php endforeach; ?>
     </tbody>
   </table>
+  </div>
   <?php endif; ?>
 </div>
+
+</main>
 
 </body>
 </html>
