@@ -1,8 +1,8 @@
 EZ DABILENA:
 
 - KONPONDUTA: Scrollarekin ezkutatzea
-- Nabigazioa norabide-botoiekin, eta leihoa ixtea B sakatzerakoan -> Konponduta badgeko botoiarentzat
-- Ondo probatu behar dira gertaerak, batzuetan ez dabil oso fin
+- KONPONDUTA: Nabigazioa norabide-botoiekin, eta leihoa ixtea B sakatzerakoan -> Konponduta badgeko botoiarentzat
+- KONPONDUTA: Ondo probatu behar dira gertaerak, batzuetan ez dabil oso fin
 
 GAUZA BERRIAK:
 
