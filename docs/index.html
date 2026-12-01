@@ -51,12 +51,13 @@
 <!-- ═════════════════ BIDEOA ═════════════════ -->
 <section class="demo" id="bideoa">
   <div class="wrap">
+    <h2>Ikusi martxan</h2>
     <figure class="shot">
       <video class="screen" controls muted playsinline preload="metadata" poster="bideoa-azala.jpg" width="1280" height="800">
         <source src="ez-deck-13_audio-gabe.mp4" type="video/mp4">
         Zure nabigatzaileak ezin du bideoa erakutsi. <a href="ez-deck-13_audio-gabe.mp4">Deskargatu bideoa</a>.
       </video>
-      <figcaption>Ez Deck 13 martxan, Steam Deck-en (2:28, audiorik gabe).</figcaption>
+      <figcaption>Ez Deck 13 martxan, Steam Deck-en.</figcaption>
     </figure>
   </div>
 </section>
@@ -102,19 +103,19 @@
 
     <div class="arch-bottom">
       <div class="card">
-        <h4>Joko-fitxategia</h4>
-        <p>Jokoen zerrenda bat, adibidez <code>games.json</code>. Joko bakoitzak bere instalatzaileak dakartza.</p>
+        <h4>Jokoen zerrenda</h4>
+        <p>Itzulitako jokoen zerrenda biltzen duen fitxategi bat, adibidez <code>games.json</code>. Joko bakoitzak bere instalatzaileak dakartza.</p>
       </div>
       <div class="card">
         <h4>Hub-a</h4>
-        <p>Iturrien zerrenda bat (URLak). APIak iturri guztiak deskargatu eta zerrenda bakarrean batzen ditu.</p>
+        <p>Joko-zerrendak batzen dituzten iturrien biltegia (URLak). APIak iturri guztiak deskargatu eta zerrenda bakarrean batzen ditu.</p>
         <p>Iturri bat beste zerbitzari batean egon daiteke. Beste talde batek bere zerrenda mantendu dezake, eta hub-ean URL bat gehitu besterik ez da behar.</p>
       </div>
     </div>
 
     <h3>Bidaia osoa, itzulpenetik jokalariraino</h3>
     <ol class="steps">
-      <li><div><b>Itzultzaileak scripta sortzen du</b><span>Instalazio scripten sortzailearekin, eta bere zerbitzarira igotzen du.</span></div></li>
+      <li><div><b>Itzultzaileak scripta sortzen du</b><span>Instalazio scripten sortzailearekin edo bere kabuz, eta bere zerbitzarira igotzen du.</span></div></li>
       <li><div><b>Jokoa gehitzen du games.php-n</b><span>Steam IDa, instalatzailearen URLa eta komandoa. Checksum-a automatikoki kalkulatzen da.</span></div></li>
       <li><div><b>APIak hub-aren bidez zerbitzatzen du</b><span>Iturri guztiak batuta, <code>/api/hub/hub-ofiziala</code> helbidean.</span></div></li>
       <li><div><b>Plugina konturatzen da</b><span>Jokoa Deck-ean instalatuta badago, jakinarazpena eta burbuila agertzen dira.</span></div></li>
@@ -278,33 +279,9 @@
         </div>
       </div>
 
-      <!-- ORDEZKATU: pantaila-argazkia — games.php, jokoa editatzen -->
       <figure class="shot">
-        <div class="browser" role="img" aria-label="Maketa: games.php orria, joko bat editatzen">
-          <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">ibaios.eus/ez-deck-13/api/admin/games.php</span></div>
-          <div class="page">
-            <div class="navl"><span>Jokoak</span><span>Hubak</span></div>
-            <div class="ptitle">Jokoa editatu (id: 1)</div>
-            <div class="fgrid">
-              <div class="f"><label>Steam ID</label><span class="in">367520</span></div>
-              <div class="f"><label>Titulua</label><span class="in">Hollow Knight</span></div>
-              <div class="f"><label>Egilea</label><span class="in">ibaios</span></div>
-              <div class="f"><label>Azken eguneraketa</label><span class="in">2026-03-14</span></div>
-            </div>
-            <div class="chk"><span>☐ Official</span><span>☐ DLC</span><span>☐ Demo</span></div>
-            <div class="inst">
-              <div class="ih"><span>Instalatu gaztelania ordezkatuta</span><span style="color:var(--red)">Ezabatu</span></div>
-              <div class="fgrid">
-                <div class="f"><label>Mota</label><span class="in">shell</span></div>
-                <div class="f"><label>URL</label><span class="in">https://ibaios.eus/itzulpenak/…/hollow-knight-eu.sh</span></div>
-              </div>
-              <div class="sha">SHA-256: 9f2c41d0a7…e41a</div>
-              <div class="f"><label>Komandoa</label><span class="in">bash ./hollow-knight-eu.sh es $(gamedir)/hollow_knight_Data</span></div>
-            </div>
-            <span class="pbtn">Eguneratu</span>
-          </div>
-        </div>
-        <figcaption>games.php: joko bat bere instalatzailearekin. <em>gutxi gorabeherako irudia</em></figcaption>
+        <img class="screen" src="jokoen-kudeaketa.png" width="1176" height="740" loading="lazy" alt="games.php orria: iturria hautatzeko zerrenda (games.json), Joko berria gehitu formulario tolestua, eta jokoen zerrenda taula 18 jokorekin, bakoitza Editatu eta Ezabatu botoiekin.">
+        <figcaption>games.php: hautatu iturria eta kudeatu bertako jokoen zerrenda.</figcaption>
       </figure>
     </div>
 
@@ -318,22 +295,9 @@
           <li>Iturri bat APIaren beraren helbidea izan daiteke, edo kanpoko edozein JSON.</li>
         </ul>
       </div>
-      <!-- ORDEZKATU: pantaila-argazkia — hub.php -->
       <figure class="shot">
-        <div class="browser" role="img" aria-label="Maketa: hub.php orria, hub baten iturriak editatzen">
-          <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">ibaios.eus/ez-deck-13/api/admin/hub.php</span></div>
-          <div class="page">
-            <div class="ptitle">Huba editatu: hub-ofiziala.json</div>
-            <div class="f"><label>Izena</label><span class="in">Hub Ofiziala</span></div>
-            <div class="f"><label>Iturriak (lerro bakoitzeko bat)</label><span class="in" style="white-space:normal">https://ibaios.eus/ez-deck-13/api/data/games.json</span></div>
-            <span class="pbtn">Gorde</span>
-            <div class="mini-table">
-              <div><span>Fitxategia</span><span>Izena</span><span>Iturriak</span></div>
-              <div><span>hub-ofiziala.json</span><span>Hub Ofiziala</span><span>1</span></div>
-            </div>
-          </div>
-        </div>
-        <figcaption>hub.php: hub bat eta bere iturriak. <em>gutxi gorabeherako irudia</em></figcaption>
+        <img class="screen" src="huben-kudeaketa.png" width="1176" height="846" loading="lazy" alt="hub.php orria: hub-ofiziala.json huba editatzen, izena, deskribapena eta bi iturri URLrekin; azpian, huben taula.">
+        <figcaption>hub.php: hub bat eta bere iturriak editatzen.</figcaption>
       </figure>
     </div>
 

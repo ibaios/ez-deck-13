@@ -538,43 +538,6 @@ kbd {
 .deck .seg span { text-align: center; padding: 4px; border-radius: 3px; background: rgba(255,255,255,0.06); font-size: 10px; }
 .deck .seg span.on { background: var(--deck-blue); color: #0b1520; font-weight: 600; }
 
-/* Admin orrien maketa */
-.browser {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  overflow: hidden;
-  font-size: 12px;
-}
-.browser .chrome {
-  background: var(--surface-2);
-  padding: 8px 12px;
-  display: flex; gap: 10px; align-items: center;
-  border-bottom: 1px solid var(--line);
-}
-.browser .dots { display: flex; gap: 5px; }
-.browser .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); display: block; }
-.browser .url { font-family: var(--f-mono); font-size: 11px; color: var(--ink-soft); background: var(--surface); padding: 3px 10px; border-radius: 5px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.browser .page { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-.browser .ptitle { font-family: var(--f-display); font-weight: 700; font-size: 16px; }
-.browser .navl { display: flex; gap: 12px; font-weight: 700; color: var(--accent); }
-.browser .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.browser .f { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.browser .f label { font-weight: 600; font-size: 11px; }
-.browser .f .in { border: 1px solid var(--line); border-radius: 4px; padding: 5px 7px; color: var(--ink-soft); font-family: var(--f-mono); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--bg); }
-.browser .chk { display: flex; gap: 12px; font-size: 11px; }
-.browser .inst { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
-.browser .inst .ih { font-weight: 700; display: flex; justify-content: space-between; }
-.browser .sha { font-family: var(--f-mono); font-size: 10px; color: var(--ink-soft); overflow-wrap: anywhere; }
-.browser .pbtn { align-self: flex-start; background: var(--accent); color: var(--surface); padding: 5px 12px; border-radius: 4px; font-weight: 600; }
-.browser .radios { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; }
-.browser .radios span::before { content: "○ "; color: var(--ink-soft); }
-.browser .radios span.on::before { content: "● "; color: var(--accent); }
-.browser .mini-table { border: 1px solid var(--line); border-radius: 4px; font-size: 10.5px; }
-.browser .mini-table div { display: grid; grid-template-columns: 1.4fr 1.2fr 0.6fr; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--line); }
-.browser .mini-table div:last-child { border-bottom: 0; }
-.browser .mini-table div:first-child { font-weight: 700; background: var(--surface-2); }
-
 /* ── Etorkizuna ───────────────────────────────────── */
 .future .card h4 { display: flex; gap: 10px; align-items: baseline; }
 .status {

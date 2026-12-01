@@ -123,7 +123,7 @@ $msg = htmlspecialchars($_GET['msg'] ?? '');
     <ul>
       <li><a href="games.php">Jokoak</a></li>
       <li><a href="hub.php" aria-current="page">Hubak</a></li>
-      <li><a href="instalazio-sortzailea.php">Scripten sortzailea</a></li>
+      <li><a href="instalazio-sortzailea.php">Script sortzailea</a></li>
     </ul>
   </div>
 </nav>
@@ -141,8 +141,8 @@ $msg = htmlspecialchars($_GET['msg'] ?? '');
 <?php if ($error): ?><div class="msg-err"><?= htmlspecialchars($error) ?></div><?php endif; ?>
 
 <!-- CREATE / EDIT FORM -->
-<div class="card">
-  <h2><?= $editHub ? 'Huba editatu: ' . htmlspecialchars($editFilename) : 'Hub berria sortu' ?></h2>
+<details class="card form-card"<?= ($editHub || (($_POST['action'] ?? '') === 'create' && $error)) ? ' open' : '' ?>>
+  <summary><h2><?= $editHub ? 'Huba editatu: ' . htmlspecialchars($editFilename) : 'Hub berria sortu' ?></h2></summary>
 
   <?php if ($editHub): ?>
   <form method="POST" action="hub.php">
@@ -195,7 +195,7 @@ $msg = htmlspecialchars($_GET['msg'] ?? '');
     </div>
   </form>
   <?php endif; ?>
-</div>
+</details>
 
 <!-- HUBS LIST -->
 <div class="card">

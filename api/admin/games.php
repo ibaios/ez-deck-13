@@ -220,7 +220,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
     <ul>
       <li><a href="games.php" aria-current="page">Jokoak</a></li>
       <li><a href="hub.php">Hubak</a></li>
-      <li><a href="instalazio-sortzailea.php">Scripten sortzailea</a></li>
+      <li><a href="instalazio-sortzailea.php">Script sortzailea</a></li>
     </ul>
   </div>
 </nav>
@@ -259,8 +259,8 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 </div>
 
 <!-- ADD / EDIT FORM -->
-<div class="card">
-  <h2><?= $editGame ? 'Jokoa editatu (id: ' . $editGame['id'] . ')' : 'Joko berria gehitu' ?></h2>
+<details class="card form-card"<?= ($editGame || isset($failedGame)) ? ' open' : '' ?>>
+  <summary><h2><?= $editGame ? 'Jokoa editatu (id: ' . $editGame['id'] . ')' : 'Joko berria gehitu' ?></h2></summary>
   <form method="POST" action="games.php" id="game-form">
     <input type="hidden" name="action" value="<?= $editGame ? 'update' : 'add' ?>">
     <input type="hidden" name="source" value="<?= $sourceIndex ?>">
@@ -315,7 +315,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
       <?php endif; ?>
     </div>
   </form>
-</div>
+</details>
 
 <!-- GAMES LIST -->
 <div class="card">

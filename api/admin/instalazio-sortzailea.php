@@ -17,7 +17,7 @@
         <ul>
           <li><a href="games.php">Jokoak</a></li>
           <li><a href="hub.php">Hubak</a></li>
-          <li><a href="instalazio-sortzailea.php" aria-current="page">Scripten sortzailea</a></li>
+          <li><a href="instalazio-sortzailea.php" aria-current="page">Script sortzailea</a></li>
         </ul>
       </div>
     </nav>
