@@ -232,18 +232,43 @@ function updateRegistryFromData(apiData: LocalizedGame[], silent = false): Local
   return foundGames;
 }
 
-// Forget every install record: afterwards all games are treated as not having
-// the translation installed. Settings (CONFIG_KEY) are kept.
+// Forget everything the plugin knows: install records and the cached games
+// list. Afterwards the plugin is as freshly installed: the list is empty until
+// the user analyses the games again (or a game page triggers initPlugin).
+// Settings (CONFIG_KEY) are kept.
 function clearPluginData(): void {
   try { localStorage.removeItem(REGISTRY_KEY); } catch {}
   // Drop finished/failed install results; running installs keep going
   for (const [steamId, p] of Array.from(installProgress)) {
     if (p.phase === 'done') setInstallProgress(steamId, null);
   }
-  if (localizedGamesMap.size > 0) {
-    updateRegistryFromData(Array.from(localizedGamesMap.values()), true);
-  } else {
+  localizedGamesMap.clear();
+  initPromise = null;
+  notifyRegistryUpdate(); // sidebar list, badges, popup
+  notifyConfigUpdate();   // library "Euskaraz" tab
+}
+
+// "Uninstall" a translation: ask Steam to verify the game's files (which
+// restores the original ones) and forget that the translation was installed.
+// Returns false if Steam's verify API isn't available.
+function uninstallTranslation(steamId: string): boolean {
+  const reg = loadRegistry();
+  const entry = reg.get(steamId);
+  if (entry) {
+    entry.state = 'discovered';
+    delete entry.lastInstalled;
+    saveRegistry(reg);
     notifyRegistryUpdate();
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const apps = (window as any).SteamClient?.Apps;
+  if (typeof apps?.VerifyApp !== "function") return false;
+  try {
+    Promise.resolve(apps.VerifyApp(Number(steamId))).catch((e: unknown) => reportError("popup", e, "VerifyApp"));
+    return true;
+  } catch (e) {
+    reportError("popup", e, "VerifyApp");
+    return false;
   }
 }
 
@@ -311,22 +336,32 @@ function InstallModal({ game, steamId, closeModal }: {
 // Gamepad direction values (GamepadButton enum in @decky/ui)
 const DIR_UP = 9, DIR_DOWN = 10, DIR_LEFT = 11, DIR_RIGHT = 12;
 
+// Minimum time between two focus moves. A held stick (or a quick flick) sends
+// direction events faster than this; without the wait, focus raced to the end.
+const NAV_REPEAT_MS = 100;
+
+// Time of the last focus change inside the popup (set by onFocusCapture)
+let lastNavFocusAt = 0;
+function markNavFocus(): void { lastNavFocusAt = Date.now(); }
+
 /**
  * Linear fallback for D-pad navigation inside a container. Steam's own
  * navigation runs first; if focus did not move (e.g. pressing down with no
  * button below), down/right go to the next `.ez13-nav` element in DOM order,
- * and up/left to the previous one.
+ * and up/left to the previous one. At most one move every NAV_REPEAT_MS.
  */
 function linearNavFallback(root: HTMLElement | null, evt: GamepadEvent): void {
   const btn = evt?.detail?.button;
   const forward = btn === DIR_DOWN || btn === DIR_RIGHT;
   const backward = btn === DIR_UP || btn === DIR_LEFT;
   if (!root || (!forward && !backward)) return;
+  const t0 = Date.now();
+  if (t0 - lastNavFocusAt < NAV_REPEAT_MS) return; // too soon after the last move
   const doc = root.ownerDocument;
   const before = doc.activeElement as HTMLElement | null;
   setTimeout(() => {
     try {
-      if (doc.activeElement !== before) return; // Steam already moved focus
+      if (doc.activeElement !== before || lastNavFocusAt >= t0) return; // Steam already moved focus
       const items = Array.from(root.querySelectorAll<HTMLElement>(".ez13-nav"))
         .filter(el => el.offsetParent !== null && !el.hasAttribute("disabled"));
       const idx = before ? items.findIndex(el => el === before || el.contains(before)) : -1;
@@ -343,6 +378,20 @@ const accentFaint = "rgba(255, 155, 0, 0.15)";
 const blueAccent = "rgb(0, 155, 255)";
 const blueFaint = "rgba(0, 0, 55, 0.15)";
 const blueBorder = "rgba(0, 255, 255, 0.45)";
+const redAccent = "rgb(244, 67, 54)";
+const redFaint = "rgba(55, 0, 0, 0.25)";
+const redBorder = "rgba(255, 110, 100, 0.5)";
+
+const uninstallBtnStyle: React.CSSProperties = {
+  background: redAccent,
+  border: "none",
+  borderRadius: "2px",
+  color: "#fff",
+  padding: "8px 16px",
+  fontSize: "0.9em",
+  fontWeight: "bold",
+  width: "100%",
+};
 
 type InstallPhase = 'idle' | 'downloading' | 'checksum' | 'running' | 'done';
 
@@ -692,6 +741,15 @@ function InstallPopup({ game, steamId, onClose }: {
     return () => cancelAnimationFrame(r);
   }, [phase]);
 
+  // Uninstall: inline confirmation, focused when shown
+  const [confirmUninstall, setConfirmUninstall] = useState(false);
+  const uninstallConfirmRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!confirmUninstall) return;
+    const r = requestAnimationFrame(() => { try { uninstallConfirmRef.current?.focus(); } catch {} });
+    return () => cancelAnimationFrame(r);
+  }, [confirmUninstall]);
+
   // When the install finishes (success or failure), focus the close button
   const closeBtnRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -704,6 +762,7 @@ function InstallPopup({ game, steamId, onClose }: {
     <Focusable
       ref={navRootRef}
       onGamepadDirection={(evt: GamepadEvent) => linearNavFallback(navRootRef.current, evt)}
+      onFocusCapture={markNavFocus}
       style={{
         display: "flex",
         flexDirection: "column",
@@ -715,10 +774,15 @@ function InstallPopup({ game, steamId, onClose }: {
     >
         <style>{`.ez13-small-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }`}</style>
         {/* Header (B / the modal's close icon close it) */}
-        <div style={{ padding: "0 0 14px", flexShrink: 0 }}>
+        <div style={{ padding: "0 0 14px", flexShrink: 0, display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "16px" }}>
           <h3 style={{ color: accent, margin: 0, fontSize: "1.2em" }}>
             {game.title}
           </h3>
+          {game.author && (
+            <span style={{ flexShrink: 0, fontSize: "0.85em", opacity: 0.7, textAlign: "right" }}>
+              Itzulpena: <strong>{game.author}</strong>
+            </span>
+          )}
         </div>
 
         {/* Scrollable body */}
@@ -762,7 +826,7 @@ function InstallPopup({ game, steamId, onClose }: {
                     Dagoeneko instalatu duzu itzulpena
                   </p>
                   <p style={{ margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }}>
-                    Jokoa edo itzulpena ez badabil behar bezala, <strong>itzulpena berrinstala dezakezu</strong>. Halere ez bada arazoa konpontzen, leheneratu jokoaren fitxategiak Steam-ek eskaintzen dituen aukerak erabilita, eta jarri gurekin harremanetan arazoa konpontzen lagun zaitzagun.
+                    Jokoa edo itzulpena ez badabiltza behar bezala, <strong>itzulpena desinstala dezakezu</strong> hasierako egoerara itzultzeko. Edo bestela, <strong>itzulpena berrinstala dezakezu</strong> behean dituzun aukerekin. Halere arazoa konpontzen ez bada, jarri gurekin harremanetan lagun zaitzagun.
                   </p>
                 </div>
               )}
@@ -939,6 +1003,66 @@ function InstallPopup({ game, steamId, onClose }: {
                       </p>
                     </>
                   )}
+
+                  {/* Uninstall (translation already installed) */}
+                  {(registryEntry?.state === 'installed' || registryEntry?.state === 'updateAvailable') && (
+                    <div style={{
+                      marginBottom: "16px",
+                      padding: "12px 16px",
+                      borderTop: `1px solid ${redBorder}`,
+                      borderRadius: "4px",
+                      boxShadow: "0 2px 12px rgba(244, 67, 54, 0.12)",
+                      background: redFaint,
+                    }}>
+                      <style>{`.ez13-uninstall-btn:focus { background: #fbb !important; color: #000 !important; box-shadow: rgba(255, 120, 120, 0.55) 0px 2px 12px !important }`}</style>
+                      {!confirmUninstall ? (
+                        <DialogButton
+                          className="ez13-nav ez13-uninstall-btn"
+                          onClick={() => setConfirmUninstall(true)}
+                          style={uninstallBtnStyle}
+                        >
+                          DESINSTALATU ITZULPENA
+                        </DialogButton>
+                      ) : (
+                        <>
+                          <p style={{ margin: "0 0 10px", fontSize: "0.9em" }}>
+                            Steam-ek jokoaren fitxategiak egiaztatu eta jatorrizkoak berreskuratuko ditu. Baliteke zerbait deskargatu behar izatea. Jarraitu nahi duzu?
+                          </p>
+                          <Focusable flow-children="row" style={{ display: "flex", gap: "10px" }}>
+                            <DialogButton
+                              ref={uninstallConfirmRef}
+                              className="ez13-nav ez13-uninstall-btn"
+                              onClick={() => {
+                                const verifying = uninstallTranslation(steamId);
+                                setConfirmUninstall(false);
+                                onClose();
+                                try {
+                                  toaster.toast({
+                                    title: verifying ? "Itzulpena desinstalatzen" : "Itzulpena ahaztuta",
+                                    body: verifying
+                                      ? `${game.title}: Steam jokoaren fitxategiak egiaztatzen ari da`
+                                      : `${game.title}: egiaztatu jokoaren fitxategiak eskuz (Propietateak > Instalatutako fitxategiak)`,
+                                    duration: 7000,
+                                  });
+                                } catch {}
+                              }}
+                              style={{ ...uninstallBtnStyle, flex: 1 }}
+                            >
+                              BAI, DESINSTALATU
+                            </DialogButton>
+                            <DialogButton
+                              className="ez13-nav ez13-small-btn"
+                              onClick={() => setConfirmUninstall(false)}
+                              style={{ ...smallBtnStyle, flexShrink: 0 }}
+                            >
+                              Utzi
+                            </DialogButton>
+                          </Focusable>
+                        </>
+                      )}
+                    </div>
+                  )}
+
                 <div style={{
                   display: "grid",
                   gridTemplateColumns: game.installers.length === 1 ? "minmax(0, 1fr)" : "1fr 1fr",
@@ -1259,7 +1383,7 @@ function ConfigView({ onClose }: { onClose: () => void }) {
         <PanelSectionRow>
           <ButtonItem
             layout="below"
-            description="Itzulpenen instalazioei buruzko datu guztiak ezabatzen ditu. Ezarpenak ez dira aldatzen."
+            description="Jokoen zerrenda eta itzulpenen instalazioei buruzko datu guztiak ezabatzen ditu. Ezarpenak ez dira aldatzen."
             onClick={() => showModal(
               <ConfirmModal
                 strTitle="Garbitu datuak"
@@ -1294,6 +1418,13 @@ function Content() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showConfig, setShowConfig] = useState(false);
+
+  // Keep the list in sync with the cache (e.g. emptied by "Garbitu datuak")
+  useEffect(() => {
+    const refresh = () => setLocalizedGames(getInstalledFromCache());
+    registryUpdateListeners.add(refresh);
+    return () => { registryUpdateListeners.delete(refresh); };
+  }, []);
 
   const analyzeGames = async () => {
     setLoading(true);

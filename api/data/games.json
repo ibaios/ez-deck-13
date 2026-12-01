@@ -1,409 +1,485 @@
 [
-  {
-    "id": 1,
-    "steamId": "367520",
-    "title": "Hollow Knight",
-    "official": false,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [
-      {
-        "type": "shell",
-        "label": "Instalatu gaztelania ordezkatuta",
-        "description": "Ordezkatu gaztelaniazko bertsioa",
-        "url": "https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu.sh",
-        "command": "bash ./hollow-knight-eu.sh es $(gamedir)/hollow_knight_Data",
-        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      },
-      {
-        "type": "shell",
-        "label": "Instalatu frantsesa ordezkatuta",
-        "description": "Ordezkatu frantsesezko bertsioa",
-        "url": "https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu.sh",
-        "command": "bash ./hollow-knight-eu.sh fr $(gamedir)/hollow_knight_Data",
-        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      }
-    ],
-    "lastUpdated": "2026-03-14"
-  },
-  {
-    "id": 2,
-    "steamId": "1030300",
-    "title": "Hollow Knight: Silksong",
-    "official": false,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "Pixka bat itxaron beharko duzu. Lanean nabil...",
-    "installers": [],
-    "lastUpdated": "2026-01-30"
-  },
-  {
-    "id": 3,
-    "steamId": "239030",
-    "title": "Papers, Please",
-    "official": true,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [],
-    "lastUpdated": "2026-01-30"
-  },
-  {
-    "id": 4,
-    "steamId": "115800",
-    "title": "Owlboy",
-    "official": false,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [],
-    "lastUpdated": "2026-01-30"
-  },
-  {
-    "id": 5,
-    "steamId": "314660",
-    "title": "Oddworld: New 'n' Tasty",
-    "official": false,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [],
-    "lastUpdated": "2026-01-30"
-  },
-  {
-    "id": 6,
-    "steamId": "894020",
-    "title": "Death's Door",
-    "official": false,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [
-      {
-        "type": "shell",
-        "label": "Instalatu gaztelania ordezkatuta",
-        "description": "Ordezkatu gaztelaniazko bertsioa",
-        "url": "https://ibaios.eus/itzulpenak/deathsdoor/deaths-door-eu.sh",
-        "command": "bash ./deaths-door-eu.sh es $(gamedir)/DeathsDoor_Data",
-        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      },
-      {
-        "type": "shell",
-        "label": "Instalatu frantsesa ordezkatuta",
-        "description": "Ordezkatu frantsesezko bertsioa",
-        "url": "https://ibaios.eus/itzulpenak/deathsdoor/deaths-door-eu.sh",
-        "command": "bash ./deaths-door-eu.sh fr $(gamedir)/DeathsDoor_Data",
-        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      }
-    ],
-    "lastUpdated": "2026-03-12"
-  },
-  {
-    "id": 7,
-    "steamId": "257850",
-    "title": "Hyper Light Drifter",
-    "official": false,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [
-      {
-        "type": "shell",
-        "label": "Instalatu gaztelania ordezkatuta",
-        "description": "Ordezkatu gaztelaniazko bertsioa",
-        "url": "https://ibaios.eus/itzulpenak/hyperlightdrifter/hyper-light-drifter-eu.sh",
-        "command": "bash ./hyper-light-drifter-eu.sh es $(gamedir)",
-        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      },
-      {
-        "type": "shell",
-        "label": "Instalatu frantsesa ordezkatuta",
-        "description": "Ordezkatu frantsesezko bertsioa",
-        "url": "https://ibaios.eus/itzulpenak/hyperlightdrifter/hyper-light-drifter-eu.sh",
-        "command": "bash ./hyper-light-drifter-eu.sh fr $(gamedir)",
-        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      }
-    ],
-    "lastUpdated": "2026-03-15"
-  },
-  {
-    "id": 8,
-    "steamId": "399820",
-    "title": "Kopanito All-Stars Soccer",
-    "official": false,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [
-      {
-        "type": "shell",
-        "label": "Instalatu euskarazko itzulpena",
-        "description": "Gehitu euskarazko itzulpena.",
-        "url": "https://ibaios.eus/itzulpenak/kopanito/kopanito-eu.sh",
-        "command": "bash ./kopanito-eu.sh $(gamedir)",
-        "postInstallInstructions": "Aldatu jokoaren hizkuntza ezarpenetan, euskaraz jolastu ahal izateko."
-      }
-    ],
-    "lastUpdated": "2026-03-15"
-  },
-  {
-    "id": 9,
-    "steamId": "653530",
-    "title": "Return of the Obra Dinn",
-    "official": false,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [
-      {
-        "type": "shell",
-        "label": "Instalatu gaztelania ordezkatuta",
-        "description": "Ordezkatu gaztelaniazko bertsioa",
-        "url": "https://ibaios.eus/itzulpenak/obradinn/obra-dinn-eu.sh",
-        "command": "bash ./obra-dinn-eu.sh es $(gamedir)/ObraDinn_Data",
-        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      },
-      {
-        "type": "shell",
-        "label": "Instalatu frantsesa ordezkatuta",
-        "description": "Ordezkatu frantsesezko bertsioa",
-        "url": "https://ibaios.eus/itzulpenak/obradinn/obra-dinn-eu.sh",
-        "command": "bash ./obra-dinn-eu.sh fr $(gamedir)/ObraDinn_Data",
-        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      }
-    ],
-    "lastUpdated": "2026-03-11"
-  },
-  {
-    "id": 10,
-    "steamId": "304430",
-    "title": "INSIDE",
-    "official": false,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [
-      {
-        "type": "shell",
-        "label": "Instalatu gaztelania ordezkatuta",
-        "description": "Ordezkatu gaztelaniazko bertsioa",
-        "url": "https://ibaios.eus/itzulpenak/inside/inside-eu.sh",
-        "command": "bash ./inside-eu.sh es $(gamedir)/INSIDE_Data",
-        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      },
-      {
-        "type": "shell",
-        "label": "Instalatu frantsesa ordezkatuta",
-        "description": "Ordezkatu frantsesezko bertsioa",
-        "url": "https://ibaios.eus/itzulpenak/inside/inside-eu.sh",
-        "command": "bash ./inside-eu.sh fr $(gamedir)/INSIDE_Data",
-        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      }
-    ],
-    "lastUpdated": "2026-03-14"
-  },
-  {
-    "id": 11,
-    "steamId": "1262350",
-    "title": "SIGNALIS",
-    "official": false,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [
-      {
-        "type": "shell",
-        "label": "Instalatu gaztelania ordezkatuta",
-        "description": "Ordezkatu gaztelaniazko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
-        "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
-        "command": "bash ./signalis-eu.sh es true false $(gamedir)/SIGNALIS_Data",
-        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      },
-      {
-        "type": "shell",
-        "label": "Instalatu frantsesa ordezkatuta",
-        "description": "Ordezkatu frantsesezko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
-        "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
-        "command": "bash ./signalis-eu.sh fr true false $(gamedir)/SIGNALIS_Data",
-        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      },
-      {
-        "type": "shell",
-        "label": "Instalatu gaztelania ordezkatuta (bizkorra)",
-        "description": "Ordezkatu gaztelaniazko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
-        "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
-        "command": "bash ./signalis-eu.sh es false false $(gamedir)/SIGNALIS_Data",
-        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      },
-      {
-        "type": "shell",
-        "label": "Instalatu frantsesa ordezkatuta (bizkorra)",
-        "description": "Ordezkatu frantsesezko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
-        "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
-        "command": "bash ./signalis-eu.sh fr false false $(gamedir)/SIGNALIS_Data",
-        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      }
-    ],
-    "lastUpdated": "2026-03-11"
-  },
-  {
-    "id": 12,
-    "steamId": "553420",
-    "title": "TUNIC",
-    "official": false,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [
-      {
-        "type": "shell",
-        "label": "Instalatu gaztelania ordezkatuta",
-        "description": "Ordezkatu gaztelaniazko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
-        "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
-        "command": "bash ./tunic-eu.sh es true false $(gamedir)/Tunic_Data",
-        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      },
-      {
-        "type": "shell",
-        "label": "Instalatu frantsesa ordezkatuta",
-        "description": "Ordezkatu frantsesezko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
-        "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
-        "command": "bash ./tunic-eu.sh fr true false $(gamedir)/Tunic_Data",
-        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      },
-      {
-        "type": "shell",
-        "label": "Instalatu gaztelania ordezkatuta (bizkorra)",
-        "description": "Ordezkatu gaztelaniazko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
-        "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
-        "command": "bash ./tunic-eu.sh es false false $(gamedir)/Tunic_Data",
-        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      },
-      {
-        "type": "shell",
-        "label": "Instalatu frantsesa ordezkatuta (bizkorra)",
-        "description": "Ordezkatu frantsesezko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
-        "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
-        "command": "bash ./tunic-eu.sh fr false false $(gamedir)/Tunic_Data",
-        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      }
-    ],
-    "lastUpdated": "2026-03-11"
-  },
-  {
-    "id": 13,
-    "steamId": "880940",
-    "title": "Pummel Party",
-    "official": false,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [
-      {
-        "type": "shell",
-        "label": "Instalatu gaztelania ordezkatuta",
-        "description": "Ordezkatu gaztelaniazko bertsioa",
-        "url": "https://ibaios.eus/itzulpenak/pummelparty/pummel-party-eu.sh",
-        "command": "bash ./pummel-party-eu.sh es $(gamedir)/PummelParty_Data",
-        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      },
-      {
-        "type": "shell",
-        "label": "Instalatu frantsesa ordezkatuta",
-        "description": "Ordezkatu frantsesezko bertsioa",
-        "url": "https://ibaios.eus/itzulpenak/pummelparty/pummel-party-eu.sh",
-        "command": "bash ./pummel-party-eu.sh fr $(gamedir)/PummelParty_Data",
-        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      }
-    ],
-    "lastUpdated": "2026-03-09"
-  },
-  {
-    "id": 14,
-    "steamId": "234900",
-    "title": "Anodyne",
-    "official": true,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [],
-    "lastUpdated": "2026-01-30"
-  },
-   {
-    "id": 15,
-    "steamId": "1390350",
-    "title": "Webbed",
-    "official": false,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [
-      {
-        "type": "shell",
-        "label": "Instalatu ingelesa ordezkatuta",
-        "description": "Ordezkatu ingelesezko bertsioa",
-        "url": "https://ibaios.eus/itzulpenak/webbed/webbed-eu.sh",
-        "command": "bash ./webbed-eu.sh $(gamedir)",
-        "postInstallInstructions": "Jokoa ingelesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      }
-    ],
-    "lastUpdated": "2026-03-12"
-  },
-  {
-    "id": 16,
-    "steamId": "837470",
-    "title": "Untitled Goose Game",
-    "official": false,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [
-      {
-        "type": "shell",
-        "label": "Instalatu gaztelania ordezkatuta",
-        "description": "Ordezkatu gaztelaniazko bertsioa",
-        "url": "https://ibaios.eus/itzulpenak/untitledgoosegame/untitled-goose-game-eu.sh",
-        "command": "bash ./untitled-goose-game-eu.sh es $(gamedir)/Untitled_Data",
-        "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      },
-      {
-        "type": "shell",
-        "label": "Instalatu frantsesa ordezkatuta",
-        "description": "Ordezkatu frantsesezko bertsioa",
-        "url": "https://ibaios.eus/itzulpenak/untitledgoosegame/untitled-goose-game-eu.sh",
-        "command": "bash ./untitled-goose-game-eu.sh fr $(gamedir)/Untitled_Data",
-        "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
-      }
-    ],
-    "lastUpdated": "2026-03-11"
-  },
-  {
-    "id": 17,
-    "steamId": "1660960",
-    "title": "Windswept",
-    "official": true,
-    "dlc": false,
-    "demo": false,
-    "author": "ibaios",
-    "instructions": "",
-    "installers": [],
-    "lastUpdated": "2026-01-30"
-  }
+    {
+        "steamId": "367520",
+        "title": "Hollow Knight",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta",
+                "description": "Ordezkatu gaztelaniazko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu.sh",
+                "checksum": "5e33cc577e935e1b6271b6c5015f5a63ad96eb2e7ed8e78ae3a3c2b644500984",
+                "command": "bash ./hollow-knight-eu.sh es $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu frantsesa ordezkatuta",
+                "description": "Ordezkatu frantsesezko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu.sh",
+                "checksum": "5e33cc577e935e1b6271b6c5015f5a63ad96eb2e7ed8e78ae3a3c2b644500984",
+                "command": "bash ./hollow-knight-eu.sh fr $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            }
+        ],
+        "lastUpdated": "2026-03-14",
+        "id": 1
+    },
+    {
+        "id": 3,
+        "steamId": "239030",
+        "title": "Papers, Please",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-01-30"
+    },
+    {
+        "steamId": "314660",
+        "title": "Oddworld: New 'n' Tasty",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "Argibideak",
+        "installers": [
+            {
+                "type": "app",
+                "label": "Instalatzailea erabilita",
+                "description": "Interfaze grafikodun instalatzailea erabili instalatzeko.",
+                "url": "https://ibaios.eus/itzulpenak/oddworld-nnt/oddworld-nnt-euskaraz.exe",
+                "checksum": "377ea1d2e174311bece5e1ea790dd33b04812569fcb4e7866ba18e45a00590d5",
+                "command": "wine oddworld-nnt-euskaraz.exe",
+                "postInstallInstructions": "post install"
+            }
+        ],
+        "lastUpdated": "2026-01-30",
+        "id": 5
+    },
+    {
+        "steamId": "894020",
+        "title": "Death's Door",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta",
+                "description": "Ordezkatu gaztelaniazko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/deathsdoor/deaths-door-eu.sh",
+                "checksum": "2b64641cf200b672da9f903ee43d93d984922f07fc6db7489382d6693e595c52",
+                "command": "bash ./deaths-door-eu.sh es $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu frantsesa ordezkatuta",
+                "description": "Ordezkatu frantsesezko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/deathsdoor/deaths-door-eu.sh",
+                "checksum": "2b64641cf200b672da9f903ee43d93d984922f07fc6db7489382d6693e595c52",
+                "command": "bash ./deaths-door-eu.sh fr $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            }
+        ],
+        "lastUpdated": "2026-03-12",
+        "id": 6
+    },
+    {
+        "steamId": "257850",
+        "title": "Hyper Light Drifter",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta",
+                "description": "Ordezkatu gaztelaniazko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/hyperlightdrifter/hyper-light-drifter-eu.sh",
+                "checksum": "3051003c7d29ee2e77154a795d6c8c893f8842762a86585fabadf4c5a67387c7",
+                "command": "bash ./hyper-light-drifter-eu.sh es $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu frantsesa ordezkatuta",
+                "description": "Ordezkatu frantsesezko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/hyperlightdrifter/hyper-light-drifter-eu.sh",
+                "checksum": "3051003c7d29ee2e77154a795d6c8c893f8842762a86585fabadf4c5a67387c7",
+                "command": "bash ./hyper-light-drifter-eu.sh fr $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            }
+        ],
+        "lastUpdated": "2026-03-15",
+        "id": 7
+    },
+    {
+        "steamId": "399820",
+        "title": "Kopanito All-Stars Soccer",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu euskarazko itzulpena",
+                "description": "Gehitu euskarazko itzulpena.",
+                "url": "https://ibaios.eus/itzulpenak/kopanito/kopanito-eu.sh",
+                "checksum": "8c647c7afe47dcecffca44f098fb7df57f852735ca4e5e314e0c2edd7c11f4b1",
+                "command": "bash ./kopanito-eu.sh $(gamedir)",
+                "postInstallInstructions": "Aldatu jokoaren hizkuntza ezarpenetan, euskaraz jolastu ahal izateko."
+            }
+        ],
+        "lastUpdated": "2026-03-15",
+        "id": 8
+    },
+    {
+        "steamId": "653530",
+        "title": "Return of the Obra Dinn",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta",
+                "description": "Ordezkatu gaztelaniazko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/obradinn/obra-dinn-eu.sh",
+                "checksum": "3f9786d195c369ca388b2375d586cbaa3a5f6aad063a55aa8ac631e1c1bb6827",
+                "command": "bash ./obra-dinn-eu.sh es $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu frantsesa ordezkatuta",
+                "description": "Ordezkatu frantsesezko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/obradinn/obra-dinn-eu.sh",
+                "checksum": "3f9786d195c369ca388b2375d586cbaa3a5f6aad063a55aa8ac631e1c1bb6827",
+                "command": "bash ./obra-dinn-eu.sh fr $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            }
+        ],
+        "lastUpdated": "2026-03-11",
+        "id": 9
+    },
+    {
+        "steamId": "304430",
+        "title": "INSIDE",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta",
+                "description": "Ordezkatu gaztelaniazko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/inside/inside-eu.sh",
+                "checksum": "276b388f6379fa7cc85a56ab838a23f66b23f9d4a22329ec40e80b7a98052f8b",
+                "command": "bash ./inside-eu.sh es $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu frantsesa ordezkatuta",
+                "description": "Ordezkatu frantsesezko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/inside/inside-eu.sh",
+                "checksum": "276b388f6379fa7cc85a56ab838a23f66b23f9d4a22329ec40e80b7a98052f8b",
+                "command": "bash ./inside-eu.sh fr $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            }
+        ],
+        "lastUpdated": "2026-03-14",
+        "id": 10
+    },
+    {
+        "steamId": "1262350",
+        "title": "SIGNALIS",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta",
+                "description": "Ordezkatu gaztelaniazko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
+                "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
+                "checksum": "4fbb7b8d2054c017b5ea42d3f46f1dd51f2e084c18988d30010cd15e9c132282",
+                "command": "bash ./signalis-eu.sh es true false $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu frantsesa ordezkatuta",
+                "description": "Ordezkatu frantsesezko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
+                "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
+                "checksum": "4fbb7b8d2054c017b5ea42d3f46f1dd51f2e084c18988d30010cd15e9c132282",
+                "command": "bash ./signalis-eu.sh fr true false $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta (bizkorra)",
+                "description": "Ordezkatu gaztelaniazko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
+                "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
+                "checksum": "4fbb7b8d2054c017b5ea42d3f46f1dd51f2e084c18988d30010cd15e9c132282",
+                "command": "bash ./signalis-eu.sh es false false $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu frantsesa ordezkatuta (bizkorra)",
+                "description": "Ordezkatu frantsesezko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
+                "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
+                "checksum": "4fbb7b8d2054c017b5ea42d3f46f1dd51f2e084c18988d30010cd15e9c132282",
+                "command": "bash ./signalis-eu.sh fr false false $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            }
+        ],
+        "lastUpdated": "2026-03-11",
+        "id": 11
+    },
+    {
+        "steamId": "553420",
+        "title": "TUNIC",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta",
+                "description": "Ordezkatu gaztelaniazko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
+                "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
+                "checksum": "4edb1de665b567a579358171af17d0aeb85cbcf3f669a09744d643f9d7a1d069",
+                "command": "bash ./tunic-eu.sh es true false $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu frantsesa ordezkatuta",
+                "description": "Ordezkatu frantsesezko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
+                "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
+                "checksum": "4edb1de665b567a579358171af17d0aeb85cbcf3f669a09744d643f9d7a1d069",
+                "command": "bash ./tunic-eu.sh fr true false $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta (bizkorra)",
+                "description": "Ordezkatu gaztelaniazko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
+                "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
+                "checksum": "4edb1de665b567a579358171af17d0aeb85cbcf3f669a09744d643f9d7a1d069",
+                "command": "bash ./tunic-eu.sh es false false $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu frantsesa ordezkatuta (bizkorra)",
+                "description": "Ordezkatu frantsesezko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
+                "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
+                "checksum": "4edb1de665b567a579358171af17d0aeb85cbcf3f669a09744d643f9d7a1d069",
+                "command": "bash ./tunic-eu.sh fr false false $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            }
+        ],
+        "lastUpdated": "2026-03-11",
+        "id": 12
+    },
+    {
+        "steamId": "880940",
+        "title": "Pummel Party",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta",
+                "description": "Ordezkatu gaztelaniazko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/pummelparty/pummel-party-eu.sh",
+                "checksum": "f5d1de672aaa77b349f7cda87ad1af9f488b988a5c210c5f08742519597b0514",
+                "command": "bash ./pummel-party-eu.sh es $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu frantsesa ordezkatuta",
+                "description": "Ordezkatu frantsesezko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/pummelparty/pummel-party-eu.sh",
+                "checksum": "f5d1de672aaa77b349f7cda87ad1af9f488b988a5c210c5f08742519597b0514",
+                "command": "bash ./pummel-party-eu.sh fr $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            }
+        ],
+        "lastUpdated": "2026-03-09",
+        "id": 13
+    },
+    {
+        "id": 14,
+        "steamId": "234900",
+        "title": "Anodyne",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-01-30"
+    },
+    {
+        "steamId": "1390350",
+        "title": "Webbed",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu ingelesa ordezkatuta",
+                "description": "Ordezkatu ingelesezko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/webbed/webbed-eu.sh",
+                "checksum": "7fa4a8d606741b56e30befd6d5f4ecf812ad3595718aec59f5932e2fc34e5b33",
+                "command": "bash ./webbed-eu.sh $(gamedir)",
+                "postInstallInstructions": "Jokoa ingelesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            }
+        ],
+        "lastUpdated": "2026-03-12",
+        "id": 15
+    },
+    {
+        "steamId": "837470",
+        "title": "Untitled Goose Game",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta",
+                "description": "Ordezkatu gaztelaniazko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/untitledgoosegame/untitled-goose-game-eu.sh",
+                "checksum": "d9ddca8cd9c1cf0dac92a830e4900ceb92356bd8d7114e8403aa0a391ae7235c",
+                "command": "bash ./untitled-goose-game-eu.sh es $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu frantsesa ordezkatuta",
+                "description": "Ordezkatu frantsesezko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/untitledgoosegame/untitled-goose-game-eu.sh",
+                "checksum": "d9ddca8cd9c1cf0dac92a830e4900ceb92356bd8d7114e8403aa0a391ae7235c",
+                "command": "bash ./untitled-goose-game-eu.sh fr $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+            }
+        ],
+        "lastUpdated": "2026-03-11",
+        "id": 16
+    },
+    {
+        "id": 17,
+        "steamId": "1660960",
+        "title": "Windswept",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-01-30"
+    },
+    {
+        "steamId": "115800",
+        "title": "Owlboy",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu euskarazko itzulpena",
+                "description": "Gehitu euskarazko itzulpena.",
+                "url": "https://ibaios.eus/itzulpenak/owlboy/owlboy-eu.sh",
+                "checksum": "f2c4fb2d9e60d39f6ee37e86abb549e87a610073cedc7b41cace510819993e49",
+                "command": "bash ./owlboy-eu.sh $(gamedir)",
+                "postInstallInstructions": "Aldatu jokoaren hizkuntza ezarpenetan, euskaraz jolastu ahal izateko."
+            }
+        ],
+        "lastUpdated": "2026-11-13",
+        "id": 18
+    },
+    {
+        "steamId": "1337010",
+        "title": "Alba: A Wildlife Adventure",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "Naroa Ballarena, Matthew Orostegi, Lander Unzueta",
+        "instructions": "Hauek dira argibideak.",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu euskarazko itzulpena",
+                "description": "Gaztelaniazko bertsioa ordezkatuko du.",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/alba/alba-eu.sh",
+                "checksum": "33c0068ad0b47779dfd290627f5da587a86a4567b070f9431d36867f0e41a1b1",
+                "command": "bash ./alba-eu.sh $(gamedir)",
+                "postInstallInstructions": "Instalatu ondorengo argibideak."
+            }
+        ],
+        "lastUpdated": "2026-07-17",
+        "id": 19
+    },
+    {
+        "steamId": "1055540",
+        "title": "A Short Hike",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "Josu Igoa",
+        "instructions": "Argibideak",
+        "installers": [
+            {
+                "type": "app",
+                "label": "Instalatu",
+                "description": "Instalazio arrunta.",
+                "url": "https://github.com/josuigoa/itzulpenak/raw/refs/heads/main/a_short_hike/instalatzailea/a_short_hike_euskaraz_linux",
+                "checksum": "05f605c909cc7af7a758d1f668e417273b1ebcd4d4cf7341b35d62c9a7ff0423",
+                "command": "a_short_hike_euskaraz_linux",
+                "postInstallInstructions": "Instalatu da. Gozatu!"
+            }
+        ],
+        "lastUpdated": "2026-10-30",
+        "id": 20
+    }
 ]
