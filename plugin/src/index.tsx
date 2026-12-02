@@ -70,10 +70,11 @@ interface PluginConfig {
   showNotifications: boolean;
   badgeOnRight: boolean;
   showEuskarazSection: boolean;
-  euskarazInstalledOnly: boolean;
+  euskarazShowNotInstalled: boolean;
+  euskarazShowUnowned: boolean;
 }
 
-const defaultConfig: PluginConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazInstalledOnly: false };
+const defaultConfig: PluginConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false };
 
 function loadConfig(): PluginConfig {
   try {
@@ -92,12 +93,16 @@ let pluginConfig: PluginConfig = loadConfig();
 const configListeners = new Set<() => void>();
 function notifyConfigUpdate(): void { configListeners.forEach(cb => { try { cb(); } catch (e) { reportError("core", e, "configListener"); } }); }
 
+// Parsed registry, reused while the stored text is unchanged (the library
+// tabs read it on every render). Callers get copies, so they may mutate them.
+let registryCache: { raw: string; entries: RegistryEntry[] } | null = null;
+
 function loadRegistry(): Map<string, RegistryEntry> {
   try {
     const raw = localStorage.getItem(REGISTRY_KEY);
     if (!raw) return new Map();
-    const arr: RegistryEntry[] = JSON.parse(raw);
-    return new Map(arr.map((e: RegistryEntry) => [e.steamId, e]));
+    if (registryCache?.raw !== raw) registryCache = { raw, entries: JSON.parse(raw) };
+    return new Map(registryCache.entries.map((e: RegistryEntry) => [e.steamId, { ...e }]));
   } catch { return new Map(); }
 }
 
@@ -192,12 +197,32 @@ function checkCancelled(steamId: string): boolean {
 }
 
 
+// Steam sets `installed` as soon as a download starts. Treat a game as
+// installed only once its first download is complete (not downloading,
+// queued, paused or failed). Updates of an already installed game don't count.
+const NOT_YET_INSTALLED_STATUSES = new Set([
+  3,  // Installing
+  7,  // Downloading
+  9,  // ReadyToInstall
+  22, // DownloadPaused
+  23, // DownloadQueued
+  24, // DownloadRequired
+  38, // DownloadFailed
+]);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function isAppFullyInstalled(app: any): boolean {
+  if (!app?.installed) return false;
+  const local = app.local_per_client_data;
+  if (!local) return true;
+  return !NOT_YET_INSTALLED_STATUSES.has(local.display_status);
+}
+
 function updateRegistryFromData(apiData: LocalizedGame[], silent = false): LocalizedGame[] {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allApps: any[] = (window as any).appStore?.allApps ?? [];
   const installedIds = new Set<string>(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    allApps.filter((app: any) => app.installed).map((app: any) => String(app.appid))
+    allApps.filter(isAppFullyInstalled).map((app: any) => String(app.appid))
   );
   const foundGames = apiData.filter(g => installedIds.has(g.steamId));
   const apiGameIds = new Set(apiData.map(g => g.steamId));
@@ -293,7 +318,7 @@ function isGameInstalled(steamId: string): boolean {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allApps: any[] = (window as any).appStore?.allApps ?? [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return allApps.some((app: any) => String(app.appid) === steamId && app.installed);
+  return allApps.some((app: any) => String(app.appid) === steamId && isAppFullyInstalled(app));
 }
 
 // --- Install modal (opened through Steam's own modal manager) ---
@@ -1145,6 +1170,23 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
     return () => { registryUpdateListeners.delete(refresh); };
   }, [steamId]);
 
+  // The registry only holds installed games and is otherwise rebuilt only at
+  // startup or when the list is refreshed. While this game page is open, watch
+  // Steam's install state and resync when it no longer matches the registry
+  // (game finished installing, or was uninstalled), so the button follows.
+  useEffect(() => {
+    if (!ready) return;
+    const check = () => attempt("badge", "installWatch", undefined, () => {
+      const installed = isGameInstalled(steamId);
+      const known = loadRegistry().has(steamId);
+      if (installed === known || localizedGamesMap.size === 0) return;
+      updateRegistryFromData(Array.from(localizedGamesMap.values()), true);
+    });
+    check();
+    const id = setInterval(check, 1500);
+    return () => clearInterval(id);
+  }, [steamId, ready]);
+
   useEffect(() => {
     const refresh = () => setBadgeOnRight(pluginConfig.badgeOnRight);
     configListeners.add(refresh);
@@ -1208,7 +1250,7 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
         gap: "8px",
         minWidth: "180px",
       }}>
-        <style>{`.ez13-badge-btn:focus { box-shadow: 0 0 0 2px ${accent}, 0 0 18px 4px ${accentFaint} !important; outline: none; }`}</style>
+        <style>{`.ez13-badge-btn:focus, .ez13-badge-btn.gpfocus { background: ${accent} !important; color: #000 !important; outline: none !important; border-color: transparent !important; }`}</style>
         <span style={{ fontSize: "0.85em", color: "rgba(255,255,255,0.9)", fontWeight: 500 }}>
           {badgeLabel}
         </span>
@@ -1304,7 +1346,7 @@ function getInstalledFromCache(): LocalizedGame[] | null {
   const allApps: any[] = (window as any).appStore?.allApps ?? [];
   const installedIds = new Set<string>(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    allApps.filter((app: any) => app.installed).map((app: any) => String(app.appid))
+    allApps.filter(isAppFullyInstalled).map((app: any) => String(app.appid))
   );
   return Array.from(localizedGamesMap.values()).filter(g => installedIds.has(g.steamId));
 }
@@ -1372,10 +1414,18 @@ function ConfigView({ onClose }: { onClose: () => void }) {
         </PanelSectionRow>
         <PanelSectionRow>
           <ToggleField
-            label='Erakutsi instalatutakoak soilik "Euskaraz" atalean'
-            checked={cfg.euskarazInstalledOnly}
+            label='Erakutsi instalatu gabeak'
+            checked={cfg.euskarazShowNotInstalled}
             disabled={!cfg.showEuskarazSection}
-            onChange={(v: boolean) => updateCfg({ euskarazInstalledOnly: v })}
+            onChange={(v: boolean) => updateCfg({ euskarazShowNotInstalled: v })}
+          />
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <ToggleField
+            label='Erakutsi erosi gabeak'
+            checked={cfg.euskarazShowUnowned}
+            disabled={!cfg.showEuskarazSection}
+            onChange={(v: boolean) => updateCfg({ euskarazShowUnowned: v })}
           />
         </PanelSectionRow>
       </PanelSection>
@@ -1531,6 +1581,15 @@ function Content() {
 
 let cachedTabAppGrid: any = undefined;
 
+function sameItems<T>(a: T[], b: T[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let euskarazCollectionCache: any = null;
+
 function buildEuskarazCollection() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const cs = (window as any).collectionStore;
@@ -1540,7 +1599,8 @@ function buildEuskarazCollection() {
   const allApps: any[] = allGamesCollection?.allApps ?? [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let filteredApps = allApps.filter((app: any) => localizedGamesMap.has(String(app.appid)));
-  if (pluginConfig.euskarazInstalledOnly) {
+  const ownedCount = filteredApps.length; // before hiding games without the translation installed
+  if (!pluginConfig.euskarazShowNotInstalled) {
     const reg = loadRegistry();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     filteredApps = filteredApps.filter((app: any) => {
@@ -1551,7 +1611,14 @@ function buildEuskarazCollection() {
     });
   }
 
-  return {
+  // Same games as last time: hand Steam's grid the same collection object, so
+  // it can reuse its render instead of re-sorting and redrawing everything.
+  if (euskarazCollectionCache && euskarazCollectionCache.ownedCount === ownedCount &&
+    sameItems(euskarazCollectionCache.allApps, filteredApps)) {
+    return euskarazCollectionCache;
+  }
+
+  const collection = {
     AsDeletableCollection: () => null,
     AsDragDropCollection: () => null,
     AsEditableCollection: () => null,
@@ -1569,6 +1636,7 @@ function buildEuskarazCollection() {
     bIsDeletable: false,
     bIsDynamic: false,
     bIsEditable: false,
+    ownedCount,
     displayName: "Euskaraz",
     id: "ezdeck13-euskaraz",
     allApps: filteredApps,
@@ -1576,6 +1644,239 @@ function buildEuskarazCollection() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     apps: new Map(filteredApps.map((app: any) => [app.appid, app])),
   };
+  euskarazCollectionCache = collection;
+  return collection;
+}
+
+// --- Library section: "Erosi gabeak" tab (translated games not owned) ---
+// Steam's grid only renders apps from the user's library, so unbought games
+// get their own tab (right after "Euskaraz") with our own tiles; each one
+// opens the game's store page. A separate tab, not a section under the grid:
+// Steam's grid never hands D-pad focus to anything below it, while L1/R1
+// tab switching always works.
+
+function getUnownedGames(): LocalizedGame[] {
+  if (!pluginConfig.euskarazShowUnowned) return [];
+  const owned = new Set<string>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const w = window as any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const app of (w.appStore?.allApps ?? []) as any[]) owned.add(String(app.appid));
+  const cs = w.collectionStore;
+  const allGames = cs?.appTypeCollectionMap?.get("type-games") ?? cs?.GetCollection?.("type-games");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const app of (allGames?.allApps ?? []) as any[]) owned.add(String(app.appid));
+  // An empty library means Steam hasn't loaded it yet: don't call everything unowned
+  if (owned.size === 0) return [];
+  const games = Array.from(localizedGamesMap.values()).filter(g => g.steamId && !owned.has(g.steamId));
+  // Same games as last time: return the same array (no re-sort, no re-render)
+  if (unownedCache && sameItems(unownedCache.unsorted, games)) return unownedCache.sorted;
+  const sorted = [...games].sort((a, b) => a.title.localeCompare(b.title));
+  unownedCache = { unsorted: games, sorted };
+  return sorted;
+}
+
+let unownedCache: { unsorted: LocalizedGame[]; sorted: LocalizedGame[] } | null = null;
+
+function openStorePage(steamId: string): void {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const url = (window as any).SteamClient?.URL;
+  if (typeof url?.ExecuteSteamURL === "function") {
+    url.ExecuteSteamURL(`steam://store/${steamId}`);
+  } else {
+    Navigation.NavigateToExternalWeb(`https://store.steampowered.com/app/${steamId}`);
+  }
+}
+
+// Shared by the "Erosi gabeak euskaraz" tiles (React) and the labels added to
+// Steam's own tiles in "Euskaraz" (DOM), so both look identical. Fixed px
+// sizes: an `em` size would follow each container's different font size.
+const tileLabelBoxStyle = {
+  position: "absolute", top: "6px", left: "6px", zIndex: "2", pointerEvents: "none",
+  display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "3px",
+} as const;
+const tileLabelStyle = {
+  padding: "2px 6px", borderRadius: "2px", background: "rgba(10,10,10,0.85)",
+  fontSize: "11px", lineHeight: "15px", fontWeight: "bold", textTransform: "uppercase",
+  letterSpacing: "0.02em", fontFamily: "inherit",
+} as const;
+const LABEL_GRAY = "rgba(255, 255, 255, 0.6)";
+const LABEL_GREEN = "#4caf50";
+
+// --- Labels on Steam's own tiles in the "Euskaraz" tab ---
+// Steam renders those tiles, so the labels are added to its DOM: each tile's
+// game is recognised from its cover image URL, and a MutationObserver keeps
+// the labels right as the (virtualised) grid adds or recycles tiles.
+
+const APPID_IN_IMG = [/\/(?:assets|apps)\/(\d+)[/_]/, /\/customimages\/(\d+)p/];
+
+function appIdFromImg(img: HTMLImageElement): string | null {
+  const src = img.currentSrc || img.src || "";
+  for (const re of APPID_IN_IMG) {
+    const m = src.match(re);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+// Labels for a translated game you own: INSTALATU GABE (the game isn't
+// installed in Steam), OFIZIALA (official translation). Both can show.
+function tileLabelsFor(steamId: string, installed: Set<string>): { text: string; color: string }[] {
+  const game = localizedGamesMap.get(steamId);
+  if (!game) return [];
+  const labels: { text: string; color: string }[] = [];
+  if (!installed.has(steamId)) labels.push({ text: "Instalatu gabe", color: LABEL_GRAY });
+  if (game.official) labels.push({ text: "Ofiziala", color: LABEL_GREEN });
+  return labels;
+}
+
+// Installed games, recomputed at most once a second (not once per DOM change)
+let installedIdsCache: { at: number; ids: Set<string> } | null = null;
+function getInstalledIds(): Set<string> {
+  const now = Date.now();
+  if (installedIdsCache && now - installedIdsCache.at < 1000) return installedIdsCache.ids;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const allApps: any[] = (window as any).appStore?.allApps ?? [];
+  const ids = new Set<string>(allApps.filter(isAppFullyInstalled).map(app => String(app.appid)));
+  installedIdsCache = { at: now, ids };
+  return ids;
+}
+
+// Label the tiles inside `scopes` (the whole grid, or just what Steam added)
+function applyTileLabels(scopes: Element[]): void {
+  const installed = getInstalledIds();
+  const done = new Set<HTMLElement>();
+  const imgs: HTMLImageElement[] = [];
+  for (const scope of scopes) {
+    if (scope instanceof HTMLImageElement) imgs.push(scope);
+    else imgs.push(...Array.from(scope.querySelectorAll<HTMLImageElement>("img")));
+  }
+  imgs.forEach(img => {
+    const container = img.parentElement;
+    if (!container || done.has(container)) return;
+    const steamId = appIdFromImg(img);
+    if (!steamId || !localizedGamesMap.has(steamId)) return;
+    done.add(container);
+    const labels = tileLabelsFor(steamId, installed);
+    const key = `${steamId}:${labels.map(l => l.text).join("|")}`;
+    let box = container.querySelector<HTMLElement>(":scope > .ez13-tile-labels");
+    if (box?.dataset.key === key) return;
+    if (labels.length === 0) { box?.remove(); return; }
+    if (!box) {
+      box = container.ownerDocument.createElement("div");
+      box.className = "ez13-tile-labels";
+      Object.assign(box.style, tileLabelBoxStyle);
+      if (getComputedStyle(container).position === "static") container.style.position = "relative";
+      container.appendChild(box);
+    }
+    box.dataset.key = key;
+    box.replaceChildren(...labels.map(l => {
+      const span = container.ownerDocument.createElement("span");
+      span.textContent = l.text;
+      Object.assign(span.style, tileLabelStyle, { color: l.color });
+      return span;
+    }));
+  });
+}
+
+function GridTileLabels({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    let frame = 0;
+    let full = false;               // relabel the whole grid
+    const pending = new Set<Element>(); // or only these new/changed nodes
+    const run = () => {
+      frame = 0;
+      const scopes = full ? [root] : Array.from(pending).filter(n => n.isConnected && root.contains(n));
+      full = false;
+      pending.clear();
+      if (scopes.length > 0) attempt("library", "tileLabels", undefined, () => applyTileLabels(scopes));
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(run); };
+    const scheduleAll = () => { full = true; schedule(); };
+    const isOurs = (n: Node) => !!(n as HTMLElement).closest?.(".ez13-tile-labels");
+    const observer = new MutationObserver(muts => {
+      for (const m of muts) {
+        if (isOurs(m.target)) continue; // our own label changes
+        if (m.type === "attributes") { pending.add(m.target as Element); continue; }
+        m.addedNodes.forEach(n => {
+          if (n.nodeType !== 1 || isOurs(n)) return;
+          const el = n as Element;
+          // A new tile (has its cover): just it. Something else changed inside
+          // a tile (e.g. install status): recheck the parent, which holds the cover.
+          if (el instanceof HTMLImageElement || el.querySelector("img")) pending.add(el);
+          else pending.add(m.target as Element);
+        });
+      }
+      if (pending.size > 0) schedule();
+    });
+    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+    // Translation installed/removed: labels may change anywhere
+    const onRegistry = () => { installedIdsCache = null; scheduleAll(); };
+    registryUpdateListeners.add(onRegistry);
+    scheduleAll();
+    return () => {
+      observer.disconnect();
+      registryUpdateListeners.delete(onRegistry);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+  return <div ref={ref}>{children}</div>;
+}
+
+function UnownedGameTile({ game }: { game: LocalizedGame }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const cdn = `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.steamId}`;
+  const open = () => attempt("library", "openStore", undefined, () => openStorePage(game.steamId));
+  return (
+    <Focusable
+      className="ez13-unowned-tile"
+      onActivate={open}
+      onClick={open}
+      // A few px narrower than its grid cell, centred
+      style={{ display: "flex", flexDirection: "column", cursor: "pointer", width: "calc(100% - 6px)", justifySelf: "center" }}
+    >
+      <div style={{
+        position: "relative", aspectRatio: "2 / 3", overflow: "hidden",
+        background: "rgba(255,255,255,0.06)", display: "flex", alignItems: "center", justifyContent: "center",
+      }}>
+        {!imgFailed ? (
+          <img
+            src={`${cdn}/library_600x900.jpg`}
+            loading="lazy"
+            decoding="async"
+            onError={() => setImgFailed(true)}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        ) : (
+          <span style={{ padding: "8px", textAlign: "center", fontSize: "0.85em", color: "rgba(255,255,255,0.8)" }}>{game.title}</span>
+        )}
+        <div style={tileLabelBoxStyle}>
+          <span style={{ ...tileLabelStyle, color: LABEL_GRAY }}>Erosi gabe</span>
+          {game.official && <span style={{ ...tileLabelStyle, color: LABEL_GREEN }}>Ofiziala</span>}
+        </div>
+      </div>
+    </Focusable>
+  );
+}
+
+function UnownedGamesSection({ games }: { games: LocalizedGame[] }) {
+  return (
+    <div style={{ padding: "16px 12px 48px" }}>
+      <style>{`
+        .ez13-unowned-tile { transition: transform 0.15s ease-out; transform-origin: center; }
+        .ez13-unowned-tile.gpfocus, .ez13-unowned-tile:hover { transform: scale(1.06); z-index: 1; }
+      `}</style>
+      <Focusable
+        flow-children="grid"
+        style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: "20px" }}
+      >
+        {games.map(g => <UnownedGameTile key={g.steamId} game={g} />)}
+      </Focusable>
+    </div>
+  );
 }
 
 // Builds the new tab list with the "Euskaraz" tab injected. Pure logic, no
@@ -1606,7 +1907,7 @@ function injectEuskarazTab(result: any, deps: any[]): any {
   }
 
   // Idempotency: never splice our tab twice
-  if (tabs.some((t: any) => t?.id === "ezdeck13-euskaraz")) return result;
+  if (tabs.some((t: any) => t?.id === "ezdeck13-euskaraz" || t?.id === "ezdeck13-unowned")) return result;
 
   // Need API data to build the collection
   if (localizedGamesMap.size === 0) return result;
@@ -1637,41 +1938,64 @@ function injectEuskarazTab(result: any, deps: any[]): any {
   const collectionsAppFilterGamepad = deps.find((d: any) => typeof d?.Matches === "function");
 
   const collection = buildEuskarazCollection();
-  if (collection.allApps.length === 0) return result;
+  const unowned = getUnownedGames();
+  if (collection.allApps.length === 0 && unowned.length === 0) return result;
 
-  const inner = (
-    <SafeBoundary feature="library">
-      <TabAppGrid
-        collection={collection}
-        setSortBy={setSortBy}
-        eSortBy={eSortBy}
-        showSortingContextMenu={showSortingContextMenu}
-      />
-    </SafeBoundary>
-  );
+  const withContext = (label: string, node: any) => TabContext
+    ? <TabContext.Provider value={{ label }}>{node}</TabContext.Provider>
+    : node;
 
-  const tabContent = TabContext
-    ? <TabContext.Provider value={{ label: "Euskaraz" }}>{inner}</TabContext.Provider>
-    : inner;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const newTabs: any[] = [];
 
-  const euskarazTab = {
-    title: "Euskaraz",
-    id: "ezdeck13-euskaraz",
-    // Inherit the AllGames footer (button hints, menu callbacks); an empty
-    // object makes Steam's gamepad tab strip skip the tab.
-    footer: { ...(tabTemplate.footer ?? {}) },
-    content: tabContent,
-    renderTabAddon: () => guard("library", "tabAddon", null, () => {
-      let count: number;
-      try { count = collection.GetAppCountWithToolsFilter(collectionsAppFilterGamepad); }
-      catch { count = collection.visibleApps.length; }
-      return <span className={gamepadTabbedPageClasses?.TabCount || ""}>{count}</span>;
-    }),
-  };
+  if (collection.allApps.length > 0) {
+    newTabs.push({
+      title: "Euskaraz",
+      id: "ezdeck13-euskaraz",
+      // Inherit the AllGames footer (button hints, menu callbacks); an empty
+      // object makes Steam's gamepad tab strip skip the tab.
+      footer: { ...(tabTemplate.footer ?? {}) },
+      content: withContext("Euskaraz", (
+        <SafeBoundary feature="library">
+          <GridTileLabels>
+            <TabAppGrid
+              collection={collection}
+              setSortBy={setSortBy}
+              eSortBy={eSortBy}
+              showSortingContextMenu={showSortingContextMenu}
+            />
+          </GridTileLabels>
+        </SafeBoundary>
+      )),
+      renderTabAddon: () => guard("library", "tabAddon", null, () => {
+        let count: number;
+        try { count = collection.GetAppCountWithToolsFilter(collectionsAppFilterGamepad); }
+        catch { count = collection.visibleApps.length; }
+        // Not-installed hidden: "installed / owned"; otherwise just the count
+        const label = pluginConfig.euskarazShowNotInstalled ? `${count}` : `${count} / ${collection.ownedCount}`;
+        return <span className={gamepadTabbedPageClasses?.TabCount || ""}>{label}</span>;
+      }),
+    });
+  }
+
+  if (unowned.length > 0) {
+    newTabs.push({
+      title: "Erosi gabeak euskaraz",
+      id: "ezdeck13-unowned",
+      footer: { ...(tabTemplate.footer ?? {}) },
+      content: withContext("Erosi gabeak euskaraz", (
+        <SafeBoundary feature="library">
+          <UnownedGamesSection games={unowned} />
+        </SafeBoundary>
+      )),
+      renderTabAddon: () => guard("library", "tabAddon", null, () =>
+        <span className={gamepadTabbedPageClasses?.TabCount || ""}>{unowned.length}</span>),
+    });
+  }
 
   const favIdx = tabs.findIndex((t: any) => t?.id === "Favorites");
   const insertAt = favIdx >= 0 ? favIdx + 1 : tabs.length;
-  const merged = [...tabs.slice(0, insertAt), euskarazTab, ...tabs.slice(insertAt)];
+  const merged = [...tabs.slice(0, insertAt), ...newTabs, ...tabs.slice(insertAt)];
   return isTuple ? [merged, ...tupleRest] : merged;
 }
 
