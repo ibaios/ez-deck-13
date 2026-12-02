@@ -587,6 +587,10 @@
           lines.push(generateChooseLangFunction());
           lines.push('');
         }
+        if (isCompressed()) {
+          lines.push(generateChooseCompressFunction());
+          lines.push('');
+        }
         if (steamChecked) {
           lines.push(generateGetSteamPathFunction());
           lines.push('');
@@ -603,8 +607,24 @@
           lines.push(generateDownloadItzultoolFunction());
           lines.push('');
           lines.push(generateDownloadEmipFunction());
+          if (unity3dSteps().indexOf('decompress_assets') !== -1) {
+            lines.push('');
+            lines.push(generateDecompressAssetsFunction());
+          }
+          if (unity3dSteps().indexOf('extract_assets') !== -1) {
+            lines.push('');
+            lines.push(generateExtractAssetsFunction());
+          }
           lines.push('');
           lines.push(generateApplyEmipFunction());
+          if (afterEmipSteps().indexOf('replace_assets') !== -1) {
+            lines.push('');
+            lines.push(generateReplaceAssetsFunction());
+          }
+          if (afterEmipSteps().indexOf('compress_assets') !== -1) {
+            lines.push('');
+            lines.push(generateCompressAssetsFunction());
+          }
         } else if (isBeste) {
           lines.push('');
           lines.push(generateDownloadL10nFunction());
@@ -631,8 +651,12 @@
           lines.push('');
           lines.push('choose_overridden_lang "${1:-}"');
         }
+        if (isCompressed()) {
+          lines.push('');
+          lines.push('choose_whether_compress "${2:-}"');
+        }
         lines.push('');
-        lines.push('get_game_path "${2:-}"');
+        lines.push('get_game_path "${' + (isCompressed() ? 3 : 2) + ':-}"');
         lines.push('');
         lines.push('create_temp_folder');
         if (isUnity) {
@@ -640,8 +664,16 @@
           lines.push('download_itzultool');
           lines.push('');
           lines.push('download_emip');
+          unity3dSteps().forEach(function (step) {
+            lines.push('');
+            lines.push(step);
+          });
           lines.push('');
           lines.push('apply_emip');
+          afterEmipSteps().forEach(function (step) {
+            lines.push('');
+            lines.push(step);
+          });
         } else if (isBeste) {
           lines.push('');
           lines.push('download_l10n');
@@ -881,6 +913,130 @@
         ].join('\n');
       }
 
+      // data.unity3d: baliabideak fitxategi bakarrean daude / konprimatuta dago
+      function unity3dSteps() {
+        var steps = [];
+        if (radioVal('motor') !== 'unity' || radioVal('unity3d') !== 'bai') return steps;
+        if (isCompressed()) steps.push('decompress_assets');
+        steps.push('extract_assets');
+        return steps;
+      }
+
+      // apply_emip ondoren: baliabideak bundlera itzuli, eta nahi bada konprimatu
+      function afterEmipSteps() {
+        var steps = [];
+        if (radioVal('motor') !== 'unity' || radioVal('unity3d') !== 'bai') return steps;
+        steps.push('replace_assets');
+        if (isCompressed()) steps.push('compress_assets');
+        return steps;
+      }
+
+      // Lantzen den bundlea: deskonprimatutakoa, konprimatuta bazegoen
+      function unity3dFile() {
+        return isCompressed() ? 'data.unity3d.decomp' : 'data.unity3d';
+      }
+
+      function generateReplaceAssetsFunction() {
+        return [
+          'replace_assets() {',
+          '    echo ""',
+          '    echo "Baliabideak bundlean ordezkatzen..."',
+          '',
+          '    ./"$itzultool_filename" replaceassets "$path"/' + unity3dFile() + ' "$path"/resources.assets || ok=0',
+          '',
+          '    handle_error',
+          '}',
+        ].join('\n');
+      }
+
+      function generateBatReplaceAssetsFunction() {
+        return [
+          ':replace_assets',
+          'echo.',
+          'echo Baliabideak bundlean ordezkatzen...',
+          '',
+          '".\\%itzultool_filename%" replaceassets "%gamepath%\\' + unity3dFile() + '" "%gamepath%\\resources.assets" || exit /b 1',
+          'exit /b 0',
+        ].join('\n');
+      }
+
+      function isCompressed() {
+        return radioVal('motor') === 'unity' && radioVal('unity3d') === 'bai' && radioVal('unity3d_konprimatu') === 'bai';
+      }
+
+      function generateChooseCompressFunction() {
+        return [
+          'choose_whether_compress() {',
+          '    if [[ "$1" == "true" || "$1" == "false" ]]; then',
+          '        compress="$1"',
+          '    else',
+          '        # Aukeratu bundlea konprimatu edo ez',
+          '        while true; do',
+          '            read -p "Amaieran bundlea konprimatu? Diskoan leku gutxiago hartuko du, baina konprimatzeko prozesua motela da (5min inguru).',
+          '            1: Bai',
+          '            2: Ez',
+          '            (idatzi 1 edo 2 eta sakatu SARTU tekla)',
+          '            " c',
+          '            case $c in',
+          '                1 ) compress=true; break;;',
+          '                2 ) compress=false; break;;',
+          '                * ) echo "',
+          '                OKERREKO AUKERA. Idatzi 1 (BAI) edo 2 (EZ) eta sakatu SARTU tekla.',
+          '                ";;',
+          '            esac',
+          '        done',
+          '    fi',
+          '}',
+        ].join('\n');
+      }
+
+      function generateCompressAssetsFunction() {
+        return [
+          'compress_assets() {',
+          '    if [[ "$compress" == true ]]; then',
+          '        echo ""',
+          '        echo "Baliabideak konprimatzen. Honek luze jo dezake (5min inguru)..."',
+          '',
+          '        ./"$itzultool_filename" compress "$path"/data.unity3d.decomp "$path"/data.unity3d || ok=0',
+          '',
+          '        handle_error',
+          '',
+          '        rm "$path"/data.unity3d.decomp || ok=0',
+          '    else',
+          '        mv "$path"/data.unity3d.decomp "$path"/data.unity3d || ok=0',
+          '    fi',
+          '',
+          '    handle_error',
+          '}',
+        ].join('\n');
+      }
+
+      function generateDecompressAssetsFunction() {
+        return [
+          'decompress_assets() {',
+          '    echo ""',
+          '    echo "Baliabideak deskonprimatzen..."',
+          '',
+          '    ./"$itzultool_filename" decompress "$path"/data.unity3d || ok=0',
+          '',
+          '    handle_error',
+          '}',
+        ].join('\n');
+      }
+
+      function generateExtractAssetsFunction() {
+        return [
+          'extract_assets() {',
+          '    echo ""',
+          '    echo "Baliabideak ateratzen..."',
+          '',
+          '    ./"$itzultool_filename" extractassets "$path"/' + unity3dFile() + ' resources.assets || ok=0',
+          '',
+          '    handle_error',
+          '}',
+        ].join('\n');
+      }
+
       function generateApplyEmipFunction() {
         return [
           'apply_emip() {',
@@ -1006,11 +1162,15 @@
           lines.push('');
           lines.push('call :choose_overridden_lang "%~1"');
         }
+        if (isCompressed()) {
+          lines.push('');
+          lines.push('call :choose_whether_compress "%~2"');
+        }
         lines.push('');
-        lines.push('call :get_game_path "%~2"');
+        lines.push('call :get_game_path "%~' + (isCompressed() ? 3 : 2) + '"');
         var steps = ['create_temp_folder'];
         if (isUnity) {
-          steps = steps.concat(['download_itzultool', 'download_emip', 'apply_emip']);
+          steps = steps.concat(['download_itzultool', 'download_emip'], unity3dSteps(), ['apply_emip'], afterEmipSteps());
         } else if (isBeste) {
           steps = steps.concat(['download_l10n', 'apply_l10n']);
         }
@@ -1043,6 +1203,10 @@
           lines.push(generateBatChooseLangFunction());
           lines.push('');
         }
+        if (isCompressed()) {
+          lines.push(generateBatChooseCompressFunction());
+          lines.push('');
+        }
         if (steamChecked) {
           lines.push(generateBatGetSteamPathFunction());
           lines.push('');
@@ -1059,8 +1223,24 @@
           lines.push(generateBatDownloadItzultoolFunction());
           lines.push('');
           lines.push(generateBatDownloadEmipFunction());
+          if (unity3dSteps().indexOf('decompress_assets') !== -1) {
+            lines.push('');
+            lines.push(generateBatDecompressAssetsFunction());
+          }
+          if (unity3dSteps().indexOf('extract_assets') !== -1) {
+            lines.push('');
+            lines.push(generateBatExtractAssetsFunction());
+          }
           lines.push('');
           lines.push(generateBatApplyEmipFunction());
+          if (afterEmipSteps().indexOf('replace_assets') !== -1) {
+            lines.push('');
+            lines.push(generateBatReplaceAssetsFunction());
+          }
+          if (afterEmipSteps().indexOf('compress_assets') !== -1) {
+            lines.push('');
+            lines.push(generateBatCompressAssetsFunction());
+          }
         } else if (isBeste) {
           lines.push('');
           lines.push(generateBatDownloadL10nFunction());
@@ -1273,6 +1453,69 @@
           ':download_emip_end',
           '',
           'echo Deskargatuta.',
+          'exit /b 0',
+        ].join('\n');
+      }
+
+      function generateBatDecompressAssetsFunction() {
+        return [
+          ':decompress_assets',
+          'echo.',
+          'echo Baliabideak deskonprimatzen...',
+          '',
+          '".\\%itzultool_filename%" decompress "%gamepath%\\data.unity3d" || exit /b 1',
+          'exit /b 0',
+        ].join('\n');
+      }
+
+      function generateBatExtractAssetsFunction() {
+        return [
+          ':extract_assets',
+          'echo.',
+          'echo Baliabideak ateratzen...',
+          '',
+          '".\\%itzultool_filename%" extractassets "%gamepath%\\' + unity3dFile() + '" resources.assets || exit /b 1',
+          'exit /b 0',
+        ].join('\n');
+      }
+
+      function generateBatChooseCompressFunction() {
+        return [
+          ':choose_whether_compress',
+          'set "compress="',
+          'if /i "%~1"=="true" set "compress=true"',
+          'if /i "%~1"=="false" set "compress=false"',
+          'if defined compress exit /b 0',
+          '',
+          ':choose_whether_compress_loop',
+          batEcho('Amaieran bundlea konprimatu? Diskoan leku gutxiago hartuko du, baina konprimatzeko prozesua motela da (5min inguru).'),
+          batEcho('    1: Bai'),
+          batEcho('    2: Ez'),
+          batEcho('    (idatzi 1 edo 2 eta sakatu SARTU tekla)'),
+          'set "c="',
+          'set /p "c="',
+          'if "%c%"=="1" set "compress=true"',
+          'if "%c%"=="2" set "compress=false"',
+          'if defined compress exit /b 0',
+          'echo.',
+          batEcho('OKERREKO AUKERA. Idatzi 1 (BAI) edo 2 (EZ) eta sakatu SARTU tekla.'),
+          'echo.',
+          'goto choose_whether_compress_loop',
+        ].join('\n');
+      }
+
+      function generateBatCompressAssetsFunction() {
+        return [
+          ':compress_assets',
+          'if /i not "%compress%"=="true" (',
+          '    move /y "%gamepath%\\data.unity3d.decomp" "%gamepath%\\data.unity3d" >nul || exit /b 1',
+          '    exit /b 0',
+          ')',
+          'echo.',
+          batEcho('Baliabideak konprimatzen. Honek luze jo dezake (5min inguru)...'),
+          '',
+          '".\\%itzultool_filename%" compress "%gamepath%\\data.unity3d.decomp" "%gamepath%\\data.unity3d" || exit /b 1',
+          'del "%gamepath%\\data.unity3d.decomp" || exit /b 1',
           'exit /b 0',
         ].join('\n');
       }

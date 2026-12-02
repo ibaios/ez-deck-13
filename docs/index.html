@@ -333,11 +333,16 @@ handle_error() { … }            <span class="c"># garbitu + exit 1</span>
 
 <span class="c"># 3. Exekuzioa</span>
 <span class="k">choose_overridden_lang</span> "${1:-}"
-<span class="k">get_game_path</span> "${2:-}"
+<span class="k">choose_whether_compress</span> "${2:-}"  <span class="c"># konprimatuta badago</span>
+<span class="k">get_game_path</span> "${2:-}"           <span class="c"># edo "${3:-}", konprimatuta badago</span>
 <span class="k">create_temp_folder</span>
 <span class="k">download_itzultool</span>
 <span class="k">download_emip</span>
+<span class="k">decompress_assets</span>         <span class="c"># data.unity3d konprimatuta badago</span>
+<span class="k">extract_assets</span>            <span class="c"># data.unity3d badago</span>
 <span class="k">apply_emip</span>
+<span class="k">replace_assets</span>            <span class="c"># data.unity3d badago</span>
+<span class="k">compress_assets</span>           <span class="c"># $compress == true bada</span>
 <span class="k">final_message</span>
 exit 0</code></pre>
       </div>
