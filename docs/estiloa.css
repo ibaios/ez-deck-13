@@ -611,3 +611,114 @@ body.lightbox-open { overflow: hidden; }
 }
 .lightbox-close:focus-visible { outline: 2px solid #5ab4ff; outline-offset: 2px; }
 .lightbox[hidden] { display: none; }
+
+/* ── GEHIAGO (xehetasunak, hasieran tolestuta) ───── */
+details.gehiago {
+  margin: 28px 0 16px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+details.gehiago > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+}
+details.gehiago > summary::-webkit-details-marker { display: none; }
+details.gehiago > summary:hover { background: var(--surface-2); color: var(--ink); }
+details.gehiago > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gehiago-etiketa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--f-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 3px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.gehiago-etiketa::before { content: "Gehiago"; }
+details.gehiago[open] .gehiago-etiketa::before { content: "Gutxiago"; }
+.gehiago-etiketa::after {
+  content: "";
+  width: 6px; height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translate(-1px, -1px);
+  transition: transform .15s;
+}
+details.gehiago[open] .gehiago-etiketa::after { transform: rotate(-135deg) translate(-1px, -1px); }
+details.gehiago[open] { border-style: solid; }
+details.gehiago[open] > summary { border-bottom: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; }
+.gehiago-edukia { padding: 4px 16px 4px; }
+.gehiago-edukia > h3:first-child { margin-top: 20px; }
+
+/* ── Oharrak (burbuila horixka + eskuz idatzitako izenburua) ── */
+:root { --ohar-hori: #ffd23f; --ohar-hori-ilun: #5a4500; --f-esku: "Caveat", "Segoe Print", "Bradley Hand", cursive; }
+.oharra:not(.prest) { display: none; }         /* JS gabe ez da ezer agertzen */
+.oharra { display: inline-block; vertical-align: middle; line-height: 0; }
+.oharra-burbuila {
+  width: 28px; height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50% 50% 50% 8px;              /* burbuila-itxura */
+  background: var(--ohar-hori);
+  color: var(--ohar-hori-ilun);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,.18), 0 0 0 0 rgba(255,210,63,.55);
+  transition: transform .15s, box-shadow .2s;
+  vertical-align: middle;
+}
+h1 .oharra-burbuila, h2 .oharra-burbuila { transform: translateY(-0.35em); }
+.oharra-burbuila svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.oharra-burbuila:hover { transform: scale(1.1); }
+h1 .oharra-burbuila:hover, h2 .oharra-burbuila:hover { transform: translateY(-0.35em) scale(1.1); }
+.oharra.irekita .oharra-burbuila { box-shadow: 0 2px 6px rgba(0,0,0,.18), 0 0 0 4px rgba(255,210,63,.45); }
+.oharra-burbuila:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.oharra-leihoa {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(340px, calc(100vw - 24px));
+  padding: 12px 16px 14px;
+  border: 1px solid rgba(255,210,63,.35);
+  border-radius: 12px;
+  background: #222a35;
+  color: #e3e9f1;
+  box-shadow: 0 14px 40px rgba(0,0,0,.35);
+  font-family: var(--f-body);
+  font-size: 0.92rem;
+  font-weight: 400;
+  font-stretch: normal;
+  letter-spacing: normal;
+  line-height: 1.5;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+}
+.oharra-leihoa:popover-open { display: block; }
+.oharra-izenburua {
+  display: block;
+  font-family: var(--f-esku);
+  font-weight: 700;
+  font-size: 1.65rem;
+  line-height: 1.1;
+  color: var(--ohar-hori);
+  margin-bottom: 6px;
+  transform: rotate(-1.5deg);
+  transform-origin: left center;
+}
+.oharra-testua { display: block; }
+.oharra-testua a { color: #8ccaff; }
