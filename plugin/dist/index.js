@@ -685,11 +685,56 @@ const NAV_REPEAT_MS = 100;
 // Time of the last focus change inside the popup (set by onFocusCapture)
 let lastNavFocusAt = 0;
 function markNavFocus() { lastNavFocusAt = Date.now(); }
+/** Visible, enabled `.ez13-nav` items inside the popup, in DOM order */
+function navItems(root) {
+    return Array.from(root.querySelectorAll(".ez13-nav"))
+        .filter(el => el.offsetParent !== null && !el.hasAttribute("disabled"));
+}
+/** Scroll the popup body (`.ez13-scroll`) all the way up or down. */
+function scrollPopupEdge(root, toTop) {
+    const body = root.querySelector(".ez13-scroll");
+    if (body)
+        body.scrollTop = toTop ? 0 : body.scrollHeight;
+}
+/**
+ * Steam only scrolls enough to make the focused button visible, so the text
+ * above the first button (and the bottom of the last box) could stay hidden.
+ * When the focused button is in the top row of buttons, show the top of the
+ * popup; when it is in the bottom row, show the bottom.
+ */
+function scrollEdgeForFocus(root) {
+    if (!root)
+        return;
+    const items = navItems(root);
+    const active = root.ownerDocument.activeElement;
+    const el = active ? items.find(i => i === active || i.contains(active)) : undefined;
+    if (!el)
+        return;
+    const r = el.getBoundingClientRect();
+    const others = items.filter(o => o !== el).map(o => o.getBoundingClientRect());
+    if (!others.some(o => o.bottom <= r.top + 1))
+        scrollPopupEdge(root, true);
+    else if (!others.some(o => o.top >= r.bottom - 1))
+        scrollPopupEdge(root, false);
+}
+/** Run scrollEdgeForFocus after Steam's own scroll-into-view (now and once more later). */
+function scheduleEdgeScroll(root) {
+    setTimeout(() => { try {
+        scrollEdgeForFocus(root);
+    }
+    catch { } }, 0);
+    setTimeout(() => { try {
+        scrollEdgeForFocus(root);
+    }
+    catch { } }, 250);
+}
 /**
  * Linear fallback for D-pad navigation inside a container. Steam's own
  * navigation runs first; if focus did not move (e.g. pressing down with no
  * button below), down/right go to the next `.ez13-nav` element in DOM order,
  * and up/left to the previous one. At most one move every NAV_REPEAT_MS.
+ * With no item further in that direction, the popup body scrolls to its
+ * top/bottom edge instead, so the hidden text there can still be reached.
  */
 function linearNavFallback(root, evt) {
     const btn = evt?.detail?.button;
@@ -706,12 +751,15 @@ function linearNavFallback(root, evt) {
         try {
             if (doc.activeElement !== before || lastNavFocusAt >= t0)
                 return; // Steam already moved focus
-            const items = Array.from(root.querySelectorAll(".ez13-nav"))
-                .filter(el => el.offsetParent !== null && !el.hasAttribute("disabled"));
+            const items = navItems(root);
             const idx = before ? items.findIndex(el => el === before || el.contains(before)) : -1;
             if (idx === -1)
                 return;
-            items[idx + (forward ? 1 : -1)]?.focus();
+            const next = items[idx + (forward ? 1 : -1)];
+            if (next)
+                next.focus();
+            else
+                scrollPopupEdge(root, backward);
         }
         catch { }
     }, 50);
@@ -1121,14 +1169,14 @@ function InstallPopup({ game, steamId, onClose }) {
         catch { } });
         return () => cancelAnimationFrame(r);
     }, [phase]);
-    return (SP_JSX.jsxs(DFL.Focusable, { ref: navRootRef, onGamepadDirection: (evt) => linearNavFallback(navRootRef.current, evt), onFocusCapture: markNavFocus, style: {
+    return (SP_JSX.jsxs(DFL.Focusable, { ref: navRootRef, onGamepadDirection: (evt) => linearNavFallback(navRootRef.current, evt), onFocusCapture: () => { markNavFocus(); scheduleEdgeScroll(navRootRef.current); }, style: {
             display: "flex",
             flexDirection: "column",
-            maxHeight: "75vh",
+            maxHeight: "65vh",
             color: "rgba(255, 255, 255, 0.9)",
             fontSize: "0.9em",
             lineHeight: "1.6",
-        }, children: [SP_JSX.jsx("style", { children: `.ez13-small-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }` }), SP_JSX.jsxs("div", { style: { padding: "0 0 14px", flexShrink: 0, display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "16px" }, children: [SP_JSX.jsx("h3", { style: { color: accent, margin: 0, fontSize: "1.2em" }, children: game.title }), game.author && (SP_JSX.jsxs("span", { style: { flexShrink: 0, fontSize: "0.85em", opacity: 0.7, textAlign: "right" }, children: ["Itzulpena: ", SP_JSX.jsx("strong", { children: game.author })] }))] }), SP_JSX.jsxs("div", { style: { overflowY: "auto", padding: "0 0 4px" }, children: [!installed && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoa euskaraz jartzeko, ", SP_JSX.jsx("strong", { children: "lehenengo instalatu" }), " egin beharko duzu. Instala ezazu, eta sakatu berriro botoia."] })), installed && game.official && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoaren euskarazko ", SP_JSX.jsx("strong", { children: "itzulpena ofizialki gehituta" }), " dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan."] })), installed && !game.official && game.installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("p", { style: { margin: "0 0 12px" }, children: ["Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako ", SP_JSX.jsx("strong", { children: "argibideak" }), ", zeure kabuz instala dezazun:"] }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && game.installers.length > 0 && (SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [registryEntry?.state === 'installed' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
+        }, children: [SP_JSX.jsx("style", { children: `.ez13-small-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }` }), SP_JSX.jsxs("div", { style: { padding: "0 0 14px", flexShrink: 0, display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "16px" }, children: [SP_JSX.jsx("h3", { style: { color: accent, margin: 0, fontSize: "1.2em" }, children: game.title }), game.author && (SP_JSX.jsxs("span", { style: { flexShrink: 0, fontSize: "0.85em", opacity: 0.7, textAlign: "right" }, children: ["Itzulpena: ", SP_JSX.jsx("strong", { children: game.author })] }))] }), SP_JSX.jsxs("div", { className: "ez13-scroll", style: { overflowY: "auto", padding: "0 0 4px" }, children: [!installed && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoa euskaraz jartzeko, ", SP_JSX.jsx("strong", { children: "lehenengo instalatu" }), " egin beharko duzu. Instala ezazu, eta sakatu berriro botoia."] })), installed && game.official && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoaren euskarazko ", SP_JSX.jsx("strong", { children: "itzulpena ofizialki gehituta" }), " dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan."] })), installed && !game.official && game.installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("p", { style: { margin: "0 0 12px" }, children: ["Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako ", SP_JSX.jsx("strong", { children: "argibideak" }), ", zeure kabuz instala dezazun:"] }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && game.installers.length > 0 && (SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [registryEntry?.state === 'installed' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
                                     marginBottom: "16px",
                                     padding: "0",
                                 }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Dagoeneko instalatu duzu itzulpena" }), SP_JSX.jsxs("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: ["Jokoa edo itzulpena ez badabiltza behar bezala, ", SP_JSX.jsx("strong", { children: "itzulpena desinstala dezakezu" }), " hasierako egoerara itzultzeko. Edo bestela, ", SP_JSX.jsx("strong", { children: "itzulpena berrinstala dezakezu" }), " behean dituzun aukerekin. Halere arazoa konpontzen ez bada, jarri gurekin harremanetan lagun zaitzagun."] })] })), registryEntry?.state === 'updateAvailable' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
