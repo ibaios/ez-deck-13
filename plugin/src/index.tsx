@@ -407,8 +407,10 @@ const redAccent = "rgb(244, 67, 54)";
 const redFaint = "rgba(55, 0, 0, 0.25)";
 const redBorder = "rgba(255, 110, 100, 0.5)";
 
-const uninstallBtnStyle: React.CSSProperties = {
-  background: redAccent,
+/** Install/uninstall buttons: grey with white text like Steam's unselected
+ *  Play button; their colour (and black text) only when focused. */
+const actionBtnStyle: React.CSSProperties = {
+  background: "#3d4450",
   border: "none",
   borderRadius: "2px",
   color: "#fff",
@@ -416,6 +418,24 @@ const uninstallBtnStyle: React.CSSProperties = {
   fontSize: "0.9em",
   fontWeight: "bold",
   width: "100%",
+};
+
+const actionBtnCss = `
+  .ez13-install-btn:focus, .ez13-install-btn.gpfocus { background: ${blueAccent} !important; color: #000 !important; box-shadow: rgba(0, 155, 255, 0.55) 0px 2px 12px !important; }
+  .ez13-uninstall-btn:focus, .ez13-uninstall-btn.gpfocus { background: ${redAccent} !important; color: #000 !important; box-shadow: rgba(255, 120, 120, 0.55) 0px 2px 12px !important; }
+`;
+
+/** Installer and uninstall boxes: always half the popup wide (two per row) */
+const optionBoxStyle: React.CSSProperties = {
+  flex: "0 0 calc(50% - 8px)",
+  width: "calc(50% - 8px)",
+  minWidth: 0,
+  boxSizing: "border-box",
+  display: "flex",
+  flexDirection: "column",
+  gap: "8px",
+  padding: "14px 16px",
+  borderRadius: "4px",
 };
 
 type InstallPhase = 'idle' | 'downloading' | 'checksum' | 'running' | 'done';
@@ -1029,86 +1049,86 @@ function InstallPopup({ game, steamId, onClose }: {
                     </>
                   )}
 
-                  {/* Uninstall (translation already installed) */}
+                  <style>{actionBtnCss}</style>
+
+                  {/* Uninstall (translation already installed): own row, same width as an installer box */}
                   {(registryEntry?.state === 'installed' || registryEntry?.state === 'updateAvailable') && (
-                    <div style={{
-                      marginBottom: "16px",
-                      padding: "12px 16px",
-                      borderTop: `1px solid ${redBorder}`,
-                      borderRadius: "4px",
-                      boxShadow: "0 2px 12px rgba(244, 67, 54, 0.12)",
-                      background: redFaint,
-                    }}>
-                      <style>{`.ez13-uninstall-btn:focus { background: #fbb !important; color: #000 !important; box-shadow: rgba(255, 120, 120, 0.55) 0px 2px 12px !important }`}</style>
-                      {!confirmUninstall ? (
-                        <DialogButton
-                          className="ez13-nav ez13-uninstall-btn"
-                          onClick={() => setConfirmUninstall(true)}
-                          style={uninstallBtnStyle}
-                        >
-                          DESINSTALATU ITZULPENA
-                        </DialogButton>
-                      ) : (
-                        <>
-                          <p style={{ margin: "0 0 10px", fontSize: "0.9em" }}>
-                            Steam-ek jokoaren fitxategiak egiaztatu eta jatorrizkoak berreskuratuko ditu. Baliteke zerbait deskargatu behar izatea. Jarraitu nahi duzu?
-                          </p>
-                          <Focusable flow-children="row" style={{ display: "flex", gap: "10px" }}>
+                    <div style={{ display: "flex", justifyContent: "center", marginBottom: "16px" }}>
+                      <div style={{
+                        ...optionBoxStyle,
+                        borderTop: `1px solid ${redBorder}`,
+                        boxShadow: "0 2px 12px rgba(244, 67, 54, 0.12)",
+                        background: redFaint,
+                      }}>
+                        <p style={{ margin: 0, color: redAccent, fontWeight: "bold", fontSize: "0.95em" }}>
+                          Desinstalatu euskarazko itzulpena
+                        </p>
+                        {!confirmUninstall ? (
+                          <>
+                            <p style={{ margin: 0, opacity: 0.8, fontSize: "0.85em" }}>
+                              Jokoaren fitxategiak leheneratuko dira, eta ezingo da euskaraz erabili.
+                            </p>
                             <DialogButton
-                              ref={uninstallConfirmRef}
                               className="ez13-nav ez13-uninstall-btn"
-                              onClick={() => {
-                                const verifying = uninstallTranslation(steamId);
-                                setConfirmUninstall(false);
-                                onClose();
-                                try {
-                                  toaster.toast({
-                                    title: verifying ? "Itzulpena desinstalatzen" : "Itzulpena ahaztuta",
-                                    body: verifying
-                                      ? `${game.title}: Steam jokoaren fitxategiak egiaztatzen ari da`
-                                      : `${game.title}: egiaztatu jokoaren fitxategiak eskuz (Propietateak > Instalatutako fitxategiak)`,
-                                    duration: 7000,
-                                  });
-                                } catch {}
-                              }}
-                              style={{ ...uninstallBtnStyle, flex: 1 }}
+                              onClick={() => setConfirmUninstall(true)}
+                              style={{ ...actionBtnStyle, marginTop: "auto" }}
                             >
-                              BAI, DESINSTALATU
+                              DESINSTALATU
                             </DialogButton>
-                            <DialogButton
-                              className="ez13-nav ez13-small-btn"
-                              onClick={() => setConfirmUninstall(false)}
-                              style={{ ...smallBtnStyle, flexShrink: 0 }}
-                            >
-                              Utzi
-                            </DialogButton>
-                          </Focusable>
-                        </>
-                      )}
+                          </>
+                        ) : (
+                          <>
+                            <p style={{ margin: 0, opacity: 0.8, fontSize: "0.85em" }}>
+                              Steam-ek jokoaren fitxategiak egiaztatu eta jatorrizkoak berreskuratuko ditu. Baliteke zerbait deskargatu behar izatea. Jarraitu nahi duzu?
+                            </p>
+                            <Focusable flow-children="row" style={{ display: "flex", gap: "10px", marginTop: "auto" }}>
+                              <DialogButton
+                                ref={uninstallConfirmRef}
+                                className="ez13-nav ez13-uninstall-btn"
+                                onClick={() => {
+                                  const verifying = uninstallTranslation(steamId);
+                                  setConfirmUninstall(false);
+                                  onClose();
+                                  try {
+                                    toaster.toast({
+                                      title: verifying ? "Itzulpena desinstalatzen" : "Itzulpena ahaztuta",
+                                      body: verifying
+                                        ? `${game.title}: Steam jokoaren fitxategiak egiaztatzen ari da`
+                                        : `${game.title}: egiaztatu jokoaren fitxategiak eskuz (Propietateak > Instalatutako fitxategiak)`,
+                                      duration: 7000,
+                                    });
+                                  } catch {}
+                                }}
+                                style={{ ...actionBtnStyle, flex: 1, minWidth: 0 }}
+                              >
+                                BAI, DESINSTALATU
+                              </DialogButton>
+                              <DialogButton
+                                className="ez13-nav ez13-small-btn"
+                                onClick={() => setConfirmUninstall(false)}
+                                style={{ ...smallBtnStyle, flexShrink: 0 }}
+                              >
+                                Utzi
+                              </DialogButton>
+                            </Focusable>
+                          </>
+                        )}
+                      </div>
                     </div>
                   )}
 
-                <div style={{
-                  display: "grid",
-                  gridTemplateColumns: game.installers.length === 1 ? "minmax(0, 1fr)" : "1fr 1fr",
-                  gap: "16px",
-                  ...(game.installers.length === 1 ? { maxWidth: "50%", margin: "0 auto" } : {}),
-                }}>
+                {/* Installer boxes: fixed half width, two per row, a lone one centred */}
+                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "16px" }}>
                   {game.installers.map((installer, idx) => (
                     <div
                       key={idx}
                       style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "8px",
-                        padding: "14px 16px",
+                        ...optionBoxStyle,
                         borderTop: `1px solid ${blueBorder}`,
-                        borderRadius: "4px",
                         boxShadow: `0 2px 12px rgba(0, 155, 255, 0.12)`,
                         background: blueFaint,
                       }}
                     >
-                      <style>{`.ez13-install-btn:focus { background: #adf !important; box-shadow: rgba(155, 155, 255, 0.55) 0px 2px 12px !important }`}</style>
                       <p style={{ margin: 0, color: blueAccent, fontWeight: "bold", fontSize: "0.95em" }}>
                         {installer.label}
                       </p>
@@ -1117,25 +1137,14 @@ function InstallPopup({ game, steamId, onClose }: {
                           {installer.description}
                         </p>
                       )}
-                        <DialogButton
-                          className="ez13-nav ez13-install-btn"
-                          preferredFocus={idx === 0}
-                          onClick={() => startInstaller(installer, steamId)}
-                          style={{
-                            marginTop: "4px",
-                            background: blueAccent,
-                            border: "none",
-                            borderRadius: "2px",
-                            color: "#000",
-                            padding: "8px 16px",
-                            cursor: "pointer",
-                            fontSize: "0.9em",
-                            fontWeight: "bold",
-                            width: "100%",
-                          }}
-                        >
-                          INSTALATU
-                        </DialogButton>
+                      <DialogButton
+                        className="ez13-nav ez13-install-btn"
+                        preferredFocus={idx === 0}
+                        onClick={() => startInstaller(installer, steamId)}
+                        style={{ ...actionBtnStyle, marginTop: "auto", cursor: "pointer" }}
+                      >
+                        INSTALATU
+                      </DialogButton>
                     </div>
                   ))}
                 </div>

@@ -725,8 +725,10 @@ const blueBorder = "rgba(0, 255, 255, 0.45)";
 const redAccent = "rgb(244, 67, 54)";
 const redFaint = "rgba(55, 0, 0, 0.25)";
 const redBorder = "rgba(255, 110, 100, 0.5)";
-const uninstallBtnStyle = {
-    background: redAccent,
+/** Install/uninstall buttons: grey with white text like Steam's unselected
+ *  Play button; their colour (and black text) only when focused. */
+const actionBtnStyle = {
+    background: "#3d4450",
     border: "none",
     borderRadius: "2px",
     color: "#fff",
@@ -734,6 +736,22 @@ const uninstallBtnStyle = {
     fontSize: "0.9em",
     fontWeight: "bold",
     width: "100%",
+};
+const actionBtnCss = `
+  .ez13-install-btn:focus, .ez13-install-btn.gpfocus { background: ${blueAccent} !important; color: #000 !important; box-shadow: rgba(0, 155, 255, 0.55) 0px 2px 12px !important; }
+  .ez13-uninstall-btn:focus, .ez13-uninstall-btn.gpfocus { background: ${redAccent} !important; color: #000 !important; box-shadow: rgba(255, 120, 120, 0.55) 0px 2px 12px !important; }
+`;
+/** Installer and uninstall boxes: always half the popup wide (two per row) */
+const optionBoxStyle = {
+    flex: "0 0 calc(50% - 8px)",
+    width: "calc(50% - 8px)",
+    minWidth: 0,
+    boxSizing: "border-box",
+    display: "flex",
+    flexDirection: "column",
+    gap: "8px",
+    padding: "14px 16px",
+    borderRadius: "4px",
 };
 function LoadingBar({ label }) {
     return (SP_JSX.jsxs("div", { style: { marginBottom: "8px" }, children: [SP_JSX.jsx("style", { children: `
@@ -1160,53 +1178,31 @@ function InstallPopup({ game, steamId, onClose }) {
                                             color: "#f44336",
                                             whiteSpace: "pre-wrap",
                                             wordBreak: "break-all",
-                                        }, children: result.errorMsg })), SP_JSX.jsx("div", { style: { marginTop: "12px", display: "flex", justifyContent: "flex-end" }, children: SP_JSX.jsx(DFL.DialogButton, { ref: closeBtnRef, className: "ez13-nav ez13-small-btn", preferredFocus: true, onClick: onClose, style: smallBtnStyle, children: "Itxi" }) })] })), phase === 'idle' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [registryEntry?.state !== 'installed' && registryEntry?.state !== 'updateAvailable' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px" }, children: "Instalatu itzulpena jokoa euskaraz erabili ahal izateko." }), SP_JSX.jsx("p", { style: { margin: "0 0 16px", opacity: 0.8, fontSize: "0.9em" }, children: "Itzulpena automatikoki instala dezakezu ondorengo instalazio aukeren bitartez." })] })), (registryEntry?.state === 'installed' || registryEntry?.state === 'updateAvailable') && (SP_JSX.jsxs("div", { style: {
-                                            marginBottom: "16px",
-                                            padding: "12px 16px",
-                                            borderTop: `1px solid ${redBorder}`,
-                                            borderRadius: "4px",
-                                            boxShadow: "0 2px 12px rgba(244, 67, 54, 0.12)",
-                                            background: redFaint,
-                                        }, children: [SP_JSX.jsx("style", { children: `.ez13-uninstall-btn:focus { background: #fbb !important; color: #000 !important; box-shadow: rgba(255, 120, 120, 0.55) 0px 2px 12px !important }` }), !confirmUninstall ? (SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-uninstall-btn", onClick: () => setConfirmUninstall(true), style: uninstallBtnStyle, children: "DESINSTALATU ITZULPENA" })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px", fontSize: "0.9em" }, children: "Steam-ek jokoaren fitxategiak egiaztatu eta jatorrizkoak berreskuratuko ditu. Baliteke zerbait deskargatu behar izatea. Jarraitu nahi duzu?" }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "row", style: { display: "flex", gap: "10px" }, children: [SP_JSX.jsx(DFL.DialogButton, { ref: uninstallConfirmRef, className: "ez13-nav ez13-uninstall-btn", onClick: () => {
-                                                                    const verifying = uninstallTranslation(steamId);
-                                                                    setConfirmUninstall(false);
-                                                                    onClose();
-                                                                    try {
-                                                                        toaster.toast({
-                                                                            title: verifying ? "Itzulpena desinstalatzen" : "Itzulpena ahaztuta",
-                                                                            body: verifying
-                                                                                ? `${game.title}: Steam jokoaren fitxategiak egiaztatzen ari da`
-                                                                                : `${game.title}: egiaztatu jokoaren fitxategiak eskuz (Propietateak > Instalatutako fitxategiak)`,
-                                                                            duration: 7000,
-                                                                        });
-                                                                    }
-                                                                    catch { }
-                                                                }, style: { ...uninstallBtnStyle, flex: 1 }, children: "BAI, DESINSTALATU" }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-small-btn", onClick: () => setConfirmUninstall(false), style: { ...smallBtnStyle, flexShrink: 0 }, children: "Utzi" })] })] }))] })), SP_JSX.jsx("div", { style: {
-                                            display: "grid",
-                                            gridTemplateColumns: game.installers.length === 1 ? "minmax(0, 1fr)" : "1fr 1fr",
-                                            gap: "16px",
-                                            ...(game.installers.length === 1 ? { maxWidth: "50%", margin: "0 auto" } : {}),
-                                        }, children: game.installers.map((installer, idx) => (SP_JSX.jsxs("div", { style: {
-                                                display: "flex",
-                                                flexDirection: "column",
-                                                gap: "8px",
-                                                padding: "14px 16px",
+                                        }, children: result.errorMsg })), SP_JSX.jsx("div", { style: { marginTop: "12px", display: "flex", justifyContent: "flex-end" }, children: SP_JSX.jsx(DFL.DialogButton, { ref: closeBtnRef, className: "ez13-nav ez13-small-btn", preferredFocus: true, onClick: onClose, style: smallBtnStyle, children: "Itxi" }) })] })), phase === 'idle' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [registryEntry?.state !== 'installed' && registryEntry?.state !== 'updateAvailable' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px" }, children: "Instalatu itzulpena jokoa euskaraz erabili ahal izateko." }), SP_JSX.jsx("p", { style: { margin: "0 0 16px", opacity: 0.8, fontSize: "0.9em" }, children: "Itzulpena automatikoki instala dezakezu ondorengo instalazio aukeren bitartez." })] })), SP_JSX.jsx("style", { children: actionBtnCss }), (registryEntry?.state === 'installed' || registryEntry?.state === 'updateAvailable') && (SP_JSX.jsx("div", { style: { display: "flex", justifyContent: "center", marginBottom: "16px" }, children: SP_JSX.jsxs("div", { style: {
+                                                ...optionBoxStyle,
+                                                borderTop: `1px solid ${redBorder}`,
+                                                boxShadow: "0 2px 12px rgba(244, 67, 54, 0.12)",
+                                                background: redFaint,
+                                            }, children: [SP_JSX.jsx("p", { style: { margin: 0, color: redAccent, fontWeight: "bold", fontSize: "0.95em" }, children: "Desinstalatu euskarazko itzulpena" }), !confirmUninstall ? (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.85em" }, children: "Jokoaren fitxategiak leheneratuko dira, eta ezingo da euskaraz erabili." }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-uninstall-btn", onClick: () => setConfirmUninstall(true), style: { ...actionBtnStyle, marginTop: "auto" }, children: "DESINSTALATU" })] })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.85em" }, children: "Steam-ek jokoaren fitxategiak egiaztatu eta jatorrizkoak berreskuratuko ditu. Baliteke zerbait deskargatu behar izatea. Jarraitu nahi duzu?" }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "row", style: { display: "flex", gap: "10px", marginTop: "auto" }, children: [SP_JSX.jsx(DFL.DialogButton, { ref: uninstallConfirmRef, className: "ez13-nav ez13-uninstall-btn", onClick: () => {
+                                                                        const verifying = uninstallTranslation(steamId);
+                                                                        setConfirmUninstall(false);
+                                                                        onClose();
+                                                                        try {
+                                                                            toaster.toast({
+                                                                                title: verifying ? "Itzulpena desinstalatzen" : "Itzulpena ahaztuta",
+                                                                                body: verifying
+                                                                                    ? `${game.title}: Steam jokoaren fitxategiak egiaztatzen ari da`
+                                                                                    : `${game.title}: egiaztatu jokoaren fitxategiak eskuz (Propietateak > Instalatutako fitxategiak)`,
+                                                                                duration: 7000,
+                                                                            });
+                                                                        }
+                                                                        catch { }
+                                                                    }, style: { ...actionBtnStyle, flex: 1, minWidth: 0 }, children: "BAI, DESINSTALATU" }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-small-btn", onClick: () => setConfirmUninstall(false), style: { ...smallBtnStyle, flexShrink: 0 }, children: "Utzi" })] })] }))] }) })), SP_JSX.jsx("div", { style: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "16px" }, children: game.installers.map((installer, idx) => (SP_JSX.jsxs("div", { style: {
+                                                ...optionBoxStyle,
                                                 borderTop: `1px solid ${blueBorder}`,
-                                                borderRadius: "4px",
                                                 boxShadow: `0 2px 12px rgba(0, 155, 255, 0.12)`,
                                                 background: blueFaint,
-                                            }, children: [SP_JSX.jsx("style", { children: `.ez13-install-btn:focus { background: #adf !important; box-shadow: rgba(155, 155, 255, 0.55) 0px 2px 12px !important }` }), SP_JSX.jsx("p", { style: { margin: 0, color: blueAccent, fontWeight: "bold", fontSize: "0.95em" }, children: installer.label }), installer.description && (SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.85em" }, children: installer.description })), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-install-btn", preferredFocus: idx === 0, onClick: () => startInstaller(installer, steamId), style: {
-                                                        marginTop: "4px",
-                                                        background: blueAccent,
-                                                        border: "none",
-                                                        borderRadius: "2px",
-                                                        color: "#000",
-                                                        padding: "8px 16px",
-                                                        cursor: "pointer",
-                                                        fontSize: "0.9em",
-                                                        fontWeight: "bold",
-                                                        width: "100%",
-                                                    }, children: "INSTALATU" })] }, idx))) })] }))] }))] })] }));
+                                            }, children: [SP_JSX.jsx("p", { style: { margin: 0, color: blueAccent, fontWeight: "bold", fontSize: "0.95em" }, children: installer.label }), installer.description && (SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.85em" }, children: installer.description })), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-install-btn", preferredFocus: idx === 0, onClick: () => startInstaller(installer, steamId), style: { ...actionBtnStyle, marginTop: "auto", cursor: "pointer" }, children: "INSTALATU" })] }, idx))) })] }))] }))] })] }));
 }
 // --- Badge (injected into game header via route patch) ---
 function InlineGameBadge({ steamId }) {
