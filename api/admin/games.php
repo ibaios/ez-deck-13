@@ -84,6 +84,22 @@ function compute_checksum($url) {
     return hash_final($ctx);
 }
 
+// Where an installer can run ("<os>-<arch>"); the plugin compares it with the device.
+$PLATFORMS = [
+    'linux-x64'   => 'GNU/Linux eta Steam Deck',
+    'linux-arm64' => 'Mugikorrak (ARM)',
+    'windows-x64' => 'Windows',
+];
+
+// Platforms an installer declares. Old entries have none: the plugin treats
+// them as "linux-any", i.e. both Linux architectures.
+function installer_platforms($inst) {
+    global $PLATFORMS;
+    $list = is_array($inst['platforms'] ?? null) ? $inst['platforms'] : [];
+    if (!$list || in_array('linux-any', $list, true)) $list = array_merge($list, ['linux-x64', 'linux-arm64']);
+    return array_values(array_intersect(array_keys($PLATFORMS), $list));
+}
+
 // URLs whose checksum could not be computed during this request.
 $checksumErrors = [];
 
@@ -115,6 +131,8 @@ function collect_installers() {
             'checksum'               => $checksum,
             'command'                => trim($inst['command'] ?? ''),
             'postInstallInstructions'=> trim($inst['postInstallInstructions'] ?? ''),
+            'platforms'              => array_values(array_intersect(array_keys($GLOBALS['PLATFORMS']),
+                                            is_array($inst['platforms'] ?? null) ? $inst['platforms'] : [])),
         ];
     }
     return $installers;
@@ -210,7 +228,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="admin.css?v=2">
+<link rel="stylesheet" href="admin.css?v=3">
 </head>
 <body>
 
@@ -319,7 +337,25 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 
 <!-- GAMES LIST -->
 <div class="card">
-  <h2>Jokoen zerrenda <span class="count"><?= count($games) ?></span></h2>
+  <h2>Jokoen zerrenda <span class="count" id="games-count"><?= count($games) ?></span></h2>
+  <div class="filter-bar">
+    <input type="search" id="filter-text" placeholder="Bilatu izena, Steam ID, egilea…" aria-label="Bilatu">
+    <select id="filter-flag" aria-label="Ezaugarria">
+      <option value="">Ezaugarri guztiak</option>
+      <option value="official">Ofizialak</option>
+      <option value="unofficial">Ez ofizialak</option>
+      <option value="dlc">DLCak</option>
+      <option value="demo">Demoak</option>
+      <option value="noinst">Instalatzailerik gabe</option>
+    </select>
+    <select id="filter-platform" aria-label="Plataforma">
+      <option value="">Plataforma guztiak</option>
+      <?php foreach ($PLATFORMS as $key => $name): ?>
+        <option value="<?= $key ?>"><?= $key ?> (<?= htmlspecialchars($name) ?>)</option>
+      <?php endforeach; ?>
+    </select>
+  </div>
+  <p class="installer-empty" id="filter-empty" hidden>Ez dago iragazkiarekin bat datorren jokorik.</p>
   <div class="table-wrap">
   <table>
     <thead>
@@ -332,13 +368,27 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
         <th>DLC</th>
         <th>Demo</th>
         <th>Inst.</th>
+        <th>Plataformak</th>
         <th>Eguneratuta</th>
         <th>Ekintzak</th>
       </tr>
     </thead>
     <tbody>
-    <?php foreach ($games as $g): ?>
-      <tr>
+    <?php foreach ($games as $g):
+        $gPlatforms = [];
+        foreach ($g['installers'] ?? [] as $inst) $gPlatforms = array_merge($gPlatforms, installer_platforms($inst));
+        $gPlatforms = array_values(array_intersect(array_keys($PLATFORMS), $gPlatforms));
+        $flags = array_filter([
+            !empty($g['official']) ? 'official' : 'unofficial',
+            !empty($g['dlc']) ? 'dlc' : '',
+            !empty($g['demo']) ? 'demo' : '',
+            empty($g['installers']) ? 'noinst' : '',
+        ]);
+        $search = implode(' ', [$g['id'] ?? '', $g['steamId'] ?? '', $g['title'] ?? '', $g['author'] ?? '']);
+    ?>
+      <tr data-search="<?= htmlspecialchars($search) ?>"
+          data-flags="<?= implode(' ', $flags) ?>"
+          data-platforms="<?= implode(' ', $gPlatforms) ?>">
         <td class="num"><?= $g['id'] ?></td>
         <td class="mono"><?= htmlspecialchars($g['steamId'] ?? '') ?></td>
         <td><?= htmlspecialchars($g['title'] ?? '') ?></td>
@@ -347,6 +397,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
         <td><?= !empty($g['dlc'])      ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
         <td><?= !empty($g['demo'])     ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
         <td class="num"><?= count($g['installers'] ?? []) ?></td>
+        <td class="platforms"><?php foreach ($gPlatforms as $pl): ?><span class="badge badge-platform"><?= $pl ?></span><?php endforeach; ?></td>
         <td class="mono"><?= htmlspecialchars($g['lastUpdated'] ?? '') ?></td>
         <td class="actions">
           <a href="games.php?source=<?= $sourceIndex ?>&edit=<?= $g['id'] ?>" class="btn btn-secondary btn-small">Editatu</a>
@@ -366,6 +417,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 
 <script>
 const INITIAL_INSTALLERS = <?= $formInstallers ?>;
+const PLATFORMS = <?= json_encode($PLATFORMS, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 let installerCount = 0;
 
 function installerLabel(inst) {
@@ -376,6 +428,13 @@ function addInstaller(data) {
     const list = document.getElementById('installers-list');
     const idx = installerCount++;
     const d = data || {};
+    // New installer: linux-x64. Saved one without platforms: both Linux (what the plugin assumes).
+    let platforms = Array.isArray(d.platforms) && d.platforms.length ? d.platforms.slice()
+                  : (data ? ['linux-x64', 'linux-arm64'] : ['linux-x64']);
+    if (platforms.includes('linux-any')) platforms.push('linux-x64', 'linux-arm64');
+    const platformChecks = Object.entries(PLATFORMS).map(([key, name]) => `
+              <label><input type="checkbox" name="installers[${idx}][platforms][]" value="${key}"
+                     ${platforms.includes(key) ? 'checked' : ''}> <code>${key}</code> ${escHtml(name)}</label>`).join('');
 
     const block = document.createElement('div');
     block.className = 'installer-block';
@@ -401,6 +460,16 @@ function addInstaller(data) {
             <input type="text" name="installers[${idx}][label]" value="${escAttr(d.label||'')}"
                    oninput="updateInstallerLabel(${idx}, this.value)" placeholder="Instalatu gaztelania ordezkatuta">
           </div>
+        </div>
+        <div class="field platforms-field">
+          <label>Plataformak (platforms)</label>
+          <div class="check-group">${platformChecks}
+          </div>
+          <p class="hint">Non exekuta daiteke instalatzailea? Markatu dagozkion guztiak; gailu horietan bakarrik agertuko da.<br>
+            <code>linux-x64</code>: GNU/Linux banaketa arruntak (ordenagailuak) eta Steam Deck.<br>
+            <code>linux-arm64</code>: gailu mugikorrak (adb. Android telefonoak, DroidDeck bidez).<br>
+            <code>windows-x64</code>: Windows.<br>
+            Bash script hutsa bada, bi Linux aukerak markatu. Programa exekutagarri bat deskargatzen badu (adb. ItzulTool), markatu programa horren bertsioa duten plataformak bakarrik.</p>
         </div>
         <div class="field">
           <label>Deskribapena (description)</label>
@@ -456,8 +525,56 @@ function escAttr(str) {
     return String(str).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
+// Every installer must say where it runs
+document.getElementById('game-form').addEventListener('submit', e => {
+    for (const block of document.querySelectorAll('#installers-list .installer-block')) {
+        if (!block.querySelector('.platforms-field input:checked')) {
+            e.preventDefault();
+            const body = block.querySelector('.installer-body');
+            if (body.classList.contains('collapsed')) toggleInstaller(Number(block.id.replace('installer-', '')));
+            block.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            alert('Instalatzaile bakoitzak plataforma bat behintzat izan behar du.');
+            return;
+        }
+    }
+});
+
 // Render existing installers on page load
 INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));
+
+// ── Games list filter (kept across reloads, e.g. after saving) ──
+(function () {
+    const text = document.getElementById('filter-text');
+    const flag = document.getElementById('filter-flag');
+    const platform = document.getElementById('filter-platform');
+    const rows = Array.from(document.querySelectorAll('table tbody tr'));
+    for (const row of rows) row.dataset.search = row.dataset.search.toLowerCase();
+    const count = document.getElementById('games-count');
+    const empty = document.getElementById('filter-empty');
+    const KEY = 'ezdeck13-admin-filter';
+
+    function apply() {
+        const words = text.value.toLowerCase().split(/\s+/).filter(Boolean);
+        let shown = 0;
+        for (const row of rows) {
+            const ok = words.every(w => row.dataset.search.includes(w))
+                && (!flag.value || row.dataset.flags.split(' ').includes(flag.value))
+                && (!platform.value || row.dataset.platforms.split(' ').includes(platform.value));
+            row.hidden = !ok;
+            if (ok) shown++;
+        }
+        count.textContent = shown === rows.length ? rows.length : shown + ' / ' + rows.length;
+        empty.hidden = shown > 0 || rows.length === 0;
+        try { sessionStorage.setItem(KEY, JSON.stringify({ t: text.value, f: flag.value, p: platform.value })); } catch {}
+    }
+
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+        if (saved) { text.value = saved.t || ''; flag.value = saved.f || ''; platform.value = saved.p || ''; }
+    } catch {}
+    [text, flag, platform].forEach(el => el.addEventListener('input', apply));
+    apply();
+})();
 </script>
 
 </main>

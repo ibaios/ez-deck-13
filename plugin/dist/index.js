@@ -425,6 +425,31 @@ function saveRegistry(reg) {
     }
     catch { }
 }
+// --- Platform: which installers can run on this device ---
+// "<os>-<arch>" from the backend (e.g. linux-x64, linux-arm64 on DroidDeck);
+// null until known, or if the backend could not say.
+let hostPlatform = null;
+let hostPlatformPromise = null;
+function loadHostPlatform() {
+    if (!hostPlatformPromise) {
+        hostPlatformPromise = call("get_platform")
+            .then(p => (hostPlatform = typeof p === 'string' && p ? p : null))
+            .catch(e => { reportError("core", e, "get_platform"); hostPlatformPromise = null; return null; });
+    }
+    return hostPlatformPromise;
+}
+function installerFits(installer, host) {
+    if (!host)
+        return true; // unknown device: show everything, as old versions did
+    const platforms = Array.isArray(installer.platforms) && installer.platforms.length > 0
+        ? installer.platforms
+        : ['linux-any'];
+    const os = host.split('-')[0];
+    const accepted = new Set([host, `${os}-any`]);
+    if (host === 'windows-arm64')
+        accepted.add('windows-x64'); // Windows on ARM runs x64 programs
+    return platforms.some(p => accepted.has(p));
+}
 // Map steamId -> full game data
 const localizedGamesMap = new Map();
 let initPromise = null;
@@ -1093,6 +1118,9 @@ function InstallPopup({ game, steamId, onClose }) {
     const navRootRef = SP_REACT.useRef(null);
     const [registryEntry, setRegistryEntry] = SP_REACT.useState(() => loadRegistry().get(steamId));
     const installed = isGameInstalled(steamId);
+    const [platform, setPlatform] = SP_REACT.useState(hostPlatform);
+    SP_REACT.useEffect(() => { loadHostPlatform().then(setPlatform); }, []);
+    const installers = game.installers.filter(i => installerFits(i, platform));
     // Sync with module-level install progress
     SP_REACT.useEffect(() => {
         return subscribeInstall(steamId, () => {
@@ -1176,7 +1204,7 @@ function InstallPopup({ game, steamId, onClose }) {
             color: "rgba(255, 255, 255, 0.9)",
             fontSize: "0.9em",
             lineHeight: "1.6",
-        }, children: [SP_JSX.jsx("style", { children: `.ez13-small-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }` }), SP_JSX.jsxs("div", { style: { padding: "0 0 14px", flexShrink: 0, display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "16px" }, children: [SP_JSX.jsx("h3", { style: { color: accent, margin: 0, fontSize: "1.2em" }, children: game.title }), game.author && (SP_JSX.jsxs("span", { style: { flexShrink: 0, fontSize: "0.85em", opacity: 0.7, textAlign: "right" }, children: ["Itzulpena: ", SP_JSX.jsx("strong", { children: game.author })] }))] }), SP_JSX.jsxs("div", { className: "ez13-scroll", style: { overflowY: "auto", padding: "0 0 4px" }, children: [!installed && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoa euskaraz jartzeko, ", SP_JSX.jsx("strong", { children: "lehenengo instalatu" }), " egin beharko duzu. Instala ezazu, eta sakatu berriro botoia."] })), installed && game.official && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoaren euskarazko ", SP_JSX.jsx("strong", { children: "itzulpena ofizialki gehituta" }), " dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan."] })), installed && !game.official && game.installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("p", { style: { margin: "0 0 12px" }, children: ["Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako ", SP_JSX.jsx("strong", { children: "argibideak" }), ", zeure kabuz instala dezazun:"] }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && game.installers.length > 0 && (SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [registryEntry?.state === 'installed' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
+        }, children: [SP_JSX.jsx("style", { children: `.ez13-small-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }` }), SP_JSX.jsxs("div", { style: { padding: "0 0 14px", flexShrink: 0, display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "16px" }, children: [SP_JSX.jsx("h3", { style: { color: accent, margin: 0, fontSize: "1.2em" }, children: game.title }), game.author && (SP_JSX.jsxs("span", { style: { flexShrink: 0, fontSize: "0.85em", opacity: 0.7, textAlign: "right" }, children: ["Itzulpena: ", SP_JSX.jsx("strong", { children: game.author })] }))] }), SP_JSX.jsxs("div", { className: "ez13-scroll", style: { overflowY: "auto", padding: "0 0 4px" }, children: [!installed && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoa euskaraz jartzeko, ", SP_JSX.jsx("strong", { children: "lehenengo instalatu" }), " egin beharko duzu. Instala ezazu, eta sakatu berriro botoia."] })), installed && game.official && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoaren euskarazko ", SP_JSX.jsx("strong", { children: "itzulpena ofizialki gehituta" }), " dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan."] })), installed && !game.official && game.installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("p", { style: { margin: "0 0 12px" }, children: ["Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako ", SP_JSX.jsx("strong", { children: "argibideak" }), ", zeure kabuz instala dezazun:"] }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && game.installers.length > 0 && installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("p", { style: { margin: "0 0 12px" }, children: ["Itzulpen honen instalatzaileak ez dira gailu honetan (", platform, ") ibiltzen.", game.instructions && SP_JSX.jsxs(SP_JSX.Fragment, { children: [" Hauek dira itzultzaileak emandako ", SP_JSX.jsx("strong", { children: "argibideak" }), ", zeure kabuz instala dezazun:"] })] }), game.instructions && SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && installers.length > 0 && (SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [registryEntry?.state === 'installed' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
                                     marginBottom: "16px",
                                     padding: "0",
                                 }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Dagoeneko instalatu duzu itzulpena" }), SP_JSX.jsxs("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: ["Jokoa edo itzulpena ez badabiltza behar bezala, ", SP_JSX.jsx("strong", { children: "itzulpena desinstala dezakezu" }), " hasierako egoerara itzultzeko. Edo bestela, ", SP_JSX.jsx("strong", { children: "itzulpena berrinstala dezakezu" }), " behean dituzun aukerekin. Halere arazoa konpontzen ez bada, jarri gurekin harremanetan lagun zaitzagun."] })] })), registryEntry?.state === 'updateAvailable' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
@@ -1245,7 +1273,7 @@ function InstallPopup({ game, steamId, onClose }) {
                                                                             });
                                                                         }
                                                                         catch { }
-                                                                    }, style: { ...actionBtnStyle, flex: 1, minWidth: 0 }, children: "BAI, DESINSTALATU" }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-small-btn", onClick: () => setConfirmUninstall(false), style: { ...smallBtnStyle, flexShrink: 0 }, children: "Utzi" })] })] }))] }) })), SP_JSX.jsx("div", { style: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "16px" }, children: game.installers.map((installer, idx) => (SP_JSX.jsxs("div", { style: {
+                                                                    }, style: { ...actionBtnStyle, flex: 1, minWidth: 0 }, children: "BAI, DESINSTALATU" }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-small-btn", onClick: () => setConfirmUninstall(false), style: { ...smallBtnStyle, flexShrink: 0 }, children: "Utzi" })] })] }))] }) })), SP_JSX.jsx("div", { style: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "16px" }, children: installers.map((installer, idx) => (SP_JSX.jsxs("div", { style: {
                                                 ...optionBoxStyle,
                                                 borderTop: `1px solid ${blueBorder}`,
                                                 boxShadow: `0 2px 12px rgba(0, 155, 255, 0.12)`,
@@ -1953,6 +1981,7 @@ var index = definePlugin(() => {
     // Each setup step is isolated: if one fails, the others (and Steam) keep working.
     const libraryPatch = attempt("library", "addPatch", null, () => patchLibrary());
     const gameDetailsPatch = attempt("badge", "addPatch", null, () => patchGameDetailsRoute());
+    loadHostPlatform(); // ready before the first install popup opens
     let initTriggered = false;
     const interval = setInterval(() => {
         attempt("core", "initInterval", undefined, () => {

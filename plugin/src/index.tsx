@@ -40,6 +40,9 @@ interface Installer {
   /** Only used by "shell" installers; "app" installers run the downloaded file */
   command: string;
   postInstallInstructions: string;
+  /** Where the installer runs: "linux-x64", "linux-arm64", "windows-x64"…
+   *  Missing/empty on old entries, which means "linux-any" (a plain script). */
+  platforms?: string[];
 }
 
 interface LocalizedGame {
@@ -110,6 +113,33 @@ function saveRegistry(reg: Map<string, RegistryEntry>): void {
   try {
     localStorage.setItem(REGISTRY_KEY, JSON.stringify(Array.from(reg.values())));
   } catch {}
+}
+
+// --- Platform: which installers can run on this device ---
+
+// "<os>-<arch>" from the backend (e.g. linux-x64, linux-arm64 on DroidDeck);
+// null until known, or if the backend could not say.
+let hostPlatform: string | null = null;
+let hostPlatformPromise: Promise<string | null> | null = null;
+
+function loadHostPlatform(): Promise<string | null> {
+  if (!hostPlatformPromise) {
+    hostPlatformPromise = call<[], string>("get_platform")
+      .then(p => (hostPlatform = typeof p === 'string' && p ? p : null))
+      .catch(e => { reportError("core", e, "get_platform"); hostPlatformPromise = null; return null; });
+  }
+  return hostPlatformPromise;
+}
+
+function installerFits(installer: Installer, host: string | null): boolean {
+  if (!host) return true; // unknown device: show everything, as old versions did
+  const platforms = Array.isArray(installer.platforms) && installer.platforms.length > 0
+    ? installer.platforms
+    : ['linux-any'];
+  const os = host.split('-')[0];
+  const accepted = new Set([host, `${os}-any`]);
+  if (host === 'windows-arm64') accepted.add('windows-x64'); // Windows on ARM runs x64 programs
+  return platforms.some(p => accepted.has(p));
 }
 
 // Map steamId -> full game data
@@ -771,6 +801,9 @@ function InstallPopup({ game, steamId, onClose }: {
   const navRootRef = useRef<HTMLDivElement>(null);
   const [registryEntry, setRegistryEntry] = useState<RegistryEntry | undefined>(() => loadRegistry().get(steamId));
   const installed = isGameInstalled(steamId);
+  const [platform, setPlatform] = useState<string | null>(hostPlatform);
+  useEffect(() => { loadHostPlatform().then(setPlatform); }, []);
+  const installers = game.installers.filter(i => installerFits(i, platform));
 
   // Sync with module-level install progress
   useEffect(() => {
@@ -896,8 +929,19 @@ function InstallPopup({ game, steamId, onClose }: {
             </>
           )}
 
+          {/* Case 3b: installers exist, but none runs on this device */}
+          {installed && !game.official && game.installers.length > 0 && installers.length === 0 && (
+            <>
+              <p style={{ margin: "0 0 12px" }}>
+                Itzulpen honen instalatzaileak ez dira gailu honetan ({platform}) ibiltzen.
+                {game.instructions && <> Hauek dira itzultzaileak emandako <strong>argibideak</strong>, zeure kabuz instala dezazun:</>}
+              </p>
+              {game.instructions && <p style={{ margin: 0, opacity: 0.8 }}>{game.instructions}</p>}
+            </>
+          )}
+
           {/* Case 4: has installers */}
-          {installed && !game.official && game.installers.length > 0 && (
+          {installed && !game.official && installers.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column" }}>
 
               {/* Already installed notice */}
@@ -1158,7 +1202,7 @@ function InstallPopup({ game, steamId, onClose }: {
 
                 {/* Installer boxes: fixed half width, two per row, a lone one centred */}
                 <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "16px" }}>
-                  {game.installers.map((installer, idx) => (
+                  {installers.map((installer, idx) => (
                     <div
                       key={idx}
                       style={{
@@ -2197,6 +2241,7 @@ export default definePlugin(() => {
   // Each setup step is isolated: if one fails, the others (and Steam) keep working.
   const libraryPatch = attempt("library", "addPatch", null, () => patchLibrary());
   const gameDetailsPatch = attempt("badge", "addPatch", null, () => patchGameDetailsRoute());
+  loadHostPlatform(); // ready before the first install popup opens
 
   let initTriggered = false;
   const interval = setInterval(() => {

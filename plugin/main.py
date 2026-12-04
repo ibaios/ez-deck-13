@@ -1,5 +1,6 @@
 import asyncio
 import os
+import platform
 import re
 import shlex
 import shutil
@@ -11,6 +12,17 @@ import decky
 
 
 class Plugin:
+    async def get_platform(self):
+        """Where installers run, as the API names it: "<os>-<arch>", e.g. linux-x64.
+        DroidDeck reports linux-arm64: its installers run in a Debian arm64 userland."""
+        system = platform.system().lower()
+        machine = platform.machine().lower()
+        arch = {
+            "x86_64": "x64", "amd64": "x64",
+            "aarch64": "arm64", "arm64": "arm64", "armv8l": "arm64",
+        }.get(machine, machine)
+        return f"{system}-{arch}"
+
     async def get_game_install_path(self, steam_id: str):
         """Find the install directory of a Steam game by appId."""
         home = os.path.expanduser("~")

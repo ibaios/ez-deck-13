@@ -399,6 +399,7 @@ bash ./hollow-knight-eu.sh
           <tr><td><code>checksum</code></td><td>Fitxategiaren SHA-256a. games.php-k kalkulatzen du gordetzean.</td></tr>
           <tr><td><code>command</code></td><td>Exekutatu beharreko komandoa. <code>$(gamedir)</code> jokoaren karpetarekin ordezkatzen da.</td></tr>
           <tr><td><code>postInstallInstructions</code></td><td>Ondo amaitzean erakusten den mezua.</td></tr>
+          <tr><td><code>platforms</code></td><td>Instalatzailea non exekuta daitekeen: <code>linux-x64</code> (GNU/Linux eta Steam Deck), <code>linux-arm64</code> (gailu mugikorrak, adb. DroidDeck) edo <code>windows-x64</code>. Pluginak gailuarekin bat datozenak bakarrik erakusten ditu. Ez badago, <code>linux-any</code> dela ulertzen da (Linux, edozein arkitektura). Pluginaren bertsio zaharrek ez dute kontuan hartzen, eta instalatzaile guztiak erakusten dituzte.</td></tr>
         </tbody>
       </table>
     </div>
@@ -415,7 +416,8 @@ bash ./hollow-knight-eu.sh
     <span class="k">"url"</span>: <span class="s">"https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu.sh"</span>,
     <span class="k">"checksum"</span>: <span class="s">"9f2c…e41a"</span>,
     <span class="k">"command"</span>: <span class="s">"bash ./hollow-knight-eu.sh es $(gamedir)/hollow_knight_Data"</span>,
-    <span class="k">"postInstallInstructions"</span>: <span class="s">"Jokoa gaztelaniaz konfiguratuta bazeneukan…"</span>
+    <span class="k">"postInstallInstructions"</span>: <span class="s">"Jokoa gaztelaniaz konfiguratuta bazeneukan…"</span>,
+    <span class="k">"platforms"</span>: [<span class="s">"linux-x64"</span>, <span class="s">"linux-arm64"</span>]
   }],
   <span class="k">"lastUpdated"</span>: <span class="s">"2026-03-14"</span>
 }</code></pre>

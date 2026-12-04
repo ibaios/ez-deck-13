@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-    <link rel="stylesheet" href="admin.css?v=2">
+    <link rel="stylesheet" href="admin.css?v=3">
   </head>
   <body>
 
@@ -44,6 +44,10 @@
               <label class="radio-option">
                 <input type="radio" name="sistema" value="linux" required checked>
                 GNU/Linux + Steam Deck
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="sistema" value="arm">
+                Mugikorrak (ARM)
               </label>
               <label class="radio-option">
                 <input type="radio" name="sistema" value="windows">
@@ -509,8 +513,8 @@
         el.addEventListener('change', updateSistema);
       });
       function updateSistema() {
-        document.getElementById('sistema-izena').textContent =
-          radioVal('sistema') === 'windows' ? 'Windows' : 'GNU/Linux + Steam Deck';
+        var izenak = { linux: 'GNU/Linux + Steam Deck', arm: 'Mugikorrak (ARM)', windows: 'Windows' };
+        document.getElementById('sistema-izena').textContent = izenak[radioVal('sistema')] || izenak.linux;
       }
 
       // ── Initial render ───────────────────────────────────────────────────
@@ -550,8 +554,10 @@
         lines.push('');
 
         if (isUnity) {
-          lines.push('itzultool_version=0.4');
-          lines.push('itzultool_filename=itzultool-"$itzultool_version"-linux-x64');
+          lines.push('itzultool_version=0.5');
+          // GNU/Linux eta Steam Deck: x64; mugikorrak: arm64
+          var itzultoolArch = radioVal('sistema') === 'arm' ? 'linux-arm64' : 'linux-x64';
+          lines.push('itzultool_filename=itzultool-runtime-"$itzultool_version"-' + itzultoolArch);
         }
 
         lines.push('tempfolder=' + sanitizeGameName(getVal('joko-izena')) + '-eu-instalazioa');
@@ -1131,8 +1137,8 @@
         lines.push('');
 
         if (isUnity) {
-          lines.push('set "itzultool_version=0.4"');
-          lines.push('set "itzultool_filename=itzultool-%itzultool_version%-win-x64.exe"');
+          lines.push('set "itzultool_version=0.5"');
+          lines.push('set "itzultool_filename=itzultool-runtime-%itzultool_version%-win-x64.exe"');
         }
 
         lines.push('set "tempfolder=%TEMP%\\' + sanitizeGameName(getVal('joko-izena')) + '-eu-instalazioa"');
@@ -1585,7 +1591,8 @@
       form.addEventListener('submit', function () {
         var isWindows = radioVal('sistema') === 'windows';
         var script = isWindows ? generateBatScript() : generateScript();
-        var filename = sanitizeGameName(getVal('joko-izena')) + '-eu-instalatzailea' + (isWindows ? '.bat' : '.sh');
+        var platform = { linux: 'linux-x64', arm: 'linux-arm64', windows: 'win-x64' }[radioVal('sistema')] || 'linux-x64';
+        var filename = sanitizeGameName(getVal('joko-izena')) + '-eu-' + platform + (isWindows ? '.bat' : '.sh');
         var blob = new Blob([script], { type: isWindows ? 'application/x-bat' : 'text/x-shellscript' });
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
