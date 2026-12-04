@@ -68,19 +68,33 @@
     <div class="chapter-head">
       <span class="chapter-num">1 / 6</span>
       <h2>Decky plugina</h2>
-      <p>Steam Deck-eko Gaming Mode-n bertan bizi da. Jokalariak ez du inoiz terminalik ikusi behar.</p>
+      <p>Steam Deck-eko interfazetik bertatik euskaraz dauden jokoak zeintzuk diren ikusteko eta itzulpena instalatzeko plugina, Decky Loader plugin-kudeatzaile ezaguna baliatuta.</p>
+      <p>Jokalariak ez du inoiz terminalik ikusi beharko, mahaigain modura joan beharko, edo jokoaren karpeta aurkitzen aritu beharko.</p>
     </div>
 
     <div class="grid two">
       <div class="card">
         <span class="file">src/index.tsx · TypeScript / React</span>
         <h4>Frontend-a</h4>
-        <p>Steam-en interfazearen barruan. APIari galdetu, burbuila, leihoak, liburutegiko atala eta ezarpenak.</p>
+        <p>Steam-en interfazearen barruan.</p>
+        <ul>
+          <li>APIari galdetuz jokoen informazioa eskuratu</li>
+          <li>Jokoaren pantailan burbuila bat erakutsi itzulpena kudeatzeko</li>
+          <li>Itzulpena erraz instalatu edo desinstalatzeko aukera</li>
+          <li>Liburutegian euskarazko jokoen atalak: erositakoak eta erosi gabeak</li>
+          <li>Ezarpenak eta jakinarazpenak Steam-en interfazean integratuta</li>
+        </ul>
       </div>
       <div class="card">
         <span class="file">main.py · Python</span>
         <h4>Backend-a</h4>
-        <p>Sistemarekin lan egiten du: jokoaren karpeta bilatu, deskargatu, SHA-256a kalkulatu eta prozesuak exekutatu.</p>
+        <p>Sistemarekin lan egiten du:</p>
+        <ul>
+            <li>jokoaren karpeta bilatu</li>
+            <li>itzulpena deskargatu</li>
+            <li>SHA-256a kalkulatuz deskarga ondo egin dela egiaztatu</li>
+            <li>prozesuak exekutatu.</li>
+        </ul>
       </div>
     </div>
 
@@ -92,12 +106,17 @@
       </figure>
 
       <figure class="shot">
-        <img class="screen" src="2-liburutegia-euskaraz.jpg" width="1280" height="800" loading="lazy" alt="Steam Deck-eko liburutegia, Euskaraz fitxa hautatuta, 19 jokorekin.">
-        <figcaption>Liburutegiko "Euskaraz" atala: euskaraz dauden jokoak.</figcaption>
+        <img class="screen" src="2-liburutegia-euskaraz.jpg" width="1280" height="800" loading="lazy" alt="Steam Deck-eko liburutegia, Euskaraz fitxa hautatuta, 38 jokorekin.">
+        <figcaption>Liburutegiko "Euskaraz" atala: dituzun jokoen artetik, euskaraz daudenak.</figcaption>
       </figure>
 
       <figure class="shot">
-        <img class="screen" src="3-ez-deck-13-ezarpenak.jpg" width="1280" height="800" loading="lazy" alt="Ez Deck 13 pluginaren alboko panela: jakinarazpenak, burbuilaren posizioa eta liburutegiko aukerak.">
+        <img class="screen" src="3-liburutegia-erosi-gabeak.jpg" width="1280" height="800" loading="lazy" alt="Steam Deck-eko liburutegia, Erosi gabeak euskaraz fitxa hautatuta, 97 jokorekin.">
+        <figcaption>Liburutegiko "Erosi gabeak euskaraz" atala: zuk erosita ez izan arren katalogoan daudenak, eta dendako jokoaren orrira doan esteka.</figcaption>
+      </figure>
+
+      <figure class="shot">
+        <img class="screen" src="4-ez-deck-13-ezarpenak.jpg" width="1280" height="800" loading="lazy" alt="Ez Deck 13 pluginaren alboko panela: jakinarazpenak, burbuilaren posizioa eta liburutegiko aukerak.">
         <figcaption>Alboko panela: ezarpenak, eta instalazioen datuak garbitzeko aukera.</figcaption>
       </figure>
 
@@ -106,6 +125,7 @@
         <ul class="points">
           <li>"Euskarazko joko berriak daude!": instalatuta duzun joko batek itzulpena dauka.</li>
           <li>"Joko batzuen itzulpenak eguneratu dira": <code>lastUpdated</code> instalatu zenuen eguna baino berriagoa da.</li>
+          <li>"Itzulpena desinstalatzen"</li>
         </ul>
         <p>Pluginak joko bakoitzaren egoera gogoratzen du: <i>aurkitua</i>, <i>instalatua</i>, <i>eguneraketa dago</i> edo <i>desagertua</i>.</p>
       </div>
@@ -141,28 +161,30 @@
         <h4><span class="tag shell">shell</span> Scripta · lehenetsia</h4>
         <p class="when">Bash script bat. Kasu gehienetarako.</p>
         <ol>
-          <li><code>command</code>-eko <code>$(gamedir)</code> jokoaren karpetarekin ordezkatu.</li>
-          <li><code>bash -c</code> bidez exekutatu, deskarga karpetan.</li>
-          <li>Irteera irakurri eta irteera-kodea itzuli.</li>
+          <li>Instalazio-scripta deskargatu ostean <code>komando</code>bat exekutatzen da.</li>
+          <li>Komandoari jokoaren karpeta pasatzen zaio argumentu gisa, <code>$(gamedir)</code>, Steam-ek ordezkatzen du benetako karpetarengatik. Ez dago karpetaren bila ibili beharrik.</li>
+          <li>Argumentu gehiago pasa daitezke, eta balio bakoitzerako instalazio berezi bat sortu: hizkuntza bat edo beste ordezkatzeko, etab.</li>
+          <li>Komandoaren irteera irakurri eta irteera-kodea itzultzen du.</li>
         </ol>
       </div>
       <div class="type app">
         <h4><span class="tag app">app</span> Linux exekutagarria</h4>
         <p class="when">Leiho propioa duen instalatzailea (GUI).</p>
         <ol>
-          <li>Steam-en aldi baterako lasterbide bat sortu.</li>
-          <li>Steam-ek abiarazten du, Gaming Mode-n leihoa ikusteko.</li>
-          <li>Bilgarri batek irteera-kodea eta logak gordetzen ditu.</li>
-          <li>Amaitzean, jakinarazpena eta lasterbidea kendu.</li>
+          <li>Steam-en aldi baterako lasterbide bat sortzen du.</li>
+          <li>Steam-ek abiarazten du, Gaming Mode-an leihoa ikusteko.</li>
+          <li>Bilgarri batek irteera-kodea eta erregistroak gordetzen ditu.</li>
+          <li>Amaitzean, jakinarazpena erakutsi eta lasterbidea kentzen du.</li>
         </ol>
       </div>
       <div class="type exe">
         <h4><span class="tag exe">app · .exe</span> Windows instalatzailea</h4>
         <p class="when">URLa <code>.exe</code>-n amaitzen bada.</p>
         <ol>
-          <li><code>app</code> bezala, baina Proton bateragarritasun-tresna gisa.</li>
-          <li>Proton lehen aldiz prestatu behar bada, itxaron gehiago (3 min arte).</li>
-          <li>Amaitzean, Steam-ek sortutako Proton aurrizkia ezabatu.</li>
+          <li>Windowserako prestatutako instalatzaile bat erabiltzeko aukera ematen du, Proton bidez GNU/Linux-en ere funtzionatu ohi dutelako.</li>
+          <li><code>app</code> mota arruntak bezala funtzionatzen du, baina Proton bateragarritasun-tresna erabilita.</li>
+          <li>Proton lehen aldiz prestatu behar bada, gehiago itxaron behar izaten da.</li>
+          <li>Amaitzean, Steam-ek sortutako Proton aurrizkia ezabatzen du.</li>
         </ol>
       </div>
     </div>
@@ -172,32 +194,33 @@
 <pre class="code"><code>libraryfolders.vdf          <span class="c"># Steam liburutegi guztiak (barneko memoria, SD txartela…)</span>
   └─ appmanifest_367520.acf <span class="c"># jokoaren "installdir"</span>
       └─ steamapps/common/Hollow Knight   <span class="k">→ $(gamedir)</span></code></pre>
-    <p>Steam ohikoa eta Flatpak bertsioa onartzen dira.</p>
+    <p>Steam-en ohiko instalazio formatuaz gain, Flatpak bertsioa ere onartzen da.</p>
 
     <div class="callout">
       <span class="mark">→</span>
       <div>
-        <p><b>Itzultzaileak script bakarra behar du.</b></p>
+        <p><b>Itzultzaileak instalazio-scripta soilik sortu behar du.</b></p>
         <p>Deskarga, egiaztapena, karpeta bilatzea eta interfazea pluginaren lana dira. Scriptak aukerak parametro bidez hartzen ditu, eta kito.</p>
+        <p>Scripta sortzeko tresna bat dago, nahiz eta ez den zertan erabili.</p>
       </div>
     </div>
 
     <div class="grid two">
       <div class="card">
-        <h4>Scriptaren kontratua</h4>
+        <h4>Scriptaren egitura</h4>
         <ul class="points">
-          <li><code>$1</code>: ordezkatu beharreko hizkuntza (<code>es</code>, <code>fr</code>…).</li>
-          <li><code>$2</code>: jokoaren datuen karpeta. Pluginak <code>$(gamedir)</code>-ekin betetzen du.</li>
-          <li>Parametrorik gabe: galdetu egiten du, eta karpeta bera bilatzen du.</li>
-          <li><code>exit 0</code> ondo; <code>exit 1</code> errorea.</li>
+          <li>Argumentuak jasotzeko prest egon behar da, aukera desberdinetarako: gainidatzi beharreko hizkuntza, konprimatu edo ez,....</li>
+          <li>Jokoaren karpeta ere argumentu bidez jaso behar du. Pluginak <code>$(gamedir)</code> karpetaren bidearekin ordezkatuko du.</li>
+          <li>Argumenturik gabe ere funtzionatzen badu, eskuz exekutatzeko erabilgarria da: aukerak galdetuko ditu, eta karpeta berak bilatuko du.</li>
+          <li>Irteera: <code>exit 0</code> ondo; <code>exit 1</code> errorea.</li>
         </ul>
-        <p>Sortzaileak egiten dituen scriptek kontratu hau betetzen dute.</p>
+        <p>Instalazio scripten sortzaileak egiten dituen scriptek egitura hau betetzen dute. Baina lege hauek betetzen dituen beste edozein script egokia da.</p>
       </div>
       <div style="min-width:0">
-<pre class="code"><code><span class="c"># Pluginak (API-ko "command" eremua)</span>
+<pre class="code"><code><span class="c"># Deck-eko pluginak API-ko "command" eremua exekutatuko du</span>
 bash ./hollow-knight-eu.sh es <span class="k">$(gamedir)</span>/hollow_knight_Data
 
-<span class="c"># Mahaigainean, eskuz (berdin balio du)</span>
+<span class="c"># Mahaigainean, eskuz exekuta daiteke (berdin balio du)</span>
 bash ./hollow-knight-eu.sh
 <span class="s">Zein hizkuntza gainidatzi nahi duzu?
   1: Gaztelania
@@ -411,7 +434,7 @@ bash ./hollow-knight-eu.sh
       <p>Hiru PHP orri, <code>api/admin/</code> karpetan. Ez dago JSONa eskuz editatu beharrik.</p>
     </div>
 
-    <h3>games.php · Jokoen kudeaketa</h3>
+    <h3>games.php · Jokoen kudeaketa <a class="h3-esteka" href="https://ibaios.eus/ez-deck-13/admin/games.php" target="_blank" rel="noopener">ibaios.eus/ez-deck-13/admin/games.php</a></h3>
     <div class="grid two">
       <div>
         <ul class="points">
@@ -437,7 +460,7 @@ bash ./hollow-knight-eu.sh
       </figure>
     </div>
 
-    <h3>hub.php · Huben kudeaketa</h3>
+    <h3>hub.php · Huben kudeaketa <a class="h3-esteka" href="https://ibaios.eus/ez-deck-13/admin/hub.php" target="_blank" rel="noopener">ibaios.eus/ez-deck-13/admin/hub.php</a></h3>
     <div class="grid two">
       <div>
         <ul class="points">
@@ -453,7 +476,7 @@ bash ./hollow-knight-eu.sh
       </figure>
     </div>
 
-    <h3>instalazio-sortzailea.php · Scripten sortzailea</h3>
+    <h3>instalazio-sortzailea.php · Scripten sortzailea <a class="h3-esteka" href="https://ibaios.eus/ez-deck-13/admin/instalazio-sortzailea.php" target="_blank" rel="noopener">ibaios.eus/ez-deck-13/admin/instalazio-sortzailea.php</a></h3>
     <p>Formulario bat betez, instalazio script osoa sortzen du. Dena nabigatzailean gertatzen da (JavaScript), eta fitxategia zuzenean deskargatzen da.</p>
 
     <div class="grid two">
@@ -520,7 +543,7 @@ exit 0</code></pre>
     <h3><span class="stage">A</span> Deskargatu plugina GitHub-etik</h3>
     <ol class="steps">
       <li><div><b>Ireki proiektuaren argitalpenen orria</b><span><a href="https://github.com/ibaios/ez-deck-13/releases"><code>github.com/ibaios/ez-deck-13/releases</code></a></span></div></li>
-      <li><div><b>Deskargatu azken bertsioko ZIP fitxategia</b><span><code>ez-deck-13.zip</code>, "Assets" atalean. Ez deskonprimatu.</span></div></li>
+      <li><div><b>Deskargatu azken bertsioko ZIP fitxategia</b><span><code>ez-deck-13-x.x.x.zip</code>, "Assets" atalean. Ez deskonprimatu.</span></div></li>
     </ol>
     <p class="aside">Zuzenean Steam Deck-en egin dezakezu mahaigain moduan (ikus B atala), edo beste ordenagailu batean eta gero USB edo SD txartel bidez pasatu.</p>
 
