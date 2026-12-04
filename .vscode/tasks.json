@@ -13,6 +13,25 @@
             },
         },
         {
+            "label": "Zip Plugin",
+            "command": "bash ./make-zip.sh",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/plugin"
+            },
+            "presentation": {
+                "focus": true
+            },
+        },
+        {
+            "label": "Build + Zip Plugin",
+            "dependsOrder": "sequence",
+            "dependsOn": ["Build Plugin", "Zip Plugin"],
+            "presentation": {
+                "focus": true
+            },
+        },
+        {
             "label": "Deploy Plugin",
             "command": "sshpass -p${input:pwd} scp plugin/dist/index.js deck@steamdeck.local:~/homebrew/plugins/ez-deck-13/dist/ && sshpass -p${input:pwd} scp plugin/main.py deck@steamdeck.local:~/homebrew/plugins/ez-deck-13/",
             "type": "shell",
