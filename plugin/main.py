@@ -504,9 +504,168 @@ class Plugin:
             decky.logger.error(f"remove_compat_prefix error: {e}")
             return {"ok": False, "error": str(e)}
 
+    # --- Plugin self-update (GitHub releases) ---
+
+    _RELEASES_API = "https://api.github.com/repos/ibaios/ez-deck-13/releases?per_page=30"
+    _RELEASE_DOWNLOAD_PREFIX = "https://github.com/ibaios/ez-deck-13/releases/download/"
+    _UPDATE_DIR_PREFIX = "ezdeck13_update_"
+
+    @staticmethod
+    def _parse_version(v: str):
+        """"0.3.0", "v0.3.0" or "0.3.0-beta1" -> comparable key, or None.
+        A pre-release suffix sorts below the plain version."""
+        m = re.fullmatch(r"v?(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?", (v or "").strip())
+        if not m:
+            return None
+        core = [int(x) for x in m.group(1).split(".")]
+        core += [0] * (3 - len(core))
+        pre = m.group(2)
+        return (tuple(core), 0 if pre else 1, pre or "")
+
+    def _plugin_identity(self) -> dict:
+        """Name and version of the installed plugin, as Decky Loader knows them."""
+        name = decky.DECKY_PLUGIN_NAME
+        version = decky.DECKY_PLUGIN_VERSION
+        plugin_dir = decky.DECKY_PLUGIN_DIR or os.path.dirname(os.path.abspath(__file__))
+        import json
+        try:
+            if not name:
+                with open(os.path.join(plugin_dir, "plugin.json"), encoding="utf-8") as f:
+                    name = json.load(f).get("name", "")
+            if not version:
+                with open(os.path.join(plugin_dir, "package.json"), encoding="utf-8") as f:
+                    version = json.load(f).get("version", "")
+        except Exception as e:
+            decky.logger.warning(f"_plugin_identity: {e}")
+        return {"name": name or "Ez Deck 13", "version": version or ""}
+
+    async def get_plugin_info(self):
+        return {"ok": True, **self._plugin_identity()}
+
+    def _fetch_releases_blocking(self) -> list:
+        import json
+        import urllib.request
+        req = urllib.request.Request(self._RELEASES_API, headers={
+            "User-Agent": "ez-deck-13",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+        })
+        with urllib.request.urlopen(req, timeout=30, context=self._ssl_context()) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    async def check_plugin_update(self):
+        """Look for a newer release on GitHub. Pre-releases count (the project
+        publishes its versions as such); drafts don't. A release counts only if
+        it carries the asset "ez-deck-13-<version>.zip".
+        Returns {"ok", "current", "update": null | {"version", "size", "sha256"}}."""
+        try:
+            current = self._plugin_identity()["version"]
+            current_key = self._parse_version(current)
+            if current_key is None:
+                return {"ok": False, "error": f"Bertsio ezezaguna: '{current}'"}
+            releases = await asyncio.to_thread(self._fetch_releases_blocking)
+            best = None
+            for rel in releases if isinstance(releases, list) else []:
+                if rel.get("draft"):
+                    continue
+                version = (rel.get("tag_name") or "").strip()
+                if version[:1] in ("v", "V"):
+                    version = version[1:]
+                key = self._parse_version(version)
+                if key is None or key <= current_key:
+                    continue
+                asset_name = f"ez-deck-13-{version}.zip"
+                asset = next((a for a in rel.get("assets") or [] if a.get("name") == asset_name), None)
+                if not asset:
+                    continue
+                url = asset.get("browser_download_url") or ""
+                if not url.startswith(self._RELEASE_DOWNLOAD_PREFIX):
+                    continue
+                digest = asset.get("digest") or ""
+                sha256 = digest[7:].lower() if digest.startswith("sha256:") else None
+                if best is None or key > best[0]:
+                    best = (key, {"version": version, "url": url, "size": asset.get("size"), "sha256": sha256})
+            self._update_candidate = best[1] if best else None
+            if best:
+                decky.logger.info(f"Plugin update available: {current} -> {best[1]['version']}")
+            update = {k: v for k, v in best[1].items() if k != "url"} if best else None
+            return {"ok": True, "current": current, "update": update}
+        except Exception as e:
+            decky.logger.error(f"check_plugin_update failed: {type(e).__name__}: {e}")
+            return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+
+    def _verify_update_zip(self, path: str, cand: dict, state: dict) -> None:
+        """Make sure the downloaded zip is complete, intact and the expected
+        plugin version. Raises ValueError on any mismatch."""
+        import json
+        import zipfile
+        size = os.path.getsize(path)
+        if isinstance(cand.get("size"), int) and size != cand["size"]:
+            raise ValueError(f"Tamaina okerra: {size} B (espero zen: {cand['size']} B)")
+        if cand.get("sha256") and state.get("sha256") != cand["sha256"]:
+            raise ValueError(f"SHA-256 okerra: {state.get('sha256')} (espero zen: {cand['sha256']})")
+        if not zipfile.is_zipfile(path):
+            raise ValueError("Deskargatutako fitxategia ez da ZIP bat")
+        with zipfile.ZipFile(path) as z:
+            bad = z.testzip()
+            if bad:
+                raise ValueError(f"ZIPa hondatuta dago: {bad}")
+            names = z.namelist()
+            tops = {n.split("/", 1)[0] for n in names}
+            if len(tops) != 1:
+                raise ValueError(f"ZIPak karpeta bakarra izan behar du, eta hauek ditu: {sorted(tops)}")
+            top = tops.pop()
+            for required in ("plugin.json", "package.json", "main.py", "dist/index.js"):
+                if f"{top}/{required}" not in names:
+                    raise ValueError(f"ZIPean ez dago {required}")
+            plugin_json = json.loads(z.read(f"{top}/plugin.json").decode("utf-8"))
+            package_json = json.loads(z.read(f"{top}/package.json").decode("utf-8"))
+        expected_name = self._plugin_identity()["name"]
+        if plugin_json.get("name") != expected_name:
+            raise ValueError(f"Plugin okerra: '{plugin_json.get('name')}' (espero zen: '{expected_name}')")
+        if package_json.get("version") != cand["version"]:
+            raise ValueError(f"Bertsio okerra ZIPean: {package_json.get('version')} (espero zen: {cand['version']})")
+
+    async def download_plugin_update(self, version: str):
+        """Download and verify the release found by the last check_plugin_update.
+        Returns {"ok": true, "path", "sha256", "name", "version"}; the frontend
+        hands `path` to Decky Loader's installer."""
+        cand = getattr(self, "_update_candidate", None)
+        if not cand or cand["version"] != version:
+            return {"ok": False, "error": "Ez dago bertsio horren eguneraketarik: egiaztatu berriro"}
+        tmpdir = tempfile.mkdtemp(prefix=self._UPDATE_DIR_PREFIX)
+        dest = os.path.join(tmpdir, f"ez-deck-13-{version}.zip")
+        state = {"cancelled": False}
+        try:
+            await asyncio.to_thread(self._download_blocking, cand["url"], dest, state)
+            await asyncio.to_thread(self._verify_update_zip, dest, cand, state)
+            os.chmod(tmpdir, 0o755)  # Decky Loader (another user) reads the zip
+            os.chmod(dest, 0o644)
+            decky.logger.info(f"Plugin update {version} downloaded and verified: {dest} (sha256 {state['sha256']})")
+            return {"ok": True, "path": dest, "sha256": state["sha256"],
+                    "name": self._plugin_identity()["name"], "version": version}
+        except Exception as e:
+            shutil.rmtree(tmpdir, ignore_errors=True)
+            decky.logger.error(f"download_plugin_update({version}) failed: {type(e).__name__}: {e}")
+            return {"ok": False, "error": f"{type(e).__name__}: {e}" if not isinstance(e, ValueError) else str(e)}
+
+    def _remove_stale_updates(self) -> None:
+        """Remove update zips left by a previous run (the update itself restarts us)."""
+        tmp = tempfile.gettempdir()
+        try:
+            for entry in os.listdir(tmp):
+                p = os.path.join(tmp, entry)
+                if entry.startswith(self._UPDATE_DIR_PREFIX) and os.path.isdir(p) and not os.path.islink(p) \
+                        and os.stat(p).st_uid == os.getuid():
+                    shutil.rmtree(p, ignore_errors=True)
+        except Exception as e:
+            decky.logger.warning(f"_remove_stale_updates: {e}")
+
     async def _main(self):
         self._jobs: dict = {}
-        decky.logger.info("Ez Deck 13 loaded")
+        self._update_candidate = None
+        self._remove_stale_updates()
+        decky.logger.info(f"Ez Deck 13 loaded (version {self._plugin_identity()['version']})")
 
     async def _unload(self):
         decky.logger.info("Ez Deck 13 unloaded")

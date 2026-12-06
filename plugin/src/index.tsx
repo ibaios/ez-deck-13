@@ -27,6 +27,7 @@ import { ImEllo } from "react-icons/im";
 import { FaEye, FaSync, FaCog } from "react-icons/fa";
 import { SteamLaunch, canLaunchViaSteam, launchViaSteam, endSteamLaunch, endAllSteamLaunches } from "./steamLaunch";
 import { SafeBoundary, guard, attempt, reportError, onSafetyChange, getDisabledFeatures, resetFeatures, FEATURE_LABELS } from "./safety";
+import { UpdateState, useUpdateState, runUpdate, startUpdater, stopUpdater, wakeUpdater, announceVersion } from "./updater";
 
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
 
@@ -75,9 +76,10 @@ interface PluginConfig {
   showEuskarazSection: boolean;
   euskarazShowNotInstalled: boolean;
   euskarazShowUnowned: boolean;
+  autoUpdate: boolean;
 }
 
-const defaultConfig: PluginConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false };
+const defaultConfig: PluginConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true };
 
 function loadConfig(): PluginConfig {
   try {
@@ -219,6 +221,13 @@ function cancelInstall(steamId: string): void {
 }
 
 // Call after each await in startInstaller. If cancelled, also resets state to idle.
+// A translation is being installed: a plugin update (which reloads the plugin) must wait
+function isInstallBusy(): boolean {
+  if (steamLaunches.size > 0) return true;
+  for (const p of installProgress.values()) if (p.phase !== 'done') return true;
+  return false;
+}
+
 function checkCancelled(steamId: string): boolean {
   if (!cancelFlags.get(steamId)) return false;
   cancelFlags.delete(steamId);
@@ -1443,6 +1452,48 @@ function getInstalledFromCache(): LocalizedGame[] | null {
   return Array.from(localizedGamesMap.values()).filter(g => installedIds.has(g.steamId));
 }
 
+function updateStatusText(u: UpdateState): string {
+  switch (u.phase) {
+    case "checking": return "Eguneraketak bilatzen...";
+    case "upToDate": return `Azken bertsioa duzu (${u.current}).`;
+    case "available": return `${u.version} bertsioa eskuragarri dago.` +
+      (u.busy ? " Itzulpen bat instalatzen ari denez, gero eguneratuko da." : "");
+    case "downloading": return `${u.version} bertsioa deskargatzen eta egiaztatzen...`;
+    case "installing": return `${u.version} bertsioa instalatzen... Plugina berrabiaraziko da.`;
+    case "awaitingConfirm": return `Onartu ${u.version} bertsioaren instalazioa Decky Loader-en leihoan.`;
+    case "error": return `Ezin izan da eguneratu: ${u.error}`;
+    default: return u.current ? `Bertsioa: ${u.current}` : "";
+  }
+}
+
+function UpdateSection({ cfg, updateCfg }: { cfg: PluginConfig; updateCfg: (p: Partial<PluginConfig>) => void }) {
+  const u = useUpdateState();
+  const working = u.phase === "checking" || u.phase === "downloading" || u.phase === "installing";
+  const canInstall = u.phase === "available" && !u.busy;
+  return (
+    <PanelSection title="Eguneraketak">
+      <PanelSectionRow>
+        <ToggleField
+          label="Eguneratu plugina automatikoki"
+          description={u.current ? `Bertsioa: ${u.current}` : undefined}
+          checked={cfg.autoUpdate}
+          onChange={(v: boolean) => { updateCfg({ autoUpdate: v }); if (v) wakeUpdater(); }}
+        />
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <ButtonItem
+          layout="below"
+          disabled={working}
+          description={updateStatusText(u) || undefined}
+          onClick={() => { runUpdate({ install: canInstall, isBusy: isInstallBusy }); }}
+        >
+          {canInstall ? `Instalatu ${u.version} bertsioa` : "Bilatu eguneraketak"}
+        </ButtonItem>
+      </PanelSectionRow>
+    </PanelSection>
+  );
+}
+
 function ConfigView({ onClose }: { onClose: () => void }) {
   const [cfg, setCfg] = useState<PluginConfig>(loadConfig);
 
@@ -1521,6 +1572,7 @@ function ConfigView({ onClose }: { onClose: () => void }) {
           />
         </PanelSectionRow>
       </PanelSection>
+      <UpdateSection cfg={cfg} updateCfg={updateCfg} />
       <PanelSection title="Garbitu datuak">
         <PanelSectionRow>
           <ButtonItem
@@ -2242,6 +2294,8 @@ export default definePlugin(() => {
   const libraryPatch = attempt("library", "addPatch", null, () => patchLibrary());
   const gameDetailsPatch = attempt("badge", "addPatch", null, () => patchGameDetailsRoute());
   loadHostPlatform(); // ready before the first install popup opens
+  attempt("core", "startUpdater", undefined, () =>
+    startUpdater({ isEnabled: () => pluginConfig.autoUpdate, isBusy: isInstallBusy }));
 
   let initTriggered = false;
   const interval = setInterval(() => {
@@ -2253,6 +2307,7 @@ export default definePlugin(() => {
           initTriggered = true;
           clearInterval(interval);
           initPlugin().catch(e => reportError("core", e, "initPlugin"));
+          announceVersion();
         }
       }
     });
@@ -2265,6 +2320,7 @@ export default definePlugin(() => {
     icon: <ImEllo />,
     onDismount() {
       try { clearInterval(interval); } catch {}
+      try { stopUpdater(); } catch {}
       try { endAllSteamLaunches(); } catch {}
       try { if (libraryPatch) routerHook.removePatch("/library", libraryPatch); } catch {}
       try { if (gameDetailsPatch) routerHook.removePatch("/library/app/:appid", gameDetailsPatch); } catch {}

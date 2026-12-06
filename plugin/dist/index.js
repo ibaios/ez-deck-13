@@ -256,9 +256,9 @@ const FEATURE_LABELS = {
     core: "Hasieratzea",
 };
 const disabled = new Map();
-const listeners = new Set();
+const listeners$1 = new Set();
 function notify() {
-    listeners.forEach(cb => { try {
+    listeners$1.forEach(cb => { try {
         cb();
     }
     catch { } });
@@ -270,8 +270,8 @@ function getDisabledFeatures() {
     return Array.from(disabled.entries());
 }
 function onSafetyChange(cb) {
-    listeners.add(cb);
-    return () => { listeners.delete(cb); };
+    listeners$1.add(cb);
+    return () => { listeners$1.delete(cb); };
 }
 function reportError(feature, error, where) {
     try {
@@ -374,10 +374,219 @@ class SafeBoundary extends SP_REACT.Component {
     }
 }
 
+// Plugin self-update from the GitHub releases.
+//
+// The backend finds the newest release, downloads its zip and verifies it
+// (size, SHA-256 from GitHub, zip integrity, plugin name and version). The
+// zip is then installed by Decky Loader itself, exactly like "Install plugin
+// from ZIP file": Decky checks the hash again, removes the old version and
+// loads the new one, which unloads this instance (onDismount → stopUpdater).
+//
+// Decky asks for confirmation before any install ("loader/add_plugin_install_prompt").
+// While our own request is pending we answer that prompt ourselves; if Decky's
+// internals ever change so that we can't, its normal dialog is shown instead.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+const FIRST_CHECK_DELAY_MS = 30000;
+const TICK_MS = 5 * 60000;
+const CHECK_INTERVAL_MS = 6 * 3600000;
+const ERROR_RETRY_MS = 3600000;
+const INSTALL_TYPE_UPDATE = 2; // Decky's InstallType.UPDATE
+const PROMPT_EVENT = "loader/add_plugin_install_prompt";
+const VERSION_KEY = "ezdeck13_version";
+let state = { phase: "idle" };
+const listeners = new Set();
+let running = null;
+let disposed = false;
+let nextCheckAt = 0;
+const toastedErrors = new Set();
+function setState(next) {
+    state = next;
+    listeners.forEach(cb => { try {
+        cb();
+    }
+    catch { } });
+}
+function useUpdateState() {
+    const [s, setS] = SP_REACT.useState(state);
+    SP_REACT.useEffect(() => {
+        const cb = () => setS(state);
+        listeners.add(cb);
+        return () => { listeners.delete(cb); };
+    }, []);
+    return s;
+}
+const deckyBackend = () => window.DeckyBackend;
+/**
+ * While installing, answer Decky's confirmation prompt for this exact
+ * plugin+version ourselves; any other prompt goes to Decky's own listeners.
+ * Returns the confirm call (null if the prompt could not be intercepted) and
+ * a function that restores Decky's listeners.
+ */
+function interceptInstallPrompt(name, version) {
+    const backend = deckyBackend();
+    const map = backend?.eventListeners;
+    if (!(map instanceof Map))
+        return { confirmed: () => null, restore: () => { } };
+    let confirm = null;
+    const original = map.get(PROMPT_EVENT);
+    const interceptor = (artifact, ver, requestId, ...rest) => {
+        if (!confirm && artifact === name && ver === version) {
+            confirm = backend.call("utilities/confirm_plugin_install", requestId);
+            return;
+        }
+        original?.forEach(l => { try {
+            l(artifact, ver, requestId, ...rest);
+        }
+        catch (e) {
+            console.error(e);
+        } });
+    };
+    map.set(PROMPT_EVENT, new Set([interceptor]));
+    return {
+        confirmed: () => confirm,
+        restore: () => {
+            if (!map.get(PROMPT_EVENT)?.has(interceptor))
+                return;
+            if (original)
+                map.set(PROMPT_EVENT, original);
+            else
+                map.delete(PROMPT_EVENT);
+        },
+    };
+}
+async function installWithDecky(dl) {
+    const backend = deckyBackend();
+    if (typeof backend?.call !== "function")
+        throw new Error("Decky Loader-en instalatzailea ez dago eskuragarri");
+    const { confirmed, restore } = interceptInstallPrompt(dl.name, dl.version);
+    try {
+        // Decky emits the prompt before it replies, so it has been handled once this resolves
+        await backend.call("utilities/install_plugin", `file://${dl.path}`, dl.name, dl.version, dl.sha256, INSTALL_TYPE_UPDATE);
+    }
+    finally {
+        restore();
+    }
+    const confirm = confirmed();
+    if (!confirm)
+        return { phase: "awaitingConfirm", current: state.current, version: dl.version };
+    setState({ phase: "installing", current: state.current, version: dl.version });
+    await confirm;
+    // On success Decky has already replaced (and dismounted) this instance.
+    if (disposed)
+        return state;
+    throw new Error("Decky Loader-ek ez du eguneraketa instalatu (ikusi Decky-ren loga)");
+}
+/**
+ * Check for a newer release and, if `install`, download, verify and install it.
+ * Only one run at a time; a second call gets the running one.
+ */
+function runUpdate(opts) {
+    if (running)
+        return running;
+    running = (async () => {
+        let target;
+        try {
+            setState({ ...state, phase: "checking", error: undefined, busy: undefined });
+            const res = await call("check_plugin_update");
+            if (!res.ok)
+                throw new Error(res.error || "Ezin izan da egiaztatu");
+            const current = res.current;
+            if (!res.update)
+                return { phase: "upToDate", current };
+            target = res.update.version;
+            if (!opts.install)
+                return { phase: "available", current, version: target };
+            if (opts.isBusy())
+                return { phase: "available", current, version: target, busy: true };
+            setState({ phase: "downloading", current, version: target });
+            const dl = await call("download_plugin_update", target);
+            if (!dl.ok || !dl.path || !dl.sha256 || !dl.name || !dl.version)
+                throw new Error(dl.error || "Deskargak huts egin du");
+            if (opts.isBusy())
+                return { phase: "available", current, version: target, busy: true };
+            if (opts.auto) {
+                toaster.toast({ title: "Ez Deck 13 eguneratzen", body: `${current} → ${target} bertsioa instalatzen...`, duration: 5000 });
+            }
+            return await installWithDecky({ path: dl.path, sha256: dl.sha256, name: dl.name, version: dl.version });
+        }
+        catch (e) {
+            const message = e instanceof Error ? e.message : String(e);
+            console.error("[Ez Deck 13] Update failed:", e);
+            if (opts.auto && !toastedErrors.has(target ?? "")) {
+                toastedErrors.add(target ?? "");
+                toaster.toast({ title: "Ez Deck 13: ezin izan da eguneratu", body: message, duration: 7000 });
+            }
+            return { phase: "error", current: state.current, version: target, error: message };
+        }
+    })().then(result => {
+        running = null;
+        if (!disposed)
+            setState(result);
+        return result;
+    });
+    return running;
+}
+let wake = null;
+/** Check now instead of at the next scheduled time (e.g. auto-update just turned on). */
+function wakeUpdater() { wake?.(); }
+/** Periodic automatic update: shortly after load, then every few hours. */
+function startUpdater(opts) {
+    disposed = false;
+    nextCheckAt = Date.now() + FIRST_CHECK_DELAY_MS;
+    const tick = async () => {
+        if (disposed || running || !opts.isEnabled() || Date.now() < nextCheckAt)
+            return;
+        const result = await runUpdate({ install: true, isBusy: opts.isBusy, auto: true });
+        if (result.phase === "available" && result.busy)
+            nextCheckAt = Date.now() + TICK_MS;
+        else if (result.phase === "error")
+            nextCheckAt = Date.now() + ERROR_RETRY_MS;
+        else
+            nextCheckAt = Date.now() + CHECK_INTERVAL_MS;
+    };
+    const first = setTimeout(tick, FIRST_CHECK_DELAY_MS + 1000);
+    const interval = setInterval(tick, TICK_MS);
+    stopFns.push(() => { clearTimeout(first); clearInterval(interval); });
+    wake = () => {
+        nextCheckAt = Math.min(nextCheckAt, Date.now());
+        tick();
+    };
+}
+const stopFns = [];
+function stopUpdater() {
+    disposed = true;
+    wake = null;
+    stopFns.splice(0).forEach(f => { try {
+        f();
+    }
+    catch { } });
+    listeners.clear();
+}
+/** Once per load: learn the installed version and say so if it just changed. */
+async function announceVersion() {
+    try {
+        const info = await call("get_plugin_info");
+        const current = info?.version;
+        if (!current)
+            return;
+        if (state.phase === "idle")
+            setState({ ...state, current });
+        const previous = localStorage.getItem(VERSION_KEY);
+        localStorage.setItem(VERSION_KEY, current);
+        if (previous && previous !== current) {
+            toaster.toast({ title: "Ez Deck 13 eguneratu da", body: `${previous} → ${current} bertsioa`, duration: 6000 });
+        }
+    }
+    catch (e) {
+        console.error("[Ez Deck 13] get_plugin_info failed:", e);
+    }
+}
+
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
 const REGISTRY_KEY = 'ezdeck13_registry';
 const CONFIG_KEY = 'ezdeck13_config';
-const defaultConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false };
+const defaultConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true };
 function loadConfig() {
     try {
         const raw = localStorage.getItem(CONFIG_KEY);
@@ -524,6 +733,15 @@ function cancelInstall(steamId) {
     setInstallProgress(steamId, null);
 }
 // Call after each await in startInstaller. If cancelled, also resets state to idle.
+// A translation is being installed: a plugin update (which reloads the plugin) must wait
+function isInstallBusy() {
+    if (steamLaunches.size > 0)
+        return true;
+    for (const p of installProgress.values())
+        if (p.phase !== 'done')
+            return true;
+    return false;
+}
 function checkCancelled(steamId) {
     if (!cancelFlags.get(steamId))
         return false;
@@ -1421,6 +1639,26 @@ function getInstalledFromCache() {
     allApps.filter(isAppFullyInstalled).map((app) => String(app.appid)));
     return Array.from(localizedGamesMap.values()).filter(g => installedIds.has(g.steamId));
 }
+function updateStatusText(u) {
+    switch (u.phase) {
+        case "checking": return "Eguneraketak bilatzen...";
+        case "upToDate": return `Azken bertsioa duzu (${u.current}).`;
+        case "available": return `${u.version} bertsioa eskuragarri dago.` +
+            (u.busy ? " Itzulpen bat instalatzen ari denez, gero eguneratuko da." : "");
+        case "downloading": return `${u.version} bertsioa deskargatzen eta egiaztatzen...`;
+        case "installing": return `${u.version} bertsioa instalatzen... Plugina berrabiaraziko da.`;
+        case "awaitingConfirm": return `Onartu ${u.version} bertsioaren instalazioa Decky Loader-en leihoan.`;
+        case "error": return `Ezin izan da eguneratu: ${u.error}`;
+        default: return u.current ? `Bertsioa: ${u.current}` : "";
+    }
+}
+function UpdateSection({ cfg, updateCfg }) {
+    const u = useUpdateState();
+    const working = u.phase === "checking" || u.phase === "downloading" || u.phase === "installing";
+    const canInstall = u.phase === "available" && !u.busy;
+    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Eguneraketak", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Eguneratu plugina automatikoki", description: u.current ? `Bertsioa: ${u.current}` : undefined, checked: cfg.autoUpdate, onChange: (v) => { updateCfg({ autoUpdate: v }); if (v)
+                        wakeUpdater(); } }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", disabled: working, description: updateStatusText(u) || undefined, onClick: () => { runUpdate({ install: canInstall, isBusy: isInstallBusy }); }, children: canInstall ? `Instalatu ${u.version} bertsioa` : "Bilatu eguneraketak" }) })] }));
+}
 function ConfigView({ onClose }) {
     const [cfg, setCfg] = SP_REACT.useState(loadConfig);
     const updateCfg = (partial) => {
@@ -1440,7 +1678,7 @@ function ConfigView({ onClose }) {
                                             background: cfg.badgeOnRight ? "#1a9fff" : "rgba(255,255,255,0.05)",
                                             borderTop: cfg.badgeOnRight ? `1px solid rgba(255,255,255,0.45)` : "1px solid rgba(255,255,255,0.1)",
                                             color: cfg.badgeOnRight ? "#23262e" : "#fff",
-                                        }, children: "Eskuinean" })] }) }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "Liburutegia", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi 'Euskaraz' atala", checked: cfg.showEuskarazSection, onChange: (v) => updateCfg({ showEuskarazSection: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi instalatu gabeak', checked: cfg.euskarazShowNotInstalled, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazShowNotInstalled: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi erosi gabeak', checked: cfg.euskarazShowUnowned, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazShowUnowned: v }) }) })] }), SP_JSX.jsx(DFL.PanelSection, { title: "Garbitu datuak", children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", description: "Jokoen zerrenda eta itzulpenen instalazioei buruzko datu guztiak ezabatzen ditu. Ezarpenak ez dira aldatzen.", onClick: () => DFL.showModal(SP_JSX.jsx(DFL.ConfirmModal, { strTitle: "Garbitu datuak", strDescription: "Ez Deck 13-k gordetako datu guztiak ezabatuko dira, eta joko guztiak itzulpena instalatu gabe balego bezala agertuko dira. Ziur zaude?", strOKButtonText: "Garbitu", strCancelButtonText: "Utzi", bDestructiveWarning: true, onOK: () => {
+                                        }, children: "Eskuinean" })] }) }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "Liburutegia", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi 'Euskaraz' atala", checked: cfg.showEuskarazSection, onChange: (v) => updateCfg({ showEuskarazSection: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi instalatu gabeak', checked: cfg.euskarazShowNotInstalled, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazShowNotInstalled: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi erosi gabeak', checked: cfg.euskarazShowUnowned, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazShowUnowned: v }) }) })] }), SP_JSX.jsx(UpdateSection, { cfg: cfg, updateCfg: updateCfg }), SP_JSX.jsx(DFL.PanelSection, { title: "Garbitu datuak", children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", description: "Jokoen zerrenda eta itzulpenen instalazioei buruzko datu guztiak ezabatzen ditu. Ezarpenak ez dira aldatzen.", onClick: () => DFL.showModal(SP_JSX.jsx(DFL.ConfirmModal, { strTitle: "Garbitu datuak", strDescription: "Ez Deck 13-k gordetako datu guztiak ezabatuko dira, eta joko guztiak itzulpena instalatu gabe balego bezala agertuko dira. Ziur zaude?", strOKButtonText: "Garbitu", strCancelButtonText: "Utzi", bDestructiveWarning: true, onOK: () => {
                                 attempt("core", "clearPluginData", undefined, clearPluginData);
                                 toaster.toast({ title: "Ez Deck 13", body: "Datuak garbitu dira", duration: 4000 });
                             } })), children: "Garbitu datuak" }) }) }), SP_JSX.jsx(DFL.PanelSection, { children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onClose, children: "\u2190 Itzuli" }) }) })] }));
@@ -1982,6 +2220,7 @@ var index = definePlugin(() => {
     const libraryPatch = attempt("library", "addPatch", null, () => patchLibrary());
     const gameDetailsPatch = attempt("badge", "addPatch", null, () => patchGameDetailsRoute());
     loadHostPlatform(); // ready before the first install popup opens
+    attempt("core", "startUpdater", undefined, () => startUpdater({ isEnabled: () => pluginConfig.autoUpdate, isBusy: isInstallBusy }));
     let initTriggered = false;
     const interval = setInterval(() => {
         attempt("core", "initInterval", undefined, () => {
@@ -1992,6 +2231,7 @@ var index = definePlugin(() => {
                     initTriggered = true;
                     clearInterval(interval);
                     initPlugin().catch(e => reportError("core", e, "initPlugin"));
+                    announceVersion();
                 }
             }
         });
@@ -2004,6 +2244,10 @@ var index = definePlugin(() => {
         onDismount() {
             try {
                 clearInterval(interval);
+            }
+            catch { }
+            try {
+                stopUpdater();
             }
             catch { }
             try {
