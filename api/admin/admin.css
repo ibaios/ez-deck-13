@@ -1,4 +1,4 @@
-/* Ez Deck 13 — administrazio orriak (games.php, hub.php)
+/* Ez Deck 13 — administrazio orriak (games.php, hub.php, egitekoak.php)
    docs/estiloa.css-ren itxura bera: kolore-tokenak, letra-tipoak, txartelak eta taulak. */
 
 :root {
@@ -491,3 +491,9 @@ td.platforms { white-space: nowrap; }
   .url-lang-label { flex-basis: 70px; }
   .url-entry-main { flex-wrap: wrap; }
 }
+
+/* ── Egitekoak (egitekoak.php) ────────────────────── */
+.badge-prio-high { background: var(--red-soft); color: var(--red); }
+.badge-prio-medium { background: var(--accent-soft); color: var(--accent); }
+.status-form select { width: auto; padding: 4px 8px; font-size: 0.85rem; }
+td .hint { display: inline; margin-left: 4px; }

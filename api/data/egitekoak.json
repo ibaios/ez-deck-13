@@ -1,0 +1,37 @@
+[
+    {
+        "id": 1,
+        "title": "Jokoen garatzaileekin hitz eginda instalazio-scriptak sortu Game Erauntsiaren zerrendako jokoentzat",
+        "description": "",
+        "priority": "high",
+        "status": "todo"
+    },
+    {
+        "id": 2,
+        "title": "Joko bat eguneratzen denean pluginaren datuak egokitu / erabiltzaileari jakinarazi",
+        "description": "",
+        "priority": "medium",
+        "status": "todo"
+    },
+    {
+        "id": 3,
+        "title": "Admin orriak babestu",
+        "description": "Ziurtatu sarbidea pasahitzarekin edo zerbitzariaren mailan mugatuta dagoela.",
+        "priority": "high",
+        "status": "todo"
+    },
+    {
+        "id": 4,
+        "title": "Hub-a aukeratu",
+        "description": "Pluginak `hub-ofiziala` erabiltzen du beti. Ezarpenetan aukeratu ahal izatea.",
+        "priority": "medium",
+        "status": "todo"
+    },
+    {
+        "id": 5,
+        "title": "README eguneratu",
+        "description": "`api/README.md`-k eremu zaharrak erakusten ditu (`installerUrl`). Dokumentazioa oinarri gisa erabil daiteke.",
+        "priority": "medium",
+        "status": "todo"
+    }
+]

@@ -22,6 +22,7 @@
       <li><a class="nav" href="#admin">Administrazioa</a></li>
       <li><a class="nav" href="#instalatu">Nola instalatu</a></li>
       <li><a class="nav" href="#etorkizuna">Etorkizuna</a></li>
+      <li><a class="nav" href="#egitekoak">Egitekoak</a></li>
     </ul>
   </div>
 </nav>
@@ -66,7 +67,7 @@
 <section class="chapter" id="plugina">
   <div class="wrap">
     <div class="chapter-head">
-      <span class="chapter-num">1 / 6</span>
+      <span class="chapter-num">1 / 7</span>
       <h2>Decky plugina</h2>
       <p>Steam Deck-eko interfazetik bertatik euskaraz dauden jokoak zeintzuk diren ikusteko eta itzulpena instalatzeko plugina, Decky Loader plugin-kudeatzaile ezaguna baliatuta.</p>
       <p>Jokalariak ez du inoiz terminalik ikusi beharko, mahaigain modura joan beharko, edo jokoaren karpeta aurkitzen aritu beharko.</p>
@@ -234,7 +235,7 @@ bash ./hollow-knight-eu.sh
 <section class="chapter" id="arkitektura">
   <div class="wrap">
     <div class="chapter-head">
-      <span class="chapter-num">2 / 6</span>
+      <span class="chapter-num">2 / 7</span>
       <h2>Arkitektura orokorra</h2>
       <p>Lau pieza, eta datu-baserik ez. Dena JSON fitxategi soiletan dago.</p>
     </div>
@@ -296,7 +297,7 @@ bash ./hollow-knight-eu.sh
 <section class="chapter" id="apia">
   <div class="wrap">
     <div class="chapter-head">
-      <span class="chapter-num">3 / 6</span>
+      <span class="chapter-num">3 / 7</span>
       <h2>APIa</h2>
       <p>PHP fitxategi bakarra (<code>index.php</code>). Irakurtzeko bakarrik: <code>GET</code> eskaerak, JSON erantzunak.</p>
     </div>
@@ -431,9 +432,9 @@ bash ./hollow-knight-eu.sh
 <section class="chapter" id="admin">
   <div class="wrap">
     <div class="chapter-head">
-      <span class="chapter-num">4 / 6</span>
+      <span class="chapter-num">4 / 7</span>
       <h2>Administrazio orriak</h2>
-      <p>Hiru PHP orri, <code>api/admin/</code> karpetan. Ez dago JSONa eskuz editatu beharrik.</p>
+      <p>Lau PHP orri, <code>api/admin/</code> karpetan. Ez dago JSONa eskuz editatu beharrik.</p>
     </div>
 
     <h3>games.php · Jokoen kudeaketa <a class="h3-esteka" href="https://ibaios.eus/ez-deck-13/admin/games.php" target="_blank" rel="noopener">ibaios.eus/ez-deck-13/admin/games.php</a></h3>
@@ -531,7 +532,7 @@ exit 0</code></pre>
 <section class="chapter" id="instalatu">
   <div class="wrap">
     <div class="chapter-head">
-      <span class="chapter-num">5 / 6</span>
+      <span class="chapter-num">5 / 7</span>
       <h2>Nola instalatu</h2>
       <p>Lehen aldian bakarrik egin behar da. Hiru urrats: plugina deskargatu, Decky instalatu eta plugina gehitu. 10 minutu inguru.</p>
     </div>
@@ -584,12 +585,38 @@ exit 0</code></pre>
 <section class="chapter future" id="etorkizuna">
   <div class="wrap">
     <div class="chapter-head">
-      <span class="chapter-num">6 / 6</span>
+      <span class="chapter-num">6 / 7</span>
       <h2>Etorkizunerako aukerak</h2>
       <p>APIa irekia eta sinplea da. Steam Deck lehen bezeroa besterik ez da.</p>
     </div>
 
     <div class="grid two">
+      <div class="card">
+        <h4>Beste dendetako jokoak <span class="status todo">ideia</span></h4>
+        <p>Decky Loaderrerako <b>Unifideck</b> pluginarekin integratu, bertatik datozen GOG, Epic eta beste dendetako jokoetan ere Ez Deck 13 erabili ahal izateko.</p>
+      </div>
+      <div class="card">
+        <h4>Emulatzaileetako jokoak <span class="status todo">ideia</span></h4>
+        <p>Decky Loaderrerako <b>EmuDeck</b> pluginarekin integratu, bertatik datozen kontsoletako jokoetan ere Ez Deck 13 erabili ahal izateko.</p>
+      </div>
+      <div class="card">
+        <h4>Game Erauntsiaren zerrenda <span class="status todo">egiteko</span></h4>
+        <p>Game Erauntsiak euskaratutako jokoen zerrenda bat dauka. Hurrengo urratsak:</p>
+        <ul class="points">
+          <li>Joko horiek APIan gehitu, bere <code>steamId</code>-arekin. Instalatzailerik gabe ere, Deck-ak abisatuko du.</li>
+          <li>Garrantzitsuenentzat instalazio scriptak sortu, sortzailearekin.</li>
+          <li>Game Erauntsiak bere iturri propioa izan dezake hub-ean: bere fitxategia, bere zerbitzarian.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Decky-ren denda ofiziala <span class="status todo">egiteko</span></h4>
+        <p>Orain eskuz instalatu behar da. Dendan egoteko, Decky-ren plugin biltegira bidali eta berrikuspena gainditu behar da:</p>
+        <ul class="points">
+          <li>Lizentzia eta README argia.</li>
+          <li><code>plugin.json</code> osatu (irudia hutsik dago oraindik).</li>
+          <li>Azaldu zergatik deskargatzen eta exekutatzen duen kodea, eta nola babesten den (checksum-a).</li>
+        </ul>
+      </div>
       <div class="card">
         <h4>Windows-erako scriptak <span class="status half">erdi eginda</span></h4>
         <p>Sortzaileak <code>.bat</code> scriptak sortzen ditu dagoeneko. Falta dena:</p>
@@ -607,32 +634,23 @@ exit 0</code></pre>
           <li>API bera, JSON bera, instalatzaile berak.</li>
         </ul>
       </div>
-      <div class="card">
-        <h4>Decky-ren denda ofiziala <span class="status todo">egiteko</span></h4>
-        <p>Orain eskuz instalatu behar da. Dendan egoteko, Decky-ren plugin biltegira bidali eta berrikuspena gainditu behar da:</p>
-        <ul class="points">
-          <li>Lizentzia eta README argia.</li>
-          <li><code>plugin.json</code> osatu (irudia hutsik dago oraindik).</li>
-          <li>Azaldu zergatik deskargatzen eta exekutatzen duen kodea, eta nola babesten den (checksum-a).</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h4>Game Erauntsiaren zerrenda <span class="status todo">egiteko</span></h4>
-        <p>Game Erauntsiak euskaratutako jokoen zerrenda bat dauka. Hurrengo urratsak:</p>
-        <ul class="points">
-          <li>Joko horiek APIan gehitu, bere <code>steamId</code>-arekin. Instalatzailerik gabe ere, Deck-ak abisatuko du.</li>
-          <li>Garrantzitsuenentzat instalazio scriptak sortu, sortzailearekin.</li>
-          <li>Game Erauntsiak bere iturri propioa izan dezake hub-ean: bere fitxategia, bere zerbitzarian.</li>
-        </ul>
-      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════════ 7. EGITEKOAK ═════════════════ -->
+<section class="chapter" id="egitekoak">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="chapter-num">7 / 7</span>
+      <h2>Egitekoak</h2>
+      <p>Lehentasun altuko lanak. Gainerakoak GEHIAGO atalean daude. Sakatu izenburua xehetasunak ikusteko.</p>
     </div>
 
-    <h3>Beste hobekuntza txiki batzuk</h3>
-    <div class="grid three">
-      <div class="card"><h4>Hub-a aukeratu</h4><p>Pluginak <code>hub-ofiziala</code> erabiltzen du beti. Ezarpenetan aukeratu ahal izatea.</p></div>
-      <div class="card"><h4>Admin orriak babestu</h4><p>Ziurtatu sarbidea pasahitzarekin edo zerbitzariaren mailan mugatuta dagoela.</p></div>
-      <div class="card"><h4>README eguneratu</h4><p><code>api/README.md</code>-k eremu zaharrak erakusten ditu (<code>installerUrl</code>). Orri hau oinarri gisa erabil daiteke.</p></div>
+    <div class="egitekoak" id="egitekoak-zerrenda" aria-live="polite">
+      <p class="egitekoak-mezua">Egitekoak kargatzen…</p>
     </div>
+    <p class="aside">Zerrenda <a href="https://ibaios.eus/ez-deck-13/admin/egitekoak.php" target="_blank" rel="noopener">egitekoak.php</a> orrian editatzen da (<code>api/data/egitekoak.json</code>).</p>
   </div>
 </section>
 
@@ -777,6 +795,132 @@ exit 0</code></pre>
     });
     btn.setAttribute('aria-expanded', 'false');
   });
+})();
+
+/* Egitekoak: api/data/egitekoak.json-etik kargatzen dira (egitekoak.php-n editatzen da).
+   Lehentasun altukoak (eginda ez daudenak) agerian; besteak GEHIAGO atalean. */
+(function () {
+  var box = document.getElementById('egitekoak-zerrenda');
+  if (!box) return;
+  var ITURRIAK = [
+    'https://ibaios.eus/ez-deck-13/api/data/egitekoak.json',
+    '../api/data/egitekoak.json'            /* biltegiko kopia, zerbitzaria eskuragarri ez badago */
+  ];
+  var EGOERAK = { doing: ['Martxan', 'half'], todo: ['Egiteko', 'todo'], done: ['Eginda', 'done'] };
+  var EGOERA_ORDENA = { doing: 0, todo: 1, done: 2 };
+  var TALDEAK = [
+    ['medium', 'Lehentasun ertaina'],
+    ['low', 'Lehentasun baxua']
+  ];
+
+  function kargatu(i) {
+    if (i >= ITURRIAK.length) return Promise.reject(new Error('ezin kargatu'));
+    return fetch(ITURRIAK[i], { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) {
+        var list = Array.isArray(j) ? j : (j && Array.isArray(j.data) ? j.data : null);
+        if (!list) throw new Error('formatu okerra');
+        return list;
+      })
+      .catch(function () { return kargatu(i + 1); });
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  /* Deskribapena: lerro hutsek paragrafoak bereizten dituzte; `kodea` → <code> */
+  function deskribapena(testua) {
+    var div = el('div', 'egitekoa-deskribapena');
+    testua = (testua || '').trim();
+    if (!testua) {
+      div.classList.add('hutsik');
+      div.appendChild(el('p', null, 'Deskribapenik ez oraindik.'));
+      return div;
+    }
+    testua.split(/\n\s*\n/).forEach(function (par) {
+      var p = el('p');
+      par.split('`').forEach(function (zati, i) {
+        if (!zati) return;
+        p.appendChild(i % 2 ? el('code', null, zati) : document.createTextNode(zati));
+      });
+      div.appendChild(p);
+    });
+    return div;
+  }
+
+  function egitekoa(t) {
+    var eg = EGOERAK[t.status] || EGOERAK.todo;
+    var li = el('li', 'egitekoa');
+    li.id = 'egitekoa-' + t.id;
+    li.dataset.lehentasuna = t.priority || '';
+    li.dataset.egoera = t.status || 'todo';
+    var d = el('details');
+    var sum = el('summary');
+    sum.append(el('span', 'egitekoa-izenburua', t.title || ''), el('span', 'status ' + eg[1], eg[0]));
+    d.append(sum, deskribapena(t.description));
+    li.appendChild(d);
+    return li;
+  }
+
+  function zerrenda(items) {
+    var ul = el('ul', 'egitekoak-lista');
+    items.forEach(function (t) { ul.appendChild(egitekoa(t)); });
+    return ul;
+  }
+
+  function ordenatu(a, b) {
+    return (EGOERA_ORDENA[a.status] ?? 1) - (EGOERA_ORDENA[b.status] ?? 1) || (a.id || 0) - (b.id || 0);
+  }
+
+  function erakutsi(list) {
+    list = list.slice().sort(ordenatu);
+    var nagusiak = list.filter(function (t) { return t.priority === 'high' && t.status !== 'done'; });
+    var besteak = list.filter(function (t) { return nagusiak.indexOf(t) < 0; });
+    box.textContent = '';
+
+    if (nagusiak.length) box.appendChild(zerrenda(nagusiak));
+    else box.appendChild(el('p', 'egitekoak-mezua', 'Ez dago lehentasun altuko egitekorik.'));
+
+    if (!besteak.length) return;
+    var det = el('details', 'gehiago');
+    var sum = el('summary');
+    sum.append(el('span', 'gehiago-etiketa'), el('span', 'gehiago-kopurua', besteak.length + ' egiteko'));
+    var edukia = el('div', 'gehiago-edukia');
+    var taldeak = TALDEAK.map(function (g) {
+      return [g[1], besteak.filter(function (t) { return t.priority === g[0] && t.status !== 'done'; })];
+    });
+    taldeak.push(['Eginda', besteak.filter(function (t) { return t.status === 'done'; })]);
+    var ezagunak = [].concat.apply([], taldeak.map(function (g) { return g[1]; }));
+    var bestelakoak = besteak.filter(function (t) { return ezagunak.indexOf(t) < 0; });
+    if (bestelakoak.length) taldeak.splice(taldeak.length - 1, 0, ['Besteak', bestelakoak]);
+    taldeak.forEach(function (g) {
+      if (!g[1].length) return;
+      edukia.append(el('h3', null, g[0]), zerrenda(g[1]));
+    });
+    det.append(sum, edukia);
+    box.appendChild(det);
+  }
+
+  /* #egitekoa-N estekak: dagokion egitekoa (eta GEHIAGO atala) ireki */
+  function irekiEsteka() {
+    var m = /^#egitekoa-\d+$/.test(location.hash) && document.getElementById(location.hash.slice(1));
+    if (!m) return;
+    for (var d = m.querySelector('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+    m.scrollIntoView();
+  }
+
+  kargatu(0).then(function (list) {
+    erakutsi(list);
+    irekiEsteka();
+  }, function () {
+    box.textContent = '';
+    box.appendChild(el('p', 'egitekoak-mezua errorea', 'Ezin izan dira egitekoak kargatu. Ikusi zerrenda administrazio orrian.'));
+  });
+  window.addEventListener('hashchange', irekiEsteka);
 })();
 </script>
 
