@@ -12,22 +12,52 @@
                 "type": "shell",
                 "label": "Instalatu gaztelania ordezkatuta",
                 "description": "Ordezkatu gaztelaniazko bertsioa",
-                "url": "https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu.sh",
-                "checksum": "5e33cc577e935e1b6271b6c5015f5a63ad96eb2e7ed8e78ae3a3c2b644500984",
-                "command": "bash ./hollow-knight-eu.sh es $(gamedir)",
-                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+                "url": "https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu-linux-x64.sh",
+                "checksum": "ab40929a8a67a9b7a2a941cf18c742cc4a74af5b2d7e114fdb4cd03051d3f514",
+                "command": "bash ./hollow-knight-eu-linux-x64.sh es $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-x64"
+                ]
             },
             {
                 "type": "shell",
                 "label": "Instalatu frantsesa ordezkatuta",
                 "description": "Ordezkatu frantsesezko bertsioa",
-                "url": "https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu.sh",
-                "checksum": "5e33cc577e935e1b6271b6c5015f5a63ad96eb2e7ed8e78ae3a3c2b644500984",
-                "command": "bash ./hollow-knight-eu.sh fr $(gamedir)",
-                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+                "url": "https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu-linux-x64.sh",
+                "checksum": "ab40929a8a67a9b7a2a941cf18c742cc4a74af5b2d7e114fdb4cd03051d3f514",
+                "command": "bash ./hollow-knight-eu-linux-x64.sh fr $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-x64"
+                ]
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta (Android)",
+                "description": "Ordezkatu gaztelaniazko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu-linux-arm64.sh",
+                "checksum": "bdcb4f76cd72d0ed41e0153a50dfadba2b61eb2263c944ce1e5a03e4276fbee8",
+                "command": "bash ./hollow-knight-eu-linux-arm64.sh es $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-arm64"
+                ]
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu frantsesa ordezkatuta (Android)",
+                "description": "Ordezkatu frantsesezko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/hollowknight/hollow-knight-eu-linux-arm64.sh",
+                "checksum": "bdcb4f76cd72d0ed41e0153a50dfadba2b61eb2263c944ce1e5a03e4276fbee8",
+                "command": "bash ./hollow-knight-eu-linux-arm64.sh fr $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-arm64"
+                ]
             }
         ],
-        "lastUpdated": "2026-03-14",
+        "lastUpdated": "2026-12-04",
         "id": 1
     },
     {
@@ -273,8 +303,8 @@
                 "label": "Instalatu gaztelania ordezkatuta",
                 "description": "Ordezkatu gaztelaniazko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
                 "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
-                "checksum": "4edb1de665b567a579358171af17d0aeb85cbcf3f669a09744d643f9d7a1d069",
-                "command": "bash ./tunic-eu.sh es true false $(gamedir)",
+                "checksum": "46acc365dd4098b2165dedc0b9cecb3b19c99abf6661a7a36e275c4b1232af3f",
+                "command": "bash ./tunic-eu.sh es true $(gamedir)",
                 "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
             },
             {
@@ -282,8 +312,8 @@
                 "label": "Instalatu frantsesa ordezkatuta",
                 "description": "Ordezkatu frantsesezko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
                 "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
-                "checksum": "4edb1de665b567a579358171af17d0aeb85cbcf3f669a09744d643f9d7a1d069",
-                "command": "bash ./tunic-eu.sh fr true false $(gamedir)",
+                "checksum": "46acc365dd4098b2165dedc0b9cecb3b19c99abf6661a7a36e275c4b1232af3f",
+                "command": "bash ./tunic-eu.sh fr true $(gamedir)",
                 "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
             },
             {
@@ -291,8 +321,8 @@
                 "label": "Instalatu gaztelania ordezkatuta (bizkorra)",
                 "description": "Ordezkatu gaztelaniazko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
                 "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
-                "checksum": "4edb1de665b567a579358171af17d0aeb85cbcf3f669a09744d643f9d7a1d069",
-                "command": "bash ./tunic-eu.sh es false false $(gamedir)",
+                "checksum": "46acc365dd4098b2165dedc0b9cecb3b19c99abf6661a7a36e275c4b1232af3f",
+                "command": "bash ./tunic-eu.sh es false $(gamedir)",
                 "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
             },
             {
@@ -300,12 +330,12 @@
                 "label": "Instalatu frantsesa ordezkatuta (bizkorra)",
                 "description": "Ordezkatu frantsesezko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
                 "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
-                "checksum": "4edb1de665b567a579358171af17d0aeb85cbcf3f669a09744d643f9d7a1d069",
-                "command": "bash ./tunic-eu.sh fr false false $(gamedir)",
+                "checksum": "46acc365dd4098b2165dedc0b9cecb3b19c99abf6661a7a36e275c4b1232af3f",
+                "command": "bash ./tunic-eu.sh fr false $(gamedir)",
                 "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
             }
         ],
-        "lastUpdated": "2026-03-11",
+        "lastUpdated": "2026-12-02",
         "id": 12
     },
     {
@@ -451,13 +481,28 @@
                 "type": "shell",
                 "label": "Instalatu euskarazko itzulpena",
                 "description": "Gaztelaniazko bertsioa ordezkatuko du.",
-                "url": "https://ibaios.eus/itzulpenak/besteenak/alba/alba-eu.sh",
-                "checksum": "33c0068ad0b47779dfd290627f5da587a86a4567b070f9431d36867f0e41a1b1",
-                "command": "bash ./alba-eu.sh $(gamedir)",
-                "postInstallInstructions": "Instalatu ondorengo argibideak."
+                "url": "https://ibaios.eus/itzulpenak/besteenak/alba/alba-eu-linux-x64.sh",
+                "checksum": "51124c1b44714dc43e899665d8fabcc88a436e7f4d36c7ad8e68d578699e6d3f",
+                "command": "bash ./alba-eu-linux-x64.sh $(gamedir)",
+                "postInstallInstructions": "Instalatu ondorengo argibideak dira hauek.",
+                "platforms": [
+                    "linux-x64"
+                ]
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu euskarazko itzulpena (Android)",
+                "description": "Gaztelaniazko bertsioa ordezkatuko du.",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/alba/alba-eu-linux-arm64.sh",
+                "checksum": "c0892ca981aff2099b32a6b85442795066a93663af8b7f4e942dbe3522f6af22",
+                "command": "bash ./alba-eu-linux-arm64.sh $(gamedir)",
+                "postInstallInstructions": "Instalatu ondorengo argibideak dira hauek.",
+                "platforms": [
+                    "linux-arm64"
+                ]
             }
         ],
-        "lastUpdated": "2026-07-17",
+        "lastUpdated": "2026-12-04",
         "id": 19
     },
     {
@@ -603,16 +648,16 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 31,
         "steamId": "224760",
         "title": "FEZ",
         "official": false,
         "dlc": false,
         "demo": false,
-        "author": "josuigoa",
-        "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\n\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/fez",
+        "author": "Josu Igoa",
+        "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/fez",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-01",
+        "id": 31
     },
     {
         "id": 32,
@@ -711,40 +756,40 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 40,
         "steamId": "905340",
         "title": "Heave Ho",
         "official": false,
         "dlc": false,
         "demo": false,
-        "author": "Lander Unzueta, Ibai Oihanguren Sala",
-        "instructions": "Windows\nDeskargatu instalatzailea, eta jarraitu bere argibideak.\nInstalatzaileak ingelesezko bertsioa gainidatziko du euskarazko itzulpenarekin.\nJokoa exekutatu, eta, menu nagusian, joan ‘aukerak’ atalera.\nHizkuntza aukeretan, hautatu ‘euskara’.\nGNU/Linux + Steam Deck\nGNU/Linux eta Steam Deckerako, instalazioak lan gehiago eskatzen du, oraingoz. Jarraitu urrats hauek:\nDeskargatu instalazio scripta.\nIreki terminala, eta idatzi ondorengo komandoa: bash ./overcooked-eu.sh\nAukeratu gainidatzi beharreko hizkuntza, eta scriptak instalazioa amaitzean, Overcooked euskaraz izango duzu.\nJokoa exekutatu, eta, menu nagusian, joan ‘aukerak’ atalera.\nHizkuntza aukeretan, hautatu ‘euskara’.\nInstalatzeko argibideak (Hollow Knight-en adibidea jarraituta):\n\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/heave-ho",
+        "author": "Lander Unzueta",
+        "instructions": "Windows\r\nDeskargatu instalatzailea, eta jarraitu bere argibideak.\r\nInstalatzaileak ingelesezko bertsioa gainidatziko du euskarazko itzulpenarekin.\r\nJokoa exekutatu, eta, menu nagusian, joan ‘aukerak’ atalera.\r\nHizkuntza aukeretan, hautatu ‘euskara’.\r\nGNU/Linux + Steam Deck\r\nGNU/Linux eta Steam Deckerako, instalazioak lan gehiago eskatzen du, oraingoz. Jarraitu urrats hauek:\r\nDeskargatu instalazio scripta.\r\nIreki terminala, eta idatzi ondorengo komandoa: bash ./overcooked-eu.sh\r\nAukeratu gainidatzi beharreko hizkuntza, eta scriptak instalazioa amaitzean, Overcooked euskaraz izango duzu.\r\nJokoa exekutatu, eta, menu nagusian, joan ‘aukerak’ atalera.\r\nHizkuntza aukeretan, hautatu ‘euskara’.\r\nInstalatzeko argibideak (Hollow Knight-en adibidea jarraituta):\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/heave-ho",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-01",
+        "id": 40
     },
     {
-        "id": 41,
         "steamId": "448510",
         "title": "Overcooked",
         "official": false,
         "dlc": false,
         "demo": false,
-        "author": "Lander Unzueta, Ibai Oihanguren Sala",
-        "instructions": "Hauek dira Overcooked euskaratzeko jarraibideak:\nWindows\nDeskargatu instalatzailea, eta jarraitu bere argibideak.\nInstalatzaileak gaztelaniazko bertsioa gainidatziko du euskarazko itzulpenarekin.\nOvercooked beste hizkuntzaren batean badago, jokoaren Steameko aukeretatik aldatu beharko duzu hizkuntza. Horretarako, Steam barruan, klik egin eskuineko botoiarekin Overcookeden ikur gainean (edo jokoaren Steameko menuan engranajeen ikurrean sakatu), ‘properties’ atalean sartu, eta, irekiko den leiho berrian, hizkuntzaz aldatzeko aukera ‘general’ erlaitzean agertuko zaizu.\nGNU/Linux + Steam Deck\nGNU/Linux eta Steam Deckerako, instalazioak lan gehiago eskatzen du, oraingoz. Jarraitu urrats hauek:\nDeskargatu instalazio scripta.\nIreki terminala, eta idatzi ondorengo komandoa:\nbash ./overcooked-eu.sh\nAukeratu gainidatzi beharreko hizkuntza, eta scriptak instalazioa amaitzean, Overcooked euskaraz izango duzu.\nInstalatzeko argibideak:\n\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/overcooked",
+        "author": "Lander Unzueta",
+        "instructions": "Hauek dira Overcooked euskaratzeko jarraibideak:\r\nWindows\r\nDeskargatu instalatzailea, eta jarraitu bere argibideak.\r\nInstalatzaileak gaztelaniazko bertsioa gainidatziko du euskarazko itzulpenarekin.\r\nOvercooked beste hizkuntzaren batean badago, jokoaren Steameko aukeretatik aldatu beharko duzu hizkuntza. Horretarako, Steam barruan, klik egin eskuineko botoiarekin Overcookeden ikur gainean (edo jokoaren Steameko menuan engranajeen ikurrean sakatu), ‘properties’ atalean sartu, eta, irekiko den leiho berrian, hizkuntzaz aldatzeko aukera ‘general’ erlaitzean agertuko zaizu.\r\nGNU/Linux + Steam Deck\r\nGNU/Linux eta Steam Deckerako, instalazioak lan gehiago eskatzen du, oraingoz. Jarraitu urrats hauek:\r\nDeskargatu instalazio scripta.\r\nIreki terminala, eta idatzi ondorengo komandoa:\r\nbash ./overcooked-eu.sh\r\nAukeratu gainidatzi beharreko hizkuntza, eta scriptak instalazioa amaitzean, Overcooked euskaraz izango duzu.\r\nInstalatzeko argibideak:\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/overcooked",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-01",
+        "id": 41
     },
     {
-        "id": 42,
         "steamId": "588650",
         "title": "Dead Cells",
         "official": false,
         "dlc": false,
         "demo": false,
-        "author": "josuigoa",
-        "instructions": "Instalatzeko bide desberdinak daude.\n1. Dagokizun sistema eragileran exekutagarria deskargatu:\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\n2. Steam Workshop bidez:\nHarpidetu mod-era, eta automatikoki jaitsiko eta instalatuko da.\nZure erabiltzaileari lotuta egongo da; beraz, behin harpidetuta, Dead Cells beste gailu batean instalatuz gero, lokalizazioa automatikoki instalatuko da.\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\n\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/dead-cells",
+        "author": "Josu Igoa",
+        "instructions": "Instalatzeko bide desberdinak daude.\r\n1. Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\n2. Steam Workshop bidez:\r\nHarpidetu mod-era, eta automatikoki jaitsiko eta instalatuko da.\r\nZure erabiltzaileari lotuta egongo da; beraz, behin harpidetuta, Dead Cells beste gailu batean instalatuz gero, lokalizazioa automatikoki instalatuko da.\r\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/dead-cells",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-01",
+        "id": 42
     },
     {
         "id": 43,
@@ -759,16 +804,16 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 44,
         "steamId": "435400",
         "title": "Hidden Folks",
         "official": false,
         "dlc": false,
         "demo": false,
-        "author": "josuigoa",
-        "instructions": "Dagokizun sistema eragilean exekutagarria deskargatu:\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\n\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/hidden-folks",
+        "author": "Josu Igoa",
+        "instructions": "Dagokizun sistema eragilean exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/hidden-folks",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-01",
+        "id": 44
     },
     {
         "id": 45,
@@ -1083,16 +1128,16 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 71,
         "steamId": "743330",
         "title": "Super Hyperactive Ninja",
         "official": false,
         "dlc": false,
         "demo": false,
-        "author": "Maitane Junguitu, Rekisab, Ibai Oihanguren Sala",
-        "instructions": "Jaitsi instalatzailea eta jarraitu bertan agertzen diren pausoak.\n\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/super-hyperactive-ninja",
+        "author": "Maitane Junguitu, Rekisab",
+        "instructions": "Jaitsi instalatzailea eta jarraitu bertan agertzen diren pausoak.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/super-hyperactive-ninja",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-01",
+        "id": 71
     },
     {
         "id": 72,
@@ -1563,16 +1608,16 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 111,
-        "steamId": "2094910",
-        "title": "Pile Up!",
+        "steamId": "1109820",
+        "title": "Pile Up! Box by Box",
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "Anize Amestoy",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-01",
+        "id": 111
     },
     {
         "id": 112,
@@ -1873,5 +1918,53 @@
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
         "lastUpdated": "2026-12-01"
+    },
+    {
+        "steamId": "4133980",
+        "title": "Bazterka - Urik Gabeko Herria",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "Barttolo Decung",
+        "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara batua, zuberera edo bizkaiera jokoaren aukeretan.",
+        "installers": [],
+        "lastUpdated": "2026-12-06",
+        "id": 137
+    },
+    {
+        "steamId": "2418530",
+        "title": "Kofoin - Swarm Defense",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "Louis Schnellbach",
+        "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
+        "installers": [],
+        "lastUpdated": "2026-12-06",
+        "id": 138
+    },
+    {
+        "steamId": "232770",
+        "title": "POSTAL",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "Josu Igoa",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-06",
+        "id": 139
+    },
+    {
+        "steamId": "287310",
+        "title": "Re-Volt",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "Game Erauntsia",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-06",
+        "id": 140
     }
 ]
