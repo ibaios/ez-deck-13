@@ -3,7 +3,7 @@
     "tasks": [
         {
             "label": "Build Plugin",
-            "command": "bash -c 'source ~/.bashrc && pnpm build'",
+            "command": "bash -c 'source \"$HOME/.nvm/nvm.sh\" && pnpm build'",
             "type": "shell",
             "options": {
                 "cwd": "${workspaceFolder}/plugin"
