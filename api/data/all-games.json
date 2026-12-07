@@ -684,16 +684,16 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 34,
         "steamId": "2138710",
         "title": "Sifu",
         "official": false,
         "dlc": false,
         "demo": false,
-        "author": "josuigoa",
-        "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\n\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/sifu",
+        "author": "Josu Igoa",
+        "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/sifu",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-01",
+        "id": 34
     },
     {
         "id": 35,
@@ -828,16 +828,16 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 46,
         "steamId": "1328840",
         "title": "Lost in Play",
         "official": false,
         "dlc": false,
         "demo": false,
-        "author": "josuigoa",
-        "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\n\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/lost-in-play",
+        "author": "Josu Igoa",
+        "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/lost-in-play",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-01",
+        "id": 46
     },
     {
         "id": 47,
@@ -900,40 +900,40 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 52,
         "steamId": "284050",
         "title": "Sanitarium",
         "official": false,
         "dlc": false,
         "demo": false,
-        "author": "josuigoa",
-        "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\nJokoa martxan jarri eta menuko \"Testu Ezarpenak\" atalean azpitituluak aktibatu behar dira testuak pantailan ikusteko.\nScummVM\nJokoa ScummVM bidez jartzen da martxan. Joko honek duen puzzle jakin bat euskaraz erabili ahal izateko ScummVM-ko motorean bertan aldaketan egin behar izan dira eta ScummVM-ren 2.9.0 bertsioa baino berriagoetan bakarrik dago eskuragarri.\nJokoa Steam edo GOG bidez erosi baduzu, bertsio horietan ScummVM motorea jokoarekin dakar eta horrela exekutatzen da. ScummVM hori bertsio zaharra denez (2.6.0 bertsioa), ezin izanen da puzzle hori euskaraz ongi ikusi. Jokoa euskaraz erabili ahal izateko:\nHasteko, jokoaren datuak euskaratzeko goian aipatzen den moduan egin, instalatzailearekin.\nScummVM deskargatu, guttienez 2.9.0 bertsioa\nScummVM abiarazi eta eskuinean dagoen \"Gehitu\" botoia sakatu\nSanitarium jokoaren fitxategiak bilatu. RES.000 fitxategia dagoen direktorioa aukeratu behar da. Nire kasuan jokoaren erro direktorioan dagoen Data karpeta aukeratu behar izan dut.\nJokoa ScummVMko jokoen zerrendan agertuko da, \"Hasi\" botoia sakatu.\n\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/sanitarium",
+        "author": "Josu Igoa",
+        "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nJokoa martxan jarri eta menuko \"Testu Ezarpenak\" atalean azpitituluak aktibatu behar dira testuak pantailan ikusteko.\r\nScummVM\r\nJokoa ScummVM bidez jartzen da martxan. Joko honek duen puzzle jakin bat euskaraz erabili ahal izateko ScummVM-ko motorean bertan aldaketan egin behar izan dira eta ScummVM-ren 2.9.0 bertsioa baino berriagoetan bakarrik dago eskuragarri.\r\nJokoa Steam edo GOG bidez erosi baduzu, bertsio horietan ScummVM motorea jokoarekin dakar eta horrela exekutatzen da. ScummVM hori bertsio zaharra denez (2.6.0 bertsioa), ezin izanen da puzzle hori euskaraz ongi ikusi. Jokoa euskaraz erabili ahal izateko:\r\nHasteko, jokoaren datuak euskaratzeko goian aipatzen den moduan egin, instalatzailearekin.\r\nScummVM deskargatu, guttienez 2.9.0 bertsioa\r\nScummVM abiarazi eta eskuinean dagoen \"Gehitu\" botoia sakatu\r\nSanitarium jokoaren fitxategiak bilatu. RES.000 fitxategia dagoen direktorioa aukeratu behar da. Nire kasuan jokoaren erro direktorioan dagoen Data karpeta aukeratu behar izan dut.\r\nJokoa ScummVMko jokoen zerrendan agertuko da, \"Hasi\" botoia sakatu.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/sanitarium",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-01",
+        "id": 52
     },
     {
-        "id": 53,
         "steamId": "2726450",
         "title": "Windowkill",
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "josuigoa",
+        "author": "Josu Igoa",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-01",
+        "id": 53
     },
     {
-        "id": 54,
         "steamId": "1627570",
         "title": "The Plucky Squire",
         "official": false,
         "dlc": false,
         "demo": false,
-        "author": "josuigoa",
-        "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\nInstalazioa ongi joan bada, jokoko testuek euskaraz agertu behar lukete. Testuak ez badira euskaraz ageri, ezarpenetan hizkuntza aldatu eta 'English' aukeratu beharko da.\n\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/the-plucky-squire",
+        "author": "Josu Igoa",
+        "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nInstalazioa ongi joan bada, jokoko testuek euskaraz agertu behar lukete. Testuak ez badira euskaraz ageri, ezarpenetan hizkuntza aldatu eta 'English' aukeratu beharko da.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/the-plucky-squire",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-01",
+        "id": 54
     },
     {
         "id": 55,
@@ -1044,28 +1044,28 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 64,
         "steamId": "297130",
         "title": "Titan Souls",
         "official": false,
         "dlc": false,
         "demo": false,
-        "author": "josuigoa",
-        "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\n\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/titan-souls",
+        "author": "Josu Igoa",
+        "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/titan-souls",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-01",
+        "id": 64
     },
     {
-        "id": 65,
         "steamId": "493540",
         "title": "Figment",
         "official": false,
         "dlc": false,
         "demo": false,
-        "author": "josuigoa",
-        "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\n\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/figment",
+        "author": "Josu Igoa",
+        "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/figment",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-01",
+        "id": 65
     },
     {
         "id": 66,
