@@ -228,7 +228,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="admin.css?v=4">
+<link rel="stylesheet" href="admin.css?v=5">
 </head>
 <body>
 
@@ -401,12 +401,12 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
         <td class="platforms"><?php foreach ($gPlatforms as $pl): ?><span class="badge badge-platform"><?= $pl ?></span><?php endforeach; ?></td>
         <td class="mono"><?= htmlspecialchars($g['lastUpdated'] ?? '') ?></td>
         <td class="actions">
-          <a href="games.php?source=<?= $sourceIndex ?>&edit=<?= $g['id'] ?>" class="btn btn-secondary btn-small">Editatu</a>
+          <a href="games.php?source=<?= $sourceIndex ?>&edit=<?= $g['id'] ?>" class="btn btn-secondary btn-icon" title="Editatu" aria-label="Editatu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
           <form method="POST" action="games.php" onsubmit="return confirm('Ziur zaude?')">
             <input type="hidden" name="action" value="delete">
             <input type="hidden" name="source" value="<?= $sourceIndex ?>">
             <input type="hidden" name="id" value="<?= $g['id'] ?>">
-            <button type="submit" class="btn btn-danger btn-small">Ezabatu</button>
+            <button type="submit" class="btn btn-danger btn-icon" title="Ezabatu" aria-label="Ezabatu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
           </form>
         </td>
       </tr>
@@ -444,7 +444,7 @@ function addInstaller(data) {
     block.innerHTML = `
       <div class="installer-header" onclick="toggleInstaller(${idx})">
         <span class="handle" id="installer-label-${idx}">${escHtml(installerLabel(d))}</span>
-        <button type="button" class="btn btn-danger btn-small" onclick="removeInstaller(event, ${idx})">Ezabatu</button>
+        <button type="button" class="btn btn-danger btn-icon" onclick="removeInstaller(event, ${idx})" title="Ezabatu" aria-label="Ezabatu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
         <span class="toggle-icon" id="installer-icon-${idx}">▲</span>
       </div>
       <div class="installer-body" id="installer-body-${idx}">

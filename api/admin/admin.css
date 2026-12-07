@@ -242,6 +242,8 @@ button, .btn {
 .btn-add { background: var(--green-soft); color: var(--green); }
 .btn-add:hover { background: var(--green); color: var(--surface); }
 .btn-small { padding: 4px 10px; font-size: 0.8rem; }
+.btn-icon { padding: 5px; }
+.btn-icon .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
 
 /* ── Taulak ───────────────────────────────────────── */
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
