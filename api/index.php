@@ -56,7 +56,7 @@ function fetch_url($url) {
 }
 
 // Each game lists its identifiers in the stores that sell it:
-//   "storeIds": {"steam": "367520", "gog": "1308320804", "epic": "…", "humble": "…", "itchio": "…"}
+//   "storeIds": {"steam": "367520", "gog": "1308320804", "epic": "…", "itchio": "…"}
 // Older entries (and hub sources not migrated yet) only have "steamId": it
 // becomes storeIds.steam. "steamId" is still sent, copied from storeIds.steam,
 // for plugin versions that only know that field.
@@ -151,7 +151,7 @@ if ($uri === '' || $uri === '/') {
         'endpoints' => [
             'GET /api/files' => 'Get list of available JSON files',
             'GET /api/hub/:hubname' => 'Get all games from a hub (merged from all sources)',
-            'GET /api/hub/:hubname?store=:store&storeId=:id' => 'Find game by its id in a store (steam, gog, epic, humble, itchio) across hub',
+            'GET /api/hub/:hubname?store=:store&storeId=:id' => 'Find game by its id in a store (steam, gog, epic, itchio) across hub',
             'GET /api/hub/:hubname?steamId=:steamId' => 'Find game by Steam App ID across hub (same as store=steam&storeId=)',
             'GET /api/hub/:hubname?store=:store' => 'Only games sold in that store',
             'GET /api/hub/:hubname?official=true|false' => 'Filter hub games by official flag',

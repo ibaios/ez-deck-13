@@ -104,8 +104,7 @@ function installer_platforms($inst) {
 $STORES = [
     'steam'  => ['Steam',    'App ID',          '367520'],
     'gog'    => ['GOG',      'product ID',      '1308320804'],
-    'epic'   => ['Epic',     'catalog item ID', '1e6af8b98bb644d7ac51fc810bc36d85'],
-    'humble' => ['Humble',   'dendako slug-a',  'hollow-knight'],
+    'epic'   => ['Epic',     'Legendary app_name', 'Salt'],
     'itchio' => ['itch.io',  'game ID',         '2295033'],
 ];
 

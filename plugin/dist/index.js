@@ -254,11 +254,12 @@ const FEATURE_LABELS = {
     popup: "Instalazio leihoa",
     panel: "Alboko panela",
     core: "Hasieratzea",
+    unifideck: "Unifideck-eko jokoekin integrazioa",
 };
 const disabled = new Map();
-const listeners$1 = new Set();
-function notify() {
-    listeners$1.forEach(cb => { try {
+const listeners$2 = new Set();
+function notify$1() {
+    listeners$2.forEach(cb => { try {
         cb();
     }
     catch { } });
@@ -270,8 +271,8 @@ function getDisabledFeatures() {
     return Array.from(disabled.entries());
 }
 function onSafetyChange(cb) {
-    listeners$1.add(cb);
-    return () => { listeners$1.delete(cb); };
+    listeners$2.add(cb);
+    return () => { listeners$2.delete(cb); };
 }
 function reportError(feature, error, where) {
     try {
@@ -288,7 +289,7 @@ function reportError(feature, error, where) {
     disabled.set(feature, msg);
     // Deferred: we may be in the middle of a Steam render right now.
     setTimeout(() => {
-        notify();
+        notify$1();
         try {
             toaster.toast({
                 title: "Ez Deck 13: errore bat gertatu da",
@@ -301,7 +302,7 @@ function reportError(feature, error, where) {
 }
 function resetFeatures() {
     disabled.clear();
-    setTimeout(notify, 0);
+    setTimeout(notify$1, 0);
 }
 /**
  * Runs `fn` unless the feature is disabled. On error, disables the feature and
@@ -395,14 +396,14 @@ const INSTALL_TYPE_UPDATE = 2; // Decky's InstallType.UPDATE
 const PROMPT_EVENT = "loader/add_plugin_install_prompt";
 const VERSION_KEY = "ezdeck13_version";
 let state = { phase: "idle" };
-const listeners = new Set();
+const listeners$1 = new Set();
 let running = null;
 let disposed = false;
 let nextCheckAt = 0;
 const toastedErrors = new Set();
 function setState(next) {
     state = next;
-    listeners.forEach(cb => { try {
+    listeners$1.forEach(cb => { try {
         cb();
     }
     catch { } });
@@ -411,8 +412,8 @@ function useUpdateState() {
     const [s, setS] = SP_REACT.useState(state);
     SP_REACT.useEffect(() => {
         const cb = () => setS(state);
-        listeners.add(cb);
-        return () => { listeners.delete(cb); };
+        listeners$1.add(cb);
+        return () => { listeners$1.delete(cb); };
     }, []);
     return s;
 }
@@ -561,7 +562,7 @@ function stopUpdater() {
         f();
     }
     catch { } });
-    listeners.clear();
+    listeners$1.clear();
 }
 /** Once per load: learn the installed version and say so if it just changed. */
 async function announceVersion() {
@@ -583,10 +584,121 @@ async function announceVersion() {
     }
 }
 
+// Integration with Unifideck, another Decky plugin that adds games from other
+// stores (Epic, GOG, itch.io…) to Steam's library as non-Steam shortcuts.
+//
+// Kept apart from the rest of the plugin: it has its own safety-net feature
+// ("unifideck"). If anything here fails, only the integration is switched
+// off; Steam games keep working as before. Without Unifideck installed, or
+// with the setting off, everything here reports "no games".
+const STORE_LABELS = {
+    steam: "Steam",
+    gog: "GOG",
+    epic: "Epic Games",
+    itchio: "itch.io",
+};
+let isEnabledCb = () => false;
+let present = null; // null: not asked yet
+let shortcutCount = 0;
+let games = new Map();
+let snapshot = "";
+let loadPromise = null;
+let lastLoadAt = 0;
+const listeners = new Set();
+function notify() {
+    listeners.forEach(cb => { try {
+        cb();
+    }
+    catch (e) {
+        reportError("unifideck", e, "listener");
+    } });
+}
+/** `isEnabled`: the user's setting for the integration. */
+function configureUnifideck(opts) {
+    isEnabledCb = opts.isEnabled;
+}
+/** Called when the integration's data (or its on/off state) changes. */
+function onUnifideckChange(cb) {
+    listeners.add(cb);
+    return () => { listeners.delete(cb); };
+}
+/** Is the Unifideck plugin installed? null until known. */
+function isUnifideckPresent() {
+    return present;
+}
+/** Unifideck games our API can match (stores it knows), installed or not */
+function getUnifideckShortcutCount() {
+    return shortcutCount;
+}
+/** Integration in use: Unifideck installed, setting on, and no error so far. */
+function isUnifideckActive() {
+    return present === true && isEnabledCb() && !isDisabled("unifideck");
+}
+/** Unifideck's games by shortcut app id; empty when the integration is not active. */
+function getUnifideckGames() {
+    return isUnifideckActive() ? games : new Map();
+}
+/** Non-Steam shortcuts have the top bit of their 32-bit app id set. */
+function isShortcutAppId(appId) {
+    const n = Number(appId);
+    return Number.isFinite(n) && n >= 0x80000000;
+}
+function isValidGame(g) {
+    const x = g;
+    return !!x && typeof x.appId === "string" && typeof x.store === "string" &&
+        typeof x.storeGameId === "string" && typeof x.installed === "boolean";
+}
+/**
+ * Read Unifideck's library again (through our backend), unless the last read
+ * is younger than `maxAgeMs`. Never rejects: a failure disables the
+ * integration through the safety net.
+ */
+function loadUnifideck(maxAgeMs = 0) {
+    if (isDisabled("unifideck"))
+        return Promise.resolve();
+    if (loadPromise)
+        return loadPromise;
+    if (maxAgeMs > 0 && present !== null && Date.now() - lastLoadAt < maxAgeMs)
+        return Promise.resolve();
+    loadPromise = (async () => {
+        try {
+            const res = await call("get_unifideck_library");
+            if (!res?.ok)
+                throw new Error(res?.error || "get_unifideck_library: erantzun okerra");
+            const nextPresent = res.present === true;
+            const list = (Array.isArray(res.games) ? res.games : []).filter(isValidGame);
+            const nextSnapshot = JSON.stringify([nextPresent, list]);
+            lastLoadAt = Date.now();
+            shortcutCount = typeof res.shortcuts === "number" ? res.shortcuts : list.length;
+            if (nextSnapshot === snapshot && present !== null)
+                return;
+            snapshot = nextSnapshot;
+            present = nextPresent;
+            games = new Map(list.map(g => [g.appId, g]));
+            notify();
+        }
+        catch (e) {
+            reportError("unifideck", e, "load");
+            notify(); // the integration just went off: drop its games everywhere
+        }
+        finally {
+            loadPromise = null;
+        }
+    })();
+    return loadPromise;
+}
+/** The setting was switched on or off: reload and tell everyone. */
+function unifideckSettingChanged() {
+    if (isEnabledCb())
+        loadUnifideck(0).then(notify);
+    else
+        notify();
+}
+
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
 const REGISTRY_KEY = 'ezdeck13_registry';
 const CONFIG_KEY = 'ezdeck13_config';
-const defaultConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true };
+const defaultConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true, unifideckIntegration: true };
 function loadConfig() {
     try {
         const raw = localStorage.getItem(CONFIG_KEY);
@@ -661,6 +773,8 @@ function installerFits(installer, host) {
 }
 // Map steamId -> full game data (only games with a Steam App ID)
 const localizedGamesMap = new Map();
+// Every game of the hub, with or without a Steam App ID
+let allGames = [];
 let initPromise = null;
 function steamIdOf(game) {
     return game.storeIds.steam ?? "";
@@ -673,14 +787,62 @@ function normalizeGame(raw) {
         storeIds.steam = String(raw.steamId);
     return { ...raw, storeIds };
 }
-// Keep the hub's games that a Steam library can have (those with a Steam
-// App ID) in localizedGamesMap, and return them.
+// Keep the hub's games: all of them in allGames, and those a Steam library
+// can have (with a Steam App ID) in localizedGamesMap.
 function setGamesData(data) {
-    const games = (Array.isArray(data) ? data : []).map(normalizeGame).filter(g => steamIdOf(g) !== "");
+    allGames = (Array.isArray(data) ? data : []).map(normalizeGame);
     localizedGamesMap.clear();
-    for (const game of games)
-        localizedGamesMap.set(steamIdOf(game), game);
-    return games;
+    for (const game of allGames)
+        if (steamIdOf(game) !== "")
+            localizedGamesMap.set(steamIdOf(game), game);
+    rebuildUnifideckMatches();
+}
+// Shortcut app id -> translated game, for every Unifideck game (installed or not)
+let unifideckMatches = new Map();
+// Hub game ids owned in another store through Unifideck
+let unifideckOwnedIds = new Set();
+function rebuildUnifideckMatches() {
+    const matches = new Map();
+    const owned = new Set();
+    guard("unifideck", "match", undefined, () => {
+        const ufGames = getUnifideckGames();
+        if (ufGames.size === 0 || allGames.length === 0)
+            return;
+        const byStoreId = new Map();
+        for (const game of allGames) {
+            for (const [store, id] of Object.entries(game.storeIds ?? {})) {
+                if (store !== "steam" && id)
+                    byStoreId.set(`${store}:${String(id).trim().toLowerCase()}`, game);
+            }
+        }
+        for (const uf of ufGames.values()) {
+            const game = byStoreId.get(`${uf.store}:${uf.storeGameId.trim().toLowerCase()}`);
+            if (!game)
+                continue;
+            matches.set(uf.appId, { game, uf });
+            owned.add(game.id);
+        }
+    });
+    unifideckMatches = matches;
+    unifideckOwnedIds = owned;
+}
+/** The Unifideck game behind this app id, if the integration is active. */
+function unifideckMatchFor(appId) {
+    if (!isShortcutAppId(appId))
+        return undefined;
+    return guard("unifideck", "matchFor", undefined, () => isUnifideckActive() ? unifideckMatches.get(appId) : undefined);
+}
+/** The translated game for an app of Steam's library (Steam game or Unifideck shortcut). */
+function localizedForApp(appId) {
+    return localizedGamesMap.get(appId) ?? unifideckMatchFor(appId)?.game;
+}
+/** Hub game ids owned through Unifideck (empty if the integration is off). */
+function getUnifideckOwnedIds() {
+    return guard("unifideck", "ownedIds", new Set(), () => isUnifideckActive() ? unifideckOwnedIds : new Set());
+}
+/** Unifideck games, with a translation, installed through Unifideck. */
+function installedUnifideckMatches() {
+    return guard("unifideck", "installedMatches", [], () => isUnifideckActive() ? Array.from(unifideckMatches.values()).filter(m => m.uf.installed) : []);
 }
 const registryUpdateListeners = new Set();
 function notifyRegistryUpdate() { registryUpdateListeners.forEach(cb => { try {
@@ -790,19 +952,37 @@ function isAppFullyInstalled(app) {
         return true;
     return !NOT_YET_INSTALLED_STATUSES.has(local.display_status);
 }
-function updateRegistryFromData(apiData, silent = false) {
+// Sync the registry with the installed games that have a translation (Steam
+// games, and Unifideck games installed through Unifideck). Returns them.
+function updateRegistryFromData(silent = false) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const allApps = window.appStore?.allApps ?? [];
     const installedIds = new Set(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     allApps.filter(isAppFullyInstalled).map((app) => String(app.appid)));
-    const foundGames = apiData.filter(g => installedIds.has(steamIdOf(g)));
-    const apiGameIds = new Set(apiData.map(steamIdOf));
+    // Installed app id -> its translated game
+    const found = new Map();
+    for (const game of localizedGamesMap.values()) {
+        const steamId = steamIdOf(game);
+        if (installedIds.has(steamId))
+            found.set(steamId, { appId: steamId, game });
+    }
+    // Unifideck: its shortcuts always look installed to Steam; Unifideck says which really are
+    const ufActive = guard("unifideck", "registryActive", false, isUnifideckActive);
+    const ufInstalled = new Set();
+    if (ufActive) {
+        guard("unifideck", "registry", undefined, () => {
+            for (const uf of getUnifideckGames().values())
+                if (uf.installed)
+                    ufInstalled.add(uf.appId);
+            for (const m of installedUnifideckMatches())
+                found.set(m.uf.appId, { appId: m.uf.appId, game: m.game, store: m.uf.store });
+        });
+    }
     const reg = loadRegistry();
     const newTitles = [];
     const updatedTitles = [];
-    for (const game of foundGames) {
-        const steamId = steamIdOf(game);
+    for (const { appId: steamId, game } of found.values()) {
         const existing = reg.get(steamId);
         if (!existing) {
             reg.set(steamId, { id: game.id, steamId, lastUpdated: game.lastUpdated, state: 'discovered' });
@@ -829,15 +1009,21 @@ function updateRegistryFromData(apiData, silent = false) {
         }
     }
     for (const [steamId, entry] of reg) {
-        if (!installedIds.has(steamId)) {
+        const shortcut = isShortcutAppId(steamId);
+        // Integration off, or failed: keep its records as they are for next time
+        if (shortcut && !ufActive)
+            continue;
+        const installed = shortcut ? ufInstalled.has(steamId) : installedIds.has(steamId);
+        if (!installed) {
             reg.delete(steamId);
             continue;
         }
-        if (!apiGameIds.has(steamId) && entry.state !== 'missing')
+        if (!found.has(steamId) && entry.state !== 'missing')
             entry.state = 'missing';
     }
     saveRegistry(reg);
     notifyRegistryUpdate();
+    const foundGames = Array.from(found.values());
     if (silent)
         return foundGames;
     if (newTitles.length > 0 && toaster && pluginConfig.showNotifications)
@@ -861,13 +1047,16 @@ function clearPluginData() {
             setInstallProgress(steamId, null);
     }
     localizedGamesMap.clear();
+    allGames = [];
+    rebuildUnifideckMatches();
     initPromise = null;
     notifyRegistryUpdate(); // sidebar list, badges, popup
     notifyConfigUpdate(); // library "Euskaraz" tab
 }
 // "Uninstall" a translation: ask Steam to verify the game's files (which
 // restores the original ones) and forget that the translation was installed.
-// Returns false if Steam's verify API isn't available.
+// Returns false if Steam's verify API isn't available, or the game isn't a
+// Steam game (Unifideck: the user must verify or reinstall it there).
 function uninstallTranslation(steamId) {
     const reg = loadRegistry();
     const entry = reg.get(steamId);
@@ -877,6 +1066,8 @@ function uninstallTranslation(steamId) {
         saveRegistry(reg);
         notifyRegistryUpdate();
     }
+    if (isShortcutAppId(steamId))
+        return false; // Steam can't verify a non-Steam game
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const apps = window.SteamClient?.Apps;
     if (typeof apps?.VerifyApp !== "function")
@@ -900,14 +1091,41 @@ function initPlugin() {
                 const json = await resp.json();
                 if (!json.success)
                     return;
-                updateRegistryFromData(setGamesData(json.data));
+                await withRegistrySyncHeld(() => loadUnifideck(0)); // never rejects
+                setGamesData(json.data);
+                updateRegistryFromData();
             }
             catch { }
         })();
     }
     return initPromise;
 }
+// While > 0, a change in Unifideck's data doesn't sync the registry by itself:
+// the caller (startup, "Berritu zerrenda") does it right after, with toasts.
+let registrySyncHold = 0;
+async function withRegistrySyncHeld(fn) {
+    registrySyncHold++;
+    try {
+        return await fn();
+    }
+    finally {
+        registrySyncHold--;
+    }
+}
+// Unifideck's data changed (game installed/removed there, setting toggled,
+// integration failed): rematch, resync the registry quietly, redraw the library.
+function onUnifideckData() {
+    rebuildUnifideckMatches();
+    if (allGames.length > 0 && registrySyncHold === 0)
+        updateRegistryFromData(true);
+    else
+        notifyRegistryUpdate();
+    notifyConfigUpdate(); // library tabs
+}
 function isGameInstalled(steamId) {
+    const uf = unifideckMatchFor(steamId);
+    if (uf)
+        return uf.uf.installed;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const allApps = window.appStore?.allApps ?? [];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -936,7 +1154,7 @@ function InstallModal({ game, steamId, closeModal }) {
         openModalHandle = null;
         closeModal?.();
     };
-    return (SP_JSX.jsx(DFL.ModalRoot, { closeModal: close, onCancel: close, bAllowFullSize: true, children: SP_JSX.jsx(SafeBoundary, { feature: "popup", children: SP_JSX.jsx(InstallPopup, { game: game, steamId: steamId, onClose: close }) }) }));
+    return (SP_JSX.jsx(DFL.ModalRoot, { closeModal: close, onCancel: close, bAllowFullSize: true, children: SP_JSX.jsx(SafeBoundary, { feature: isShortcutAppId(steamId) ? "unifideck" : "popup", children: SP_JSX.jsx(InstallPopup, { game: game, steamId: steamId, onClose: close }) }) }));
 }
 // Gamepad direction values (GamepadButton enum in @decky/ui)
 const DIR_UP = 9, DIR_DOWN = 10, DIR_LEFT = 11, DIR_RIGHT = 12;
@@ -1165,11 +1383,23 @@ async function startInstaller(installer, steamId) {
         const kind = installer.type === 'app' ? 'app' : 'shell';
         let command;
         if (kind === 'shell') {
-            const gamePath = await call("get_game_install_path", steamId);
+            let gamePath;
+            let gameRef = `steamId: ${steamId}`;
+            if (isShortcutAppId(steamId)) {
+                // Unifideck game: its install folder comes from Unifideck (read it fresh)
+                await loadUnifideck(0);
+                const uf = unifideckMatchFor(steamId)?.uf;
+                gamePath = uf?.installPath ?? null;
+                if (uf)
+                    gameRef = `${STORE_LABELS[uf.store] ?? uf.store}: ${uf.storeGameId}, Unifideck`;
+            }
+            else {
+                gamePath = await call("get_game_install_path", steamId);
+            }
             if (checkCancelled(steamId))
                 return;
             if (installer.command.includes('$(gamedir)') && !gamePath) {
-                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Jokoaren karpeta ez da aurkitu (steamId: ${steamId})` } });
+                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Jokoaren karpeta ez da aurkitu (${gameRef})` } });
                 return;
             }
             const safeGamePath = (gamePath ?? '').replace(/([^a-zA-Z0-9_./-])/g, '\\$1');
@@ -1315,7 +1545,7 @@ async function startInstaller(installer, steamId) {
                 try {
                     toaster.toast({
                         title: res.success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!",
-                        body: localizedGamesMap.get(steamId)?.title ?? "",
+                        body: localizedForApp(steamId)?.title ?? "",
                         duration: 7000,
                     });
                 }
@@ -1354,6 +1584,8 @@ function InstallPopup({ game, steamId, onClose }) {
     const navRootRef = SP_REACT.useRef(null);
     const [registryEntry, setRegistryEntry] = SP_REACT.useState(() => loadRegistry().get(steamId));
     const installed = isGameInstalled(steamId);
+    // Unifideck game: Steam can't restore its files, so no uninstall option
+    const nonSteam = isShortcutAppId(steamId);
     const [platform, setPlatform] = SP_REACT.useState(hostPlatform);
     SP_REACT.useEffect(() => { loadHostPlatform().then(setPlatform); }, []);
     const installers = game.installers.filter(i => installerFits(i, platform));
@@ -1443,7 +1675,7 @@ function InstallPopup({ game, steamId, onClose }) {
         }, children: [SP_JSX.jsx("style", { children: `.ez13-small-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }` }), SP_JSX.jsxs("div", { style: { padding: "0 0 14px", flexShrink: 0, display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "16px" }, children: [SP_JSX.jsx("h3", { style: { color: accent, margin: 0, fontSize: "1.2em" }, children: game.title }), game.author && (SP_JSX.jsxs("span", { style: { flexShrink: 0, fontSize: "0.85em", opacity: 0.7, textAlign: "right" }, children: ["Itzulpena: ", SP_JSX.jsx("strong", { children: game.author })] }))] }), SP_JSX.jsxs("div", { className: "ez13-scroll", style: { overflowY: "auto", padding: "0 0 4px" }, children: [!installed && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoa euskaraz jartzeko, ", SP_JSX.jsx("strong", { children: "lehenengo instalatu" }), " egin beharko duzu. Instala ezazu, eta sakatu berriro botoia."] })), installed && game.official && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoaren euskarazko ", SP_JSX.jsx("strong", { children: "itzulpena ofizialki gehituta" }), " dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan."] })), installed && !game.official && game.installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("p", { style: { margin: "0 0 12px" }, children: ["Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako ", SP_JSX.jsx("strong", { children: "argibideak" }), ", zeure kabuz instala dezazun:"] }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && game.installers.length > 0 && installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("p", { style: { margin: "0 0 12px" }, children: ["Itzulpen honen instalatzaileak ez dira gailu honetan (", platform, ") ibiltzen.", game.instructions && SP_JSX.jsxs(SP_JSX.Fragment, { children: [" Hauek dira itzultzaileak emandako ", SP_JSX.jsx("strong", { children: "argibideak" }), ", zeure kabuz instala dezazun:"] })] }), game.instructions && SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && installers.length > 0 && (SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [registryEntry?.state === 'installed' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
                                     marginBottom: "16px",
                                     padding: "0",
-                                }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Dagoeneko instalatu duzu itzulpena" }), SP_JSX.jsxs("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: ["Jokoa edo itzulpena ez badabiltza behar bezala, ", SP_JSX.jsx("strong", { children: "itzulpena desinstala dezakezu" }), " hasierako egoerara itzultzeko. Edo bestela, ", SP_JSX.jsx("strong", { children: "itzulpena berrinstala dezakezu" }), " behean dituzun aukerekin. Halere arazoa konpontzen ez bada, jarri gurekin harremanetan lagun zaitzagun."] })] })), registryEntry?.state === 'updateAvailable' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
+                                }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Dagoeneko instalatu duzu itzulpena" }), SP_JSX.jsx("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: nonSteam ? (SP_JSX.jsxs(SP_JSX.Fragment, { children: ["Jokoa edo itzulpena ez badabiltza behar bezala, ", SP_JSX.jsx("strong", { children: "itzulpena berrinstala dezakezu" }), " behean dituzun aukerekin. Halere arazoa konpontzen ez bada, jarri gurekin harremanetan lagun zaitzagun."] })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: ["Jokoa edo itzulpena ez badabiltza behar bezala, ", SP_JSX.jsx("strong", { children: "itzulpena desinstala dezakezu" }), " hasierako egoerara itzultzeko. Edo bestela, ", SP_JSX.jsx("strong", { children: "itzulpena berrinstala dezakezu" }), " behean dituzun aukerekin. Halere arazoa konpontzen ez bada, jarri gurekin harremanetan lagun zaitzagun."] })) })] })), registryEntry?.state === 'updateAvailable' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
                                     marginBottom: "16px",
                                     padding: "0",
                                 }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Itzulpenaren eguneratze bat eskuragarri dago." }), SP_JSX.jsx("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: "Eguneratze hau instalatzea gomendatzen dizugu. Baliteke jokoaren bertsio bat argitaratu delako beharrezkoa izatea, edo itzulpenak zituen akatsak zuzentzea." })] })), (phase === 'downloading' || phase === 'running') && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(LoadingBar, { label: phase === 'downloading' ? formatDownload(downloaded) : "Instalatzen..." }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginTop: "8px", gap: "12px" }, children: [SP_JSX.jsx("div", { style: { flex: 1 }, children: showSlowMsg && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 2px", fontSize: "0.8em", opacity: 0.6 }, children: "Honek bere denbora beharko du..." }), phase === 'running' && (SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-small-btn", onClick: () => setShowDetails(d => !d), style: { ...smallBtnStyle, color: accent, fontSize: "0.8em", padding: "0 8px" }, children: showDetails ? "Ezkutatu xehetasunak" : "Erakutsi xehetasunak" }))] })) }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-small-btn", preferredFocus: true, onClick: () => { setCancelling(true); cancelInstall(steamId); }, disabled: cancelling, style: {
@@ -1490,7 +1722,7 @@ function InstallPopup({ game, steamId, onClose }) {
                                             color: "#f44336",
                                             whiteSpace: "pre-wrap",
                                             wordBreak: "break-all",
-                                        }, children: result.errorMsg })), SP_JSX.jsx("div", { style: { marginTop: "12px", display: "flex", justifyContent: "flex-end" }, children: SP_JSX.jsx(DFL.DialogButton, { ref: closeBtnRef, className: "ez13-nav ez13-small-btn", preferredFocus: true, onClick: onClose, style: smallBtnStyle, children: "Itxi" }) })] })), phase === 'idle' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [registryEntry?.state !== 'installed' && registryEntry?.state !== 'updateAvailable' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px" }, children: "Instalatu itzulpena jokoa euskaraz erabili ahal izateko." }), SP_JSX.jsx("p", { style: { margin: "0 0 16px", opacity: 0.8, fontSize: "0.9em" }, children: "Itzulpena automatikoki instala dezakezu ondorengo instalazio aukeren bitartez." })] })), SP_JSX.jsx("style", { children: actionBtnCss }), (registryEntry?.state === 'installed' || registryEntry?.state === 'updateAvailable') && (SP_JSX.jsx("div", { style: { display: "flex", justifyContent: "center", marginBottom: "16px" }, children: SP_JSX.jsxs("div", { style: {
+                                        }, children: result.errorMsg })), SP_JSX.jsx("div", { style: { marginTop: "12px", display: "flex", justifyContent: "flex-end" }, children: SP_JSX.jsx(DFL.DialogButton, { ref: closeBtnRef, className: "ez13-nav ez13-small-btn", preferredFocus: true, onClick: onClose, style: smallBtnStyle, children: "Itxi" }) })] })), phase === 'idle' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [registryEntry?.state !== 'installed' && registryEntry?.state !== 'updateAvailable' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px" }, children: "Instalatu itzulpena jokoa euskaraz erabili ahal izateko." }), SP_JSX.jsx("p", { style: { margin: "0 0 16px", opacity: 0.8, fontSize: "0.9em" }, children: "Itzulpena automatikoki instala dezakezu ondorengo instalazio aukeren bitartez." })] })), SP_JSX.jsx("style", { children: actionBtnCss }), !nonSteam && (registryEntry?.state === 'installed' || registryEntry?.state === 'updateAvailable') && (SP_JSX.jsx("div", { style: { display: "flex", justifyContent: "center", marginBottom: "16px" }, children: SP_JSX.jsxs("div", { style: {
                                                 ...optionBoxStyle,
                                                 borderTop: `1px solid ${redBorder}`,
                                                 boxShadow: "0 2px 12px rgba(244, 67, 54, 0.12)",
@@ -1521,11 +1753,19 @@ function InlineGameBadge({ steamId }) {
     const [ready, setReady] = SP_REACT.useState(false);
     const [regEntry, setRegEntry] = SP_REACT.useState(undefined);
     const [badgeOnRight, setBadgeOnRight] = SP_REACT.useState(() => pluginConfig.badgeOnRight);
+    // Unifideck game (non-Steam shortcut): its data comes from Unifideck
+    const nonSteam = isShortcutAppId(steamId);
+    const [, setUfVersion] = SP_REACT.useState(0);
     SP_REACT.useEffect(() => {
-        initPlugin().then(() => {
+        Promise.all([initPlugin(), nonSteam ? loadUnifideck(5000) : undefined]).then(() => {
             setRegEntry(loadRegistry().get(steamId));
             setReady(true);
-        }).catch(e => reportError("badge", e, "init"));
+        }).catch(e => reportError(nonSteam ? "unifideck" : "badge", e, "init"));
+    }, [steamId]);
+    SP_REACT.useEffect(() => {
+        if (!nonSteam)
+            return;
+        return onUnifideckChange(() => setUfVersion(v => v + 1));
     }, [steamId]);
     SP_REACT.useEffect(() => {
         const refresh = () => setRegEntry(loadRegistry().get(steamId));
@@ -1539,12 +1779,20 @@ function InlineGameBadge({ steamId }) {
     SP_REACT.useEffect(() => {
         if (!ready)
             return;
-        const check = () => attempt("badge", "installWatch", undefined, () => {
+        const check = () => attempt(nonSteam ? "unifideck" : "badge", "installWatch", undefined, () => {
+            // No translation for this game: nothing to follow (its install state
+            // never matches the registry, which would resync on every tick)
+            if (!localizedForApp(steamId))
+                return;
+            // Installed/uninstalled through Unifideck: its data must be read again
+            // (a change resyncs the registry through onUnifideckData)
+            if (nonSteam)
+                loadUnifideck(5000);
             const installed = isGameInstalled(steamId);
             const known = loadRegistry().has(steamId);
-            if (installed === known || localizedGamesMap.size === 0)
+            if (installed === known || allGames.length === 0)
                 return;
-            updateRegistryFromData(Array.from(localizedGamesMap.values()), true);
+            updateRegistryFromData(true);
         });
         check();
         const id = setInterval(check, 1500);
@@ -1557,7 +1805,7 @@ function InlineGameBadge({ steamId }) {
     }, []);
     if (!ready || regEntry?.state === 'missing')
         return null;
-    const game = localizedGamesMap.get(steamId);
+    const game = localizedForApp(steamId);
     if (!game)
         return null;
     const badgeLabel = regEntry?.state === 'installed' ? "Itzulpena instalatuta dago!" :
@@ -1634,10 +1882,14 @@ function patchGameDetailsRoute() {
             if (!Array.isArray(container.props.children)) {
                 container.props.children = [container.props.children];
             }
+            // Non-Steam game: only Unifideck's are ours, and only with the integration on
+            const nonSteam = isShortcutAppId(steamIdStr);
+            if (nonSteam && (!pluginConfig.unifideckIntegration || isUnifideckPresent() === false || isDisabled("unifideck")))
+                return ret;
             const key = `ezdeck13-badge-${steamIdStr}`;
             const alreadyHas = container.props.children.some((c) => c?.key === key);
             if (!alreadyHas) {
-                container.props.children.splice(0, 0, SP_JSX.jsx(SafeBoundary, { feature: "badge", children: SP_JSX.jsx(InlineGameBadge, { steamId: steamIdStr }) }, key));
+                container.props.children.splice(0, 0, SP_JSX.jsx(SafeBoundary, { feature: nonSteam ? "unifideck" : "badge", children: SP_JSX.jsx(InlineGameBadge, { steamId: steamIdStr }) }, key));
             }
             return ret;
         }));
@@ -1648,14 +1900,19 @@ function patchGameDetailsRoute() {
 }
 // --- Sidebar panel ---
 function getInstalledFromCache() {
-    if (localizedGamesMap.size === 0)
+    if (allGames.length === 0)
         return null;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const allApps = window.appStore?.allApps ?? [];
     const installedIds = new Set(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     allApps.filter(isAppFullyInstalled).map((app) => String(app.appid)));
-    return Array.from(localizedGamesMap.values()).filter(g => installedIds.has(steamIdOf(g)));
+    const targets = Array.from(localizedGamesMap.values())
+        .filter(g => installedIds.has(steamIdOf(g)))
+        .map(g => ({ appId: steamIdOf(g), game: g }));
+    for (const m of installedUnifideckMatches())
+        targets.push({ appId: m.uf.appId, game: m.game, store: m.uf.store });
+    return targets;
 }
 function updateStatusText(u) {
     switch (u.phase) {
@@ -1677,6 +1934,32 @@ function UpdateSection({ cfg, updateCfg }) {
     return (SP_JSX.jsxs(DFL.PanelSection, { title: "Eguneraketak", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Eguneratu plugina automatikoki", description: u.current ? `Bertsioa: ${u.current}` : undefined, checked: cfg.autoUpdate, onChange: (v) => { updateCfg({ autoUpdate: v }); if (v)
                         wakeUpdater(); } }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", disabled: working, description: updateStatusText(u) || undefined, onClick: () => { runUpdate({ install: canInstall, isBusy: isInstallBusy }); }, children: canInstall ? `Instalatu ${u.version} bertsioa` : "Bilatu eguneraketak" }) })] }));
 }
+function IntegrationsSection({ cfg, updateCfg }) {
+    const [present, setPresent] = SP_REACT.useState(isUnifideckPresent);
+    const [failed, setFailed] = SP_REACT.useState(() => isDisabled("unifideck"));
+    const [, setVersion] = SP_REACT.useState(0);
+    SP_REACT.useEffect(() => {
+        const refresh = () => { setPresent(isUnifideckPresent()); setFailed(isDisabled("unifideck")); setVersion(v => v + 1); };
+        const offData = onUnifideckChange(refresh);
+        const offSafety = onSafetyChange(refresh);
+        loadUnifideck(5000).then(refresh); // is Unifideck (still) installed?
+        return () => { offData(); offSafety(); };
+    }, []);
+    let description;
+    if (present === false)
+        description = "Unifideck ez dago instalatuta.";
+    else if (failed)
+        description = "Errore bat gertatu da eta desgaituta dago (ikus 'Erroreak' atala).";
+    else if (present && cfg.unifideckIntegration) {
+        const total = getUnifideckShortcutCount();
+        const translated = unifideckMatches.size;
+        description = `Unifideck-en ${total} joko aurkitu dira, eta horietatik ${translated}k dute euskarazko bertsioa (Epic Games, GOG eta itch.io).`;
+    }
+    return (SP_JSX.jsx(DFL.PanelSection, { title: "Integrazioak", children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Unifideck-eko jokoekin integrazioa", description: description, checked: cfg.unifideckIntegration && present !== false, disabled: present !== true, onChange: (v) => {
+                    updateCfg({ unifideckIntegration: v });
+                    attempt("unifideck", "settingChanged", undefined, unifideckSettingChanged);
+                } }) }) }));
+}
 function ConfigView({ onClose }) {
     const [cfg, setCfg] = SP_REACT.useState(loadConfig);
     const updateCfg = (partial) => {
@@ -1696,7 +1979,7 @@ function ConfigView({ onClose }) {
                                             background: cfg.badgeOnRight ? "#1a9fff" : "rgba(255,255,255,0.05)",
                                             borderTop: cfg.badgeOnRight ? `1px solid rgba(255,255,255,0.45)` : "1px solid rgba(255,255,255,0.1)",
                                             color: cfg.badgeOnRight ? "#23262e" : "#fff",
-                                        }, children: "Eskuinean" })] }) }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "Liburutegia", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi 'Euskaraz' atala", checked: cfg.showEuskarazSection, onChange: (v) => updateCfg({ showEuskarazSection: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi instalatu gabeak', checked: cfg.euskarazShowNotInstalled, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazShowNotInstalled: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi erosi gabeak', checked: cfg.euskarazShowUnowned, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazShowUnowned: v }) }) })] }), SP_JSX.jsx(UpdateSection, { cfg: cfg, updateCfg: updateCfg }), SP_JSX.jsx(DFL.PanelSection, { title: "Garbitu datuak", children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", description: "Jokoen zerrenda eta itzulpenen instalazioei buruzko datu guztiak ezabatzen ditu. Ezarpenak ez dira aldatzen.", onClick: () => DFL.showModal(SP_JSX.jsx(DFL.ConfirmModal, { strTitle: "Garbitu datuak", strDescription: "Ez Deck 13-k gordetako datu guztiak ezabatuko dira, eta joko guztiak itzulpena instalatu gabe balego bezala agertuko dira. Ziur zaude?", strOKButtonText: "Garbitu", strCancelButtonText: "Utzi", bDestructiveWarning: true, onOK: () => {
+                                        }, children: "Eskuinean" })] }) }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "Liburutegia", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi 'Euskaraz' atala", checked: cfg.showEuskarazSection, onChange: (v) => updateCfg({ showEuskarazSection: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi instalatu gabeak', checked: cfg.euskarazShowNotInstalled, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazShowNotInstalled: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi erosi gabeak', checked: cfg.euskarazShowUnowned, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazShowUnowned: v }) }) })] }), SP_JSX.jsx(IntegrationsSection, { cfg: cfg, updateCfg: updateCfg }), SP_JSX.jsx(UpdateSection, { cfg: cfg, updateCfg: updateCfg }), SP_JSX.jsx(DFL.PanelSection, { title: "Garbitu datuak", children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", description: "Jokoen zerrenda eta itzulpenen instalazioei buruzko datu guztiak ezabatzen ditu. Ezarpenak ez dira aldatzen.", onClick: () => DFL.showModal(SP_JSX.jsx(DFL.ConfirmModal, { strTitle: "Garbitu datuak", strDescription: "Ez Deck 13-k gordetako datu guztiak ezabatuko dira, eta joko guztiak itzulpena instalatu gabe balego bezala agertuko dira. Ziur zaude?", strOKButtonText: "Garbitu", strCancelButtonText: "Utzi", bDestructiveWarning: true, onOK: () => {
                                 attempt("core", "clearPluginData", undefined, clearPluginData);
                                 toaster.toast({ title: "Ez Deck 13", body: "Datuak garbitu dira", duration: 4000 });
                             } })), children: "Garbitu datuak" }) }) }), SP_JSX.jsx(DFL.PanelSection, { children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onClose, children: "\u2190 Itzuli" }) }) })] }));
@@ -1722,10 +2005,11 @@ function Content() {
             const json = await resp.json();
             if (!json.success)
                 throw new Error("APIak errore bat itzuli du");
-            const games = setGamesData(json.data);
+            await withRegistrySyncHeld(() => loadUnifideck(0)); // never rejects
+            setGamesData(json.data);
             // Force re-run on next startup so fresh data is used next time
             initPromise = null;
-            setLocalizedGames(updateRegistryFromData(games));
+            setLocalizedGames(updateRegistryFromData());
         }
         catch (e) {
             setError(e instanceof Error ? e.message : "Errore ezezaguna");
@@ -1737,10 +2021,10 @@ function Content() {
     if (showConfig) {
         return SP_JSX.jsx(ConfigView, { onClose: () => setShowConfig(false) });
     }
-    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px" }, "flow-children": "horizontal", children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0 }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: analyzeGames, disabled: loading, style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }, children: loading ? (SP_JSX.jsx("span", { children: "Aztertzen..." })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [localizedGames !== null ? SP_JSX.jsx(FaSync, {}) : SP_JSX.jsx(FaEye, {}), SP_JSX.jsx("span", { children: localizedGames !== null ? "Berritu zerrenda" : "Aztertu jokoak" })] })) }) }), SP_JSX.jsx("div", { style: { flexShrink: 0, display: "flex" }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: () => setShowConfig(true), style: { minWidth: "unset", padding: "8px 12px", height: "100%" }, children: SP_JSX.jsx(FaCog, {}) }) })] })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), localizedGames !== null && localizedGames.length === 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Ez da euskarazko itzulpenik aurkitu instalatuta dituzun jokoentzako." }) })), localizedGames !== null && localizedGames.length > 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: [localizedGames.length, " jokok dute euskarazko itzulpena erabilgarri:"] }) })), localizedGames?.map((game) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => {
+    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px" }, "flow-children": "horizontal", children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0 }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: analyzeGames, disabled: loading, style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }, children: loading ? (SP_JSX.jsx("span", { children: "Aztertzen..." })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [localizedGames !== null ? SP_JSX.jsx(FaSync, {}) : SP_JSX.jsx(FaEye, {}), SP_JSX.jsx("span", { children: localizedGames !== null ? "Berritu zerrenda" : "Aztertu jokoak" })] })) }) }), SP_JSX.jsx("div", { style: { flexShrink: 0, display: "flex" }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: () => setShowConfig(true), style: { minWidth: "unset", padding: "8px 12px", height: "100%" }, children: SP_JSX.jsx(FaCog, {}) }) })] })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), localizedGames !== null && localizedGames.length === 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Ez da euskarazko itzulpenik aurkitu instalatuta dituzun jokoentzako." }) })), localizedGames !== null && localizedGames.length > 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: [localizedGames.length, " jokok dute euskarazko itzulpena erabilgarri:"] }) })), localizedGames?.map(({ appId, game, store }) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => {
                         DFL.Navigation.CloseSideMenus();
-                        openInstallPopup(game, steamIdOf(game));
-                    }, children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: game.title }), SP_JSX.jsxs("span", { style: { fontSize: "0.75em", opacity: 0.6 }, children: ["Azken eguneratzea: ", game.lastUpdated] })] }) }) }, game.id)))] }));
+                        openInstallPopup(game, appId);
+                    }, children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: game.title }), SP_JSX.jsxs("span", { style: { fontSize: "0.75em", opacity: 0.6 }, children: [store && SP_JSX.jsxs(SP_JSX.Fragment, { children: [STORE_LABELS[store] ?? store, " \u00B7 "] }), "Azken eguneratzea: ", game.lastUpdated] })] }) }) }, appId)))] }));
 }
 // --- Library section: "Euskaraz" tab ---
 let cachedTabAppGrid = undefined;
@@ -1754,6 +2038,16 @@ function sameItems(a, b) {
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let euskarazCollectionCache = null;
+// Steam's overviews of the Unifideck shortcuts that have a translation
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function unifideckLibraryApps() {
+    if (!isUnifideckActive() || unifideckMatches.size === 0)
+        return [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const allApps = window.appStore?.allApps ?? [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return allApps.filter((app) => unifideckMatches.has(String(app?.appid)));
+}
 function buildEuskarazCollection() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const cs = window.collectionStore;
@@ -1763,12 +2057,14 @@ function buildEuskarazCollection() {
     const allApps = allGamesCollection?.allApps ?? [];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let filteredApps = allApps.filter((app) => localizedGamesMap.has(String(app.appid)));
+    // Unifideck's games (non-Steam shortcuts) go in the same grid: Steam draws them like any other
+    filteredApps = filteredApps.concat(guard("unifideck", "collection", [], unifideckLibraryApps));
     const ownedCount = filteredApps.length; // before hiding games without the translation installed
     if (!pluginConfig.euskarazShowNotInstalled) {
         const reg = loadRegistry();
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         filteredApps = filteredApps.filter((app) => {
-            const game = localizedGamesMap.get(String(app.appid));
+            const game = localizedForApp(String(app.appid));
             if (game?.official)
                 return true;
             const entry = reg.get(String(app.appid));
@@ -1837,7 +2133,10 @@ function getUnownedGames() {
     // An empty library means Steam hasn't loaded it yet: don't call everything unowned
     if (owned.size === 0)
         return [];
-    const games = Array.from(localizedGamesMap.values()).filter(g => !owned.has(steamIdOf(g)));
+    // Owned in another store through Unifideck (installed or not): not "unbought"
+    const ownedElsewhere = getUnifideckOwnedIds();
+    const games = Array.from(localizedGamesMap.values())
+        .filter(g => !owned.has(steamIdOf(g)) && !ownedElsewhere.has(g.id));
     // Same games as last time: return the same array (no re-sort, no re-render)
     if (unownedCache && sameItems(unownedCache.unsorted, games))
         return unownedCache.sorted;
@@ -1885,13 +2184,15 @@ function appIdFromImg(img) {
     return null;
 }
 // Labels for a translated game you own: INSTALATU GABE (the game isn't
-// installed in Steam), OFIZIALA (official translation). Both can show.
+// installed in Steam, or in Unifideck for its games), OFIZIALA (official
+// translation). Both can show.
 function tileLabelsFor(steamId, installed) {
-    const game = localizedGamesMap.get(steamId);
+    const game = localizedForApp(steamId);
     if (!game)
         return [];
+    const uf = unifideckMatchFor(steamId);
     const labels = [];
-    if (!installed.has(steamId))
+    if (uf ? !uf.uf.installed : !installed.has(steamId))
         labels.push({ text: "Instalatu gabe", color: LABEL_GRAY });
     if (game.official)
         labels.push({ text: "Ofiziala", color: LABEL_GREEN });
@@ -1925,7 +2226,7 @@ function applyTileLabels(scopes) {
         if (!container || done.has(container))
             return;
         const steamId = appIdFromImg(img);
-        if (!steamId || !localizedGamesMap.has(steamId))
+        if (!steamId || !localizedForApp(steamId))
             return;
         done.add(container);
         const labels = tileLabelsFor(steamId, installed);
@@ -2238,6 +2539,23 @@ var index = definePlugin(() => {
     const gameDetailsPatch = attempt("badge", "addPatch", null, () => patchGameDetailsRoute());
     loadHostPlatform(); // ready before the first install popup opens
     attempt("core", "startUpdater", undefined, () => startUpdater({ isEnabled: () => pluginConfig.autoUpdate, isBusy: isInstallBusy }));
+    // Unifideck integration: its own safety feature, nothing else depends on it
+    configureUnifideck({ isEnabled: () => pluginConfig.unifideckIntegration });
+    const offUnifideck = onUnifideckChange(() => attempt("unifideck", "onData", undefined, onUnifideckData));
+    // After "Berriro gaitu" the integration starts again from fresh data
+    let ufWasDisabled = isDisabled("unifideck");
+    const offUfSafety = onSafetyChange(() => {
+        const nowDisabled = isDisabled("unifideck");
+        if (ufWasDisabled && !nowDisabled)
+            loadUnifideck(0).then(() => attempt("unifideck", "onData", undefined, onUnifideckData));
+        ufWasDisabled = nowDisabled;
+    });
+    // Games installed or removed in Unifideck while Steam runs (cheap: the
+    // backend rereads its files only when they change)
+    const ufInterval = setInterval(() => {
+        if (pluginConfig.unifideckIntegration && initTriggered)
+            loadUnifideck(0);
+    }, 60000);
     let initTriggered = false;
     const interval = setInterval(() => {
         attempt("core", "initInterval", undefined, () => {
@@ -2261,6 +2579,15 @@ var index = definePlugin(() => {
         onDismount() {
             try {
                 clearInterval(interval);
+            }
+            catch { }
+            try {
+                clearInterval(ufInterval);
+            }
+            catch { }
+            try {
+                offUnifideck();
+                offUfSafety();
             }
             catch { }
             try {

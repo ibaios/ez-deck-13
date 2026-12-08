@@ -26,8 +26,12 @@ import { useState, useEffect, useRef } from "react";
 import { ImEllo } from "react-icons/im";
 import { FaEye, FaSync, FaCog } from "react-icons/fa";
 import { SteamLaunch, canLaunchViaSteam, launchViaSteam, endSteamLaunch, endAllSteamLaunches } from "./steamLaunch";
-import { SafeBoundary, guard, attempt, reportError, onSafetyChange, getDisabledFeatures, resetFeatures, FEATURE_LABELS } from "./safety";
+import { SafeBoundary, guard, attempt, reportError, onSafetyChange, getDisabledFeatures, resetFeatures, isDisabled, FEATURE_LABELS } from "./safety";
 import { UpdateState, useUpdateState, runUpdate, startUpdater, stopUpdater, wakeUpdater, announceVersion } from "./updater";
+import {
+  UnifideckGame, STORE_LABELS, configureUnifideck, onUnifideckChange, isUnifideckPresent, isUnifideckActive,
+  getUnifideckGames, getUnifideckShortcutCount, isShortcutAppId, loadUnifideck, unifideckSettingChanged,
+} from "./unifideck";
 
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
 
@@ -47,7 +51,8 @@ interface Installer {
 }
 
 /** The game's identifier in each store that sells it: "steam" (App ID),
- *  "gog", "epic", "humble", "itchio"… The plugin only uses "steam" for now. */
+ *  "gog", "epic", "itchio"… "steam" is used for Steam games; the
+ *  others to recognise games added by Unifideck (see unifideck.ts). */
 type StoreIds = Partial<Record<string, string>>;
 
 interface LocalizedGame {
@@ -63,6 +68,8 @@ interface LocalizedGame {
   lastUpdated: string;
 }
 
+// Throughout this file, "steamId" is the game's app id in Steam's library:
+// a Steam App ID, or (Unifideck integration) a non-Steam shortcut's id.
 interface RegistryEntry {
   id: number;
   steamId: string;
@@ -81,9 +88,11 @@ interface PluginConfig {
   euskarazShowNotInstalled: boolean;
   euskarazShowUnowned: boolean;
   autoUpdate: boolean;
+  /** Also handle games added by Unifideck (only if Unifideck is installed) */
+  unifideckIntegration: boolean;
 }
 
-const defaultConfig: PluginConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true };
+const defaultConfig: PluginConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true, unifideckIntegration: true };
 
 function loadConfig(): PluginConfig {
   try {
@@ -150,6 +159,8 @@ function installerFits(installer: Installer, host: string | null): boolean {
 
 // Map steamId -> full game data (only games with a Steam App ID)
 const localizedGamesMap = new Map<string, LocalizedGame>();
+// Every game of the hub, with or without a Steam App ID
+let allGames: LocalizedGame[] = [];
 let initPromise: Promise<void> | null = null;
 
 function steamIdOf(game: LocalizedGame): string {
@@ -164,13 +175,78 @@ function normalizeGame(raw: LocalizedGame & { steamId?: string }): LocalizedGame
   return { ...raw, storeIds };
 }
 
-// Keep the hub's games that a Steam library can have (those with a Steam
-// App ID) in localizedGamesMap, and return them.
-function setGamesData(data: Array<LocalizedGame & { steamId?: string }>): LocalizedGame[] {
-  const games = (Array.isArray(data) ? data : []).map(normalizeGame).filter(g => steamIdOf(g) !== "");
+// Keep the hub's games: all of them in allGames, and those a Steam library
+// can have (with a Steam App ID) in localizedGamesMap.
+function setGamesData(data: Array<LocalizedGame & { steamId?: string }>): void {
+  allGames = (Array.isArray(data) ? data : []).map(normalizeGame);
   localizedGamesMap.clear();
-  for (const game of games) localizedGamesMap.set(steamIdOf(game), game);
-  return games;
+  for (const game of allGames) if (steamIdOf(game) !== "") localizedGamesMap.set(steamIdOf(game), game);
+  rebuildUnifideckMatches();
+}
+
+// --- Unifideck integration: games from other stores ---
+// Unifideck's shortcuts are matched with the hub's games through storeIds
+// (GOG product ID, Epic/Legendary app_name, itch.io game ID). Every use goes
+// through guard("unifideck"): an error switches off the integration only.
+
+interface UnifideckMatch { game: LocalizedGame; uf: UnifideckGame }
+
+// Shortcut app id -> translated game, for every Unifideck game (installed or not)
+let unifideckMatches = new Map<string, UnifideckMatch>();
+// Hub game ids owned in another store through Unifideck
+let unifideckOwnedIds = new Set<number>();
+
+function rebuildUnifideckMatches(): void {
+  const matches = new Map<string, UnifideckMatch>();
+  const owned = new Set<number>();
+  guard("unifideck", "match", undefined, () => {
+    const ufGames = getUnifideckGames();
+    if (ufGames.size === 0 || allGames.length === 0) return;
+    const byStoreId = new Map<string, LocalizedGame>();
+    for (const game of allGames) {
+      for (const [store, id] of Object.entries(game.storeIds ?? {})) {
+        if (store !== "steam" && id) byStoreId.set(`${store}:${String(id).trim().toLowerCase()}`, game);
+      }
+    }
+    for (const uf of ufGames.values()) {
+      const game = byStoreId.get(`${uf.store}:${uf.storeGameId.trim().toLowerCase()}`);
+      if (!game) continue;
+      matches.set(uf.appId, { game, uf });
+      owned.add(game.id);
+    }
+  });
+  unifideckMatches = matches;
+  unifideckOwnedIds = owned;
+}
+
+/** The Unifideck game behind this app id, if the integration is active. */
+function unifideckMatchFor(appId: string): UnifideckMatch | undefined {
+  if (!isShortcutAppId(appId)) return undefined;
+  return guard("unifideck", "matchFor", undefined, () => isUnifideckActive() ? unifideckMatches.get(appId) : undefined);
+}
+
+/** The translated game for an app of Steam's library (Steam game or Unifideck shortcut). */
+function localizedForApp(appId: string): LocalizedGame | undefined {
+  return localizedGamesMap.get(appId) ?? unifideckMatchFor(appId)?.game;
+}
+
+/** Hub game ids owned through Unifideck (empty if the integration is off). */
+function getUnifideckOwnedIds(): Set<number> {
+  return guard("unifideck", "ownedIds", new Set<number>(), () => isUnifideckActive() ? unifideckOwnedIds : new Set<number>());
+}
+
+/** Unifideck games, with a translation, installed through Unifideck. */
+function installedUnifideckMatches(): UnifideckMatch[] {
+  return guard("unifideck", "installedMatches", [] as UnifideckMatch[], () =>
+    isUnifideckActive() ? Array.from(unifideckMatches.values()).filter(m => m.uf.installed) : []);
+}
+
+/** A translated game in the user's library, as the sidebar lists it. */
+interface LibraryTarget {
+  appId: string;
+  game: LocalizedGame;
+  /** Store the game comes from, for Unifideck games ("gog", "epic"…) */
+  store?: string;
 }
 
 const registryUpdateListeners = new Set<() => void>();
@@ -281,20 +357,34 @@ function isAppFullyInstalled(app: any): boolean {
   return !NOT_YET_INSTALLED_STATUSES.has(local.display_status);
 }
 
-function updateRegistryFromData(apiData: LocalizedGame[], silent = false): LocalizedGame[] {
+// Sync the registry with the installed games that have a translation (Steam
+// games, and Unifideck games installed through Unifideck). Returns them.
+function updateRegistryFromData(silent = false): LibraryTarget[] {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allApps: any[] = (window as any).appStore?.allApps ?? [];
   const installedIds = new Set<string>(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     allApps.filter(isAppFullyInstalled).map((app: any) => String(app.appid))
   );
-  const foundGames = apiData.filter(g => installedIds.has(steamIdOf(g)));
-  const apiGameIds = new Set(apiData.map(steamIdOf));
+  // Installed app id -> its translated game
+  const found = new Map<string, LibraryTarget>();
+  for (const game of localizedGamesMap.values()) {
+    const steamId = steamIdOf(game);
+    if (installedIds.has(steamId)) found.set(steamId, { appId: steamId, game });
+  }
+  // Unifideck: its shortcuts always look installed to Steam; Unifideck says which really are
+  const ufActive = guard("unifideck", "registryActive", false, isUnifideckActive);
+  const ufInstalled = new Set<string>();
+  if (ufActive) {
+    guard("unifideck", "registry", undefined, () => {
+      for (const uf of getUnifideckGames().values()) if (uf.installed) ufInstalled.add(uf.appId);
+      for (const m of installedUnifideckMatches()) found.set(m.uf.appId, { appId: m.uf.appId, game: m.game, store: m.uf.store });
+    });
+  }
   const reg = loadRegistry();
   const newTitles: string[] = [];
   const updatedTitles: string[] = [];
-  for (const game of foundGames) {
-    const steamId = steamIdOf(game);
+  for (const { appId: steamId, game } of found.values()) {
     const existing = reg.get(steamId);
     if (!existing) {
       reg.set(steamId, { id: game.id, steamId, lastUpdated: game.lastUpdated, state: 'discovered' });
@@ -311,11 +401,16 @@ function updateRegistryFromData(apiData: LocalizedGame[], silent = false): Local
     }
   }
   for (const [steamId, entry] of reg) {
-    if (!installedIds.has(steamId)) { reg.delete(steamId); continue; }
-    if (!apiGameIds.has(steamId) && entry.state !== 'missing') entry.state = 'missing';
+    const shortcut = isShortcutAppId(steamId);
+    // Integration off, or failed: keep its records as they are for next time
+    if (shortcut && !ufActive) continue;
+    const installed = shortcut ? ufInstalled.has(steamId) : installedIds.has(steamId);
+    if (!installed) { reg.delete(steamId); continue; }
+    if (!found.has(steamId) && entry.state !== 'missing') entry.state = 'missing';
   }
   saveRegistry(reg);
   notifyRegistryUpdate();
+  const foundGames = Array.from(found.values());
   if (silent) return foundGames;
   if (newTitles.length > 0 && toaster && pluginConfig.showNotifications) toaster.toast({ title: "Euskarazko joko berriak daude!", body: newTitles.join(', '), duration: 7000 });
   if (updatedTitles.length > 0 && toaster && pluginConfig.showNotifications) toaster.toast({ title: "Joko batzuen itzulpenak eguneratu dira", body: updatedTitles.join(', '), duration: 7000 });
@@ -333,6 +428,8 @@ function clearPluginData(): void {
     if (p.phase === 'done') setInstallProgress(steamId, null);
   }
   localizedGamesMap.clear();
+  allGames = [];
+  rebuildUnifideckMatches();
   initPromise = null;
   notifyRegistryUpdate(); // sidebar list, badges, popup
   notifyConfigUpdate();   // library "Euskaraz" tab
@@ -340,7 +437,8 @@ function clearPluginData(): void {
 
 // "Uninstall" a translation: ask Steam to verify the game's files (which
 // restores the original ones) and forget that the translation was installed.
-// Returns false if Steam's verify API isn't available.
+// Returns false if Steam's verify API isn't available, or the game isn't a
+// Steam game (Unifideck: the user must verify or reinstall it there).
 function uninstallTranslation(steamId: string): boolean {
   const reg = loadRegistry();
   const entry = reg.get(steamId);
@@ -350,6 +448,7 @@ function uninstallTranslation(steamId: string): boolean {
     saveRegistry(reg);
     notifyRegistryUpdate();
   }
+  if (isShortcutAppId(steamId)) return false; // Steam can't verify a non-Steam game
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const apps = (window as any).SteamClient?.Apps;
   if (typeof apps?.VerifyApp !== "function") return false;
@@ -370,14 +469,35 @@ function initPlugin(): Promise<void> {
         if (!resp.ok) return;
         const json = await resp.json() as { success: boolean; data: LocalizedGame[] };
         if (!json.success) return;
-        updateRegistryFromData(setGamesData(json.data));
+        await withRegistrySyncHeld(() => loadUnifideck(0)); // never rejects
+        setGamesData(json.data);
+        updateRegistryFromData();
       } catch {}
     })();
   }
   return initPromise;
 }
 
+// While > 0, a change in Unifideck's data doesn't sync the registry by itself:
+// the caller (startup, "Berritu zerrenda") does it right after, with toasts.
+let registrySyncHold = 0;
+async function withRegistrySyncHeld<T>(fn: () => Promise<T>): Promise<T> {
+  registrySyncHold++;
+  try { return await fn(); } finally { registrySyncHold--; }
+}
+
+// Unifideck's data changed (game installed/removed there, setting toggled,
+// integration failed): rematch, resync the registry quietly, redraw the library.
+function onUnifideckData(): void {
+  rebuildUnifideckMatches();
+  if (allGames.length > 0 && registrySyncHold === 0) updateRegistryFromData(true);
+  else notifyRegistryUpdate();
+  notifyConfigUpdate(); // library tabs
+}
+
 function isGameInstalled(steamId: string): boolean {
+  const uf = unifideckMatchFor(steamId);
+  if (uf) return uf.uf.installed;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allApps: any[] = (window as any).appStore?.allApps ?? [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -414,7 +534,8 @@ function InstallModal({ game, steamId, closeModal }: {
   };
   return (
     <ModalRoot closeModal={close} onCancel={close} bAllowFullSize>
-      <SafeBoundary feature="popup">
+      {/* A Unifideck game's popup failing only switches off the integration */}
+      <SafeBoundary feature={isShortcutAppId(steamId) ? "unifideck" : "popup"}>
         <InstallPopup game={game} steamId={steamId} onClose={close} />
       </SafeBoundary>
     </ModalRoot>
@@ -654,10 +775,20 @@ async function startInstaller(installer: Installer, steamId: string): Promise<vo
     let command: string;
 
     if (kind === 'shell') {
-      const gamePath = await call<[string], string | null>("get_game_install_path", steamId);
+      let gamePath: string | null;
+      let gameRef = `steamId: ${steamId}`;
+      if (isShortcutAppId(steamId)) {
+        // Unifideck game: its install folder comes from Unifideck (read it fresh)
+        await loadUnifideck(0);
+        const uf = unifideckMatchFor(steamId)?.uf;
+        gamePath = uf?.installPath ?? null;
+        if (uf) gameRef = `${STORE_LABELS[uf.store] ?? uf.store}: ${uf.storeGameId}, Unifideck`;
+      } else {
+        gamePath = await call<[string], string | null>("get_game_install_path", steamId);
+      }
       if (checkCancelled(steamId)) return;
       if (installer.command.includes('$(gamedir)') && !gamePath) {
-        setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Jokoaren karpeta ez da aurkitu (steamId: ${steamId})` } });
+        setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Jokoaren karpeta ez da aurkitu (${gameRef})` } });
         return;
       }
       const safeGamePath = (gamePath ?? '').replace(/([^a-zA-Z0-9_./-])/g, '\\$1');
@@ -790,7 +921,7 @@ async function startInstaller(installer: Installer, steamId: string): Promise<vo
         try {
           toaster.toast({
             title: res.success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!",
-            body: localizedGamesMap.get(steamId)?.title ?? "",
+            body: localizedForApp(steamId)?.title ?? "",
             duration: 7000,
           });
         } catch {}
@@ -834,6 +965,8 @@ function InstallPopup({ game, steamId, onClose }: {
   const navRootRef = useRef<HTMLDivElement>(null);
   const [registryEntry, setRegistryEntry] = useState<RegistryEntry | undefined>(() => loadRegistry().get(steamId));
   const installed = isGameInstalled(steamId);
+  // Unifideck game: Steam can't restore its files, so no uninstall option
+  const nonSteam = isShortcutAppId(steamId);
   const [platform, setPlatform] = useState<string | null>(hostPlatform);
   useEffect(() => { loadHostPlatform().then(setPlatform); }, []);
   const installers = game.installers.filter(i => installerFits(i, platform));
@@ -987,7 +1120,11 @@ function InstallPopup({ game, steamId, onClose }: {
                     Dagoeneko instalatu duzu itzulpena
                   </p>
                   <p style={{ margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }}>
-                    Jokoa edo itzulpena ez badabiltza behar bezala, <strong>itzulpena desinstala dezakezu</strong> hasierako egoerara itzultzeko. Edo bestela, <strong>itzulpena berrinstala dezakezu</strong> behean dituzun aukerekin. Halere arazoa konpontzen ez bada, jarri gurekin harremanetan lagun zaitzagun.
+                    {nonSteam ? (
+                      <>Jokoa edo itzulpena ez badabiltza behar bezala, <strong>itzulpena berrinstala dezakezu</strong> behean dituzun aukerekin. Halere arazoa konpontzen ez bada, jarri gurekin harremanetan lagun zaitzagun.</>
+                    ) : (
+                      <>Jokoa edo itzulpena ez badabiltza behar bezala, <strong>itzulpena desinstala dezakezu</strong> hasierako egoerara itzultzeko. Edo bestela, <strong>itzulpena berrinstala dezakezu</strong> behean dituzun aukerekin. Halere arazoa konpontzen ez bada, jarri gurekin harremanetan lagun zaitzagun.</>
+                    )}
                   </p>
                 </div>
               )}
@@ -1167,8 +1304,9 @@ function InstallPopup({ game, steamId, onClose }: {
 
                   <style>{actionBtnCss}</style>
 
-                  {/* Uninstall (translation already installed): own row, same width as an installer box */}
-                  {(registryEntry?.state === 'installed' || registryEntry?.state === 'updateAvailable') && (
+                  {/* Uninstall (translation already installed): own row, same width as an installer box.
+                      Not for Unifideck games: Steam can't verify their files. */}
+                  {!nonSteam && (registryEntry?.state === 'installed' || registryEntry?.state === 'updateAvailable') && (
                     <div style={{ display: "flex", justifyContent: "center", marginBottom: "16px" }}>
                       <div style={{
                         ...optionBoxStyle,
@@ -1281,12 +1419,20 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
   const [ready, setReady] = useState(false);
   const [regEntry, setRegEntry] = useState<RegistryEntry | undefined>(undefined);
   const [badgeOnRight, setBadgeOnRight] = useState(() => pluginConfig.badgeOnRight);
+  // Unifideck game (non-Steam shortcut): its data comes from Unifideck
+  const nonSteam = isShortcutAppId(steamId);
+  const [, setUfVersion] = useState(0);
 
   useEffect(() => {
-    initPlugin().then(() => {
+    Promise.all([initPlugin(), nonSteam ? loadUnifideck(5000) : undefined]).then(() => {
       setRegEntry(loadRegistry().get(steamId));
       setReady(true);
-    }).catch(e => reportError("badge", e, "init"));
+    }).catch(e => reportError(nonSteam ? "unifideck" : "badge", e, "init"));
+  }, [steamId]);
+
+  useEffect(() => {
+    if (!nonSteam) return;
+    return onUnifideckChange(() => setUfVersion(v => v + 1));
   }, [steamId]);
 
   useEffect(() => {
@@ -1301,11 +1447,17 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
   // (game finished installing, or was uninstalled), so the button follows.
   useEffect(() => {
     if (!ready) return;
-    const check = () => attempt("badge", "installWatch", undefined, () => {
+    const check = () => attempt(nonSteam ? "unifideck" : "badge", "installWatch", undefined, () => {
+      // No translation for this game: nothing to follow (its install state
+      // never matches the registry, which would resync on every tick)
+      if (!localizedForApp(steamId)) return;
+      // Installed/uninstalled through Unifideck: its data must be read again
+      // (a change resyncs the registry through onUnifideckData)
+      if (nonSteam) loadUnifideck(5000);
       const installed = isGameInstalled(steamId);
       const known = loadRegistry().has(steamId);
-      if (installed === known || localizedGamesMap.size === 0) return;
-      updateRegistryFromData(Array.from(localizedGamesMap.values()), true);
+      if (installed === known || allGames.length === 0) return;
+      updateRegistryFromData(true);
     });
     check();
     const id = setInterval(check, 1500);
@@ -1320,7 +1472,7 @@ function InlineGameBadge({ steamId }: { steamId: string }) {
 
   if (!ready || regEntry?.state === 'missing') return null;
 
-  const game = localizedGamesMap.get(steamId);
+  const game = localizedForApp(steamId);
   if (!game) return null;
 
   const badgeLabel =
@@ -1443,11 +1595,15 @@ function patchGameDetailsRoute(): any {
           container.props.children = [container.props.children];
         }
 
+        // Non-Steam game: only Unifideck's are ours, and only with the integration on
+        const nonSteam = isShortcutAppId(steamIdStr);
+        if (nonSteam && (!pluginConfig.unifideckIntegration || isUnifideckPresent() === false || isDisabled("unifideck"))) return ret;
+
         const key = `ezdeck13-badge-${steamIdStr}`;
         const alreadyHas = container.props.children.some((c: any) => c?.key === key);
         if (!alreadyHas) {
           container.props.children.splice(0, 0,
-            <SafeBoundary key={key} feature="badge">
+            <SafeBoundary key={key} feature={nonSteam ? "unifideck" : "badge"}>
               <InlineGameBadge steamId={steamIdStr} />
             </SafeBoundary>
           );
@@ -1465,15 +1621,19 @@ function patchGameDetailsRoute(): any {
 
 // --- Sidebar panel ---
 
-function getInstalledFromCache(): LocalizedGame[] | null {
-  if (localizedGamesMap.size === 0) return null;
+function getInstalledFromCache(): LibraryTarget[] | null {
+  if (allGames.length === 0) return null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allApps: any[] = (window as any).appStore?.allApps ?? [];
   const installedIds = new Set<string>(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     allApps.filter(isAppFullyInstalled).map((app: any) => String(app.appid))
   );
-  return Array.from(localizedGamesMap.values()).filter(g => installedIds.has(steamIdOf(g)));
+  const targets: LibraryTarget[] = Array.from(localizedGamesMap.values())
+    .filter(g => installedIds.has(steamIdOf(g)))
+    .map(g => ({ appId: steamIdOf(g), game: g }));
+  for (const m of installedUnifideckMatches()) targets.push({ appId: m.uf.appId, game: m.game, store: m.uf.store });
+  return targets;
 }
 
 function updateStatusText(u: UpdateState): string {
@@ -1513,6 +1673,45 @@ function UpdateSection({ cfg, updateCfg }: { cfg: PluginConfig; updateCfg: (p: P
         >
           {canInstall ? `Instalatu ${u.version} bertsioa` : "Bilatu eguneraketak"}
         </ButtonItem>
+      </PanelSectionRow>
+    </PanelSection>
+  );
+}
+
+function IntegrationsSection({ cfg, updateCfg }: { cfg: PluginConfig; updateCfg: (p: Partial<PluginConfig>) => void }) {
+  const [present, setPresent] = useState(isUnifideckPresent);
+  const [failed, setFailed] = useState(() => isDisabled("unifideck"));
+  const [, setVersion] = useState(0);
+  useEffect(() => {
+    const refresh = () => { setPresent(isUnifideckPresent()); setFailed(isDisabled("unifideck")); setVersion(v => v + 1); };
+    const offData = onUnifideckChange(refresh);
+    const offSafety = onSafetyChange(refresh);
+    loadUnifideck(5000).then(refresh); // is Unifideck (still) installed?
+    return () => { offData(); offSafety(); };
+  }, []);
+
+  let description: string | undefined;
+  if (present === false) description = "Unifideck ez dago instalatuta.";
+  else if (failed) description = "Errore bat gertatu da eta desgaituta dago (ikus 'Erroreak' atala).";
+  else if (present && cfg.unifideckIntegration) {
+    const total = getUnifideckShortcutCount();
+    const translated = unifideckMatches.size;
+    description = `Unifideck-en ${total} joko aurkitu dira, eta horietatik ${translated}k dute euskarazko bertsioa (Epic Games, GOG eta itch.io).`;
+  }
+
+  return (
+    <PanelSection title="Integrazioak">
+      <PanelSectionRow>
+        <ToggleField
+          label="Unifideck-eko jokoekin integrazioa"
+          description={description}
+          checked={cfg.unifideckIntegration && present !== false}
+          disabled={present !== true}
+          onChange={(v: boolean) => {
+            updateCfg({ unifideckIntegration: v });
+            attempt("unifideck", "settingChanged", undefined, unifideckSettingChanged);
+          }}
+        />
       </PanelSectionRow>
     </PanelSection>
   );
@@ -1596,6 +1795,7 @@ function ConfigView({ onClose }: { onClose: () => void }) {
           />
         </PanelSectionRow>
       </PanelSection>
+      <IntegrationsSection cfg={cfg} updateCfg={updateCfg} />
       <UpdateSection cfg={cfg} updateCfg={updateCfg} />
       <PanelSection title="Garbitu datuak">
         <PanelSectionRow>
@@ -1632,7 +1832,7 @@ function ConfigView({ onClose }: { onClose: () => void }) {
 }
 
 function Content() {
-  const [localizedGames, setLocalizedGames] = useState<LocalizedGame[] | null>(getInstalledFromCache);
+  const [localizedGames, setLocalizedGames] = useState<LibraryTarget[] | null>(getInstalledFromCache);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showConfig, setShowConfig] = useState(false);
@@ -1654,10 +1854,11 @@ function Content() {
       const json = await resp.json() as { success: boolean; data: LocalizedGame[] };
       if (!json.success) throw new Error("APIak errore bat itzuli du");
 
-      const games = setGamesData(json.data);
+      await withRegistrySyncHeld(() => loadUnifideck(0)); // never rejects
+      setGamesData(json.data);
       // Force re-run on next startup so fresh data is used next time
       initPromise = null;
-      setLocalizedGames(updateRegistryFromData(games));
+      setLocalizedGames(updateRegistryFromData());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Errore ezezaguna");
     } finally {
@@ -1725,16 +1926,16 @@ function Content() {
         </PanelSectionRow>
       )}
 
-      {localizedGames?.map((game) => (
-        <PanelSectionRow key={game.id}>
+      {localizedGames?.map(({ appId, game, store }) => (
+        <PanelSectionRow key={appId}>
           <ButtonItem layout="below" onClick={() => {
             Navigation.CloseSideMenus();
-            openInstallPopup(game, steamIdOf(game));
+            openInstallPopup(game, appId);
           }}>
             <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
               <span style={{ fontSize: "0.9em" }}>{game.title}</span>
               <span style={{ fontSize: "0.75em", opacity: 0.6 }}>
-                Azken eguneratzea: {game.lastUpdated}
+                {store && <>{STORE_LABELS[store] ?? store} · </>}Azken eguneratzea: {game.lastUpdated}
               </span>
             </div>
           </ButtonItem>
@@ -1757,6 +1958,16 @@ function sameItems<T>(a: T[], b: T[]): boolean {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let euskarazCollectionCache: any = null;
 
+// Steam's overviews of the Unifideck shortcuts that have a translation
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function unifideckLibraryApps(): any[] {
+  if (!isUnifideckActive() || unifideckMatches.size === 0) return [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const allApps: any[] = (window as any).appStore?.allApps ?? [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return allApps.filter((app: any) => unifideckMatches.has(String(app?.appid)));
+}
+
 function buildEuskarazCollection() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const cs = (window as any).collectionStore;
@@ -1766,12 +1977,14 @@ function buildEuskarazCollection() {
   const allApps: any[] = allGamesCollection?.allApps ?? [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let filteredApps = allApps.filter((app: any) => localizedGamesMap.has(String(app.appid)));
+  // Unifideck's games (non-Steam shortcuts) go in the same grid: Steam draws them like any other
+  filteredApps = filteredApps.concat(guard("unifideck", "collection", [], unifideckLibraryApps));
   const ownedCount = filteredApps.length; // before hiding games without the translation installed
   if (!pluginConfig.euskarazShowNotInstalled) {
     const reg = loadRegistry();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     filteredApps = filteredApps.filter((app: any) => {
-      const game = localizedGamesMap.get(String(app.appid));
+      const game = localizedForApp(String(app.appid));
       if (game?.official) return true;
       const entry = reg.get(String(app.appid));
       return entry && (entry.state === 'installed' || entry.state === 'updateAvailable');
@@ -1835,7 +2048,10 @@ function getUnownedGames(): LocalizedGame[] {
   for (const app of (allGames?.allApps ?? []) as any[]) owned.add(String(app.appid));
   // An empty library means Steam hasn't loaded it yet: don't call everything unowned
   if (owned.size === 0) return [];
-  const games = Array.from(localizedGamesMap.values()).filter(g => !owned.has(steamIdOf(g)));
+  // Owned in another store through Unifideck (installed or not): not "unbought"
+  const ownedElsewhere = getUnifideckOwnedIds();
+  const games = Array.from(localizedGamesMap.values())
+    .filter(g => !owned.has(steamIdOf(g)) && !ownedElsewhere.has(g.id));
   // Same games as last time: return the same array (no re-sort, no re-render)
   if (unownedCache && sameItems(unownedCache.unsorted, games)) return unownedCache.sorted;
   const sorted = [...games].sort((a, b) => a.title.localeCompare(b.title));
@@ -1887,12 +2103,14 @@ function appIdFromImg(img: HTMLImageElement): string | null {
 }
 
 // Labels for a translated game you own: INSTALATU GABE (the game isn't
-// installed in Steam), OFIZIALA (official translation). Both can show.
+// installed in Steam, or in Unifideck for its games), OFIZIALA (official
+// translation). Both can show.
 function tileLabelsFor(steamId: string, installed: Set<string>): { text: string; color: string }[] {
-  const game = localizedGamesMap.get(steamId);
+  const game = localizedForApp(steamId);
   if (!game) return [];
+  const uf = unifideckMatchFor(steamId);
   const labels: { text: string; color: string }[] = [];
-  if (!installed.has(steamId)) labels.push({ text: "Instalatu gabe", color: LABEL_GRAY });
+  if (uf ? !uf.uf.installed : !installed.has(steamId)) labels.push({ text: "Instalatu gabe", color: LABEL_GRAY });
   if (game.official) labels.push({ text: "Ofiziala", color: LABEL_GREEN });
   return labels;
 }
@@ -1922,7 +2140,7 @@ function applyTileLabels(scopes: Element[]): void {
     const container = img.parentElement;
     if (!container || done.has(container)) return;
     const steamId = appIdFromImg(img);
-    if (!steamId || !localizedGamesMap.has(steamId)) return;
+    if (!steamId || !localizedForApp(steamId)) return;
     done.add(container);
     const labels = tileLabelsFor(steamId, installed);
     const key = `${steamId}:${labels.map(l => l.text).join("|")}`;
@@ -2321,6 +2539,22 @@ export default definePlugin(() => {
   attempt("core", "startUpdater", undefined, () =>
     startUpdater({ isEnabled: () => pluginConfig.autoUpdate, isBusy: isInstallBusy }));
 
+  // Unifideck integration: its own safety feature, nothing else depends on it
+  configureUnifideck({ isEnabled: () => pluginConfig.unifideckIntegration });
+  const offUnifideck = onUnifideckChange(() => attempt("unifideck", "onData", undefined, onUnifideckData));
+  // After "Berriro gaitu" the integration starts again from fresh data
+  let ufWasDisabled = isDisabled("unifideck");
+  const offUfSafety = onSafetyChange(() => {
+    const nowDisabled = isDisabled("unifideck");
+    if (ufWasDisabled && !nowDisabled) loadUnifideck(0).then(() => attempt("unifideck", "onData", undefined, onUnifideckData));
+    ufWasDisabled = nowDisabled;
+  });
+  // Games installed or removed in Unifideck while Steam runs (cheap: the
+  // backend rereads its files only when they change)
+  const ufInterval = setInterval(() => {
+    if (pluginConfig.unifideckIntegration && initTriggered) loadUnifideck(0);
+  }, 60000);
+
   let initTriggered = false;
   const interval = setInterval(() => {
     attempt("core", "initInterval", undefined, () => {
@@ -2344,6 +2578,8 @@ export default definePlugin(() => {
     icon: <ImEllo />,
     onDismount() {
       try { clearInterval(interval); } catch {}
+      try { clearInterval(ufInterval); } catch {}
+      try { offUnifideck(); offUfSafety(); } catch {}
       try { stopUpdater(); } catch {}
       try { endAllSteamLaunches(); } catch {}
       try { if (libraryPatch) routerHook.removePatch("/library", libraryPatch); } catch {}

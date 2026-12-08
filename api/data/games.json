@@ -2,8 +2,7 @@
     {
         "storeIds": {
             "steam": "367520",
-            "gog": "1308320804",
-            "humble": "hollow-knight"
+            "gog": "1308320804"
         },
         "title": "Hollow Knight",
         "official": false,
@@ -38,8 +37,7 @@
         "id": 3,
         "storeIds": {
             "steam": "239030",
-            "gog": "1207659209",
-            "humble": "papers-please"
+            "gog": "1207659209"
         },
         "title": "Papers, Please",
         "official": true,
@@ -54,8 +52,7 @@
         "storeIds": {
             "steam": "314660",
             "gog": "1424782569",
-            "epic": "78ef98b8de7f4d2b9ff536a010d76fd9",
-            "humble": "oddworld-new-n-tasty"
+            "epic": "7c566548d24343e48151125ced4b494c"
         },
         "title": "Oddworld: New 'n' Tasty",
         "official": false,
@@ -81,8 +78,7 @@
         "storeIds": {
             "steam": "894020",
             "gog": "1948334236",
-            "epic": "911ae9458d034f87847c3e3d2b86cb4c",
-            "humble": "deaths-door"
+            "epic": "65d73e3be8824829b5b788bd849b6559"
         },
         "title": "Death's Door",
         "official": false,
@@ -117,8 +113,7 @@
         "storeIds": {
             "steam": "257850",
             "gog": "1452863689",
-            "epic": "c58e59d2df774c96b3cfc52779ef4c1a",
-            "humble": "hyper-light-drifter"
+            "epic": "Parakeet"
         },
         "title": "Hyper Light Drifter",
         "official": false,
@@ -176,8 +171,7 @@
     {
         "storeIds": {
             "steam": "653530",
-            "gog": "1108393852",
-            "humble": "return-of-the-obra-dinn"
+            "gog": "1108393852"
         },
         "title": "Return of the Obra Dinn",
         "official": false,
@@ -212,7 +206,7 @@
         "storeIds": {
             "steam": "304430",
             "gog": "1916896012",
-            "epic": "cdbf08ae1e03490e994c8d1520742bea"
+            "epic": "Marigold"
         },
         "title": "INSIDE",
         "official": false,
@@ -245,8 +239,7 @@
     },
     {
         "storeIds": {
-            "steam": "1262350",
-            "humble": "signalis"
+            "steam": "1262350"
         },
         "title": "SIGNALIS",
         "official": false,
@@ -299,8 +292,7 @@
         "storeIds": {
             "steam": "553420",
             "gog": "1716751705",
-            "epic": "cff4a58dbbb442538a4f3adac5a707e9",
-            "humble": "tunic",
+            "epic": "eade4f48ab15402aa33eed935d32c2ab",
             "itchio": "149772"
         },
         "title": "TUNIC",
@@ -388,7 +380,6 @@
         "storeIds": {
             "steam": "234900",
             "gog": "1207659192",
-            "humble": "anodyne",
             "itchio": "97782"
         },
         "title": "Anodyne",
@@ -403,8 +394,7 @@
     {
         "storeIds": {
             "steam": "1390350",
-            "gog": "1468478181",
-            "humble": "webbed"
+            "gog": "1468478181"
         },
         "title": "Webbed",
         "official": false,
@@ -429,7 +419,7 @@
     {
         "storeIds": {
             "steam": "837470",
-            "epic": "0e32b4fcc5864bac9d45c3be90742bc8",
+            "epic": "Flour",
             "itchio": "727585"
         },
         "title": "Untitled Goose Game",
@@ -465,8 +455,7 @@
         "id": 17,
         "storeIds": {
             "steam": "1660960",
-            "gog": "1811960732",
-            "humble": "windswept"
+            "gog": "1811960732"
         },
         "title": "Windswept",
         "official": true,
@@ -480,8 +469,7 @@
     {
         "storeIds": {
             "steam": "115800",
-            "gog": "1159880091",
-            "humble": "owlboy"
+            "gog": "1159880091"
         },
         "title": "Owlboy",
         "official": false,
@@ -507,7 +495,7 @@
         "storeIds": {
             "steam": "1337010",
             "gog": "1892014768",
-            "epic": "930f9eb5582b4395b8c0c7a0b3ce093d"
+            "epic": "8a0173bbe3ac48ac903f5bc7277e7b4e"
         },
         "title": "Alba: A Wildlife Adventure",
         "official": false,
@@ -533,7 +521,7 @@
         "storeIds": {
             "steam": "1055540",
             "gog": "2044653500",
-            "epic": "f367075b3fcd49b2b9d97e45644bac21",
+            "epic": "d6407c9e6fd54cb492b8c6635480d792",
             "itchio": "424895"
         },
         "title": "A Short Hike",

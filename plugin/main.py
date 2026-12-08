@@ -661,8 +661,255 @@ class Plugin:
         except Exception as e:
             decky.logger.warning(f"_remove_stale_updates: {e}")
 
+    # --- Unifideck integration ---
+    # Unifideck (another Decky plugin) adds Epic, GOG, itch.io… games to Steam
+    # as non-Steam shortcuts. What we read, all of it files other programs rely on:
+    #  - Steam's shortcuts.vdf: Unifideck tags its shortcuts "Unifideck", and
+    #    their launch options carry a "store:game_id" token (documented by
+    #    Unifideck as the part users must never remove).
+    #  - Unifideck's games.map: one "store:game_id=exe\tworkdir\tappid" line per
+    #    installed game (its launcher reads it to start the game).
+    # Every store's game_id is the one our API keeps in storeIds; for Epic
+    # that is Legendary's app_name (Unifideck runs Epic through Legendary).
+
+    _UNIFIDECK_TAG = "Unifideck"
+    # Unifideck's store names -> our API's storeIds keys
+    _UNIFIDECK_STORES = {"gog": "gog", "epic": "epic", "itch": "itchio"}
+
+    def _user_home(self) -> str:
+        return getattr(decky, "DECKY_USER_HOME", "") or os.path.expanduser("~")
+
+    def _unifideck_present(self) -> bool:
+        """Is the Unifideck plugin installed in Decky Loader?"""
+        import json
+        dirs = []
+        decky_home = getattr(decky, "DECKY_HOME", "")
+        if decky_home:
+            dirs.append(os.path.join(decky_home, "plugins"))
+        if decky.DECKY_PLUGIN_DIR:
+            dirs.append(os.path.dirname(decky.DECKY_PLUGIN_DIR))
+        dirs.append(os.path.join(self._user_home(), "homebrew", "plugins"))
+        for plugins_dir in dict.fromkeys(dirs):
+            try:
+                entries = os.listdir(plugins_dir)
+            except OSError:
+                continue
+            for entry in entries:
+                try:
+                    with open(os.path.join(plugins_dir, entry, "plugin.json"), encoding="utf-8") as f:
+                        if str(json.load(f).get("name", "")).strip().lower() == "unifideck":
+                            return True
+                except Exception:
+                    continue
+        return False
+
+    @staticmethod
+    def _parse_binary_vdf(data: bytes) -> dict:
+        """Parse Steam's binary KeyValues (shortcuts.vdf)."""
+        import struct
+        pos = 0
+
+        def cstr() -> str:
+            nonlocal pos
+            end = data.index(b"\x00", pos)
+            s = data[pos:end].decode("utf-8", errors="replace")
+            pos = end + 1
+            return s
+
+        def parse_map() -> dict:
+            nonlocal pos
+            out: dict = {}
+            while pos < len(data):
+                t = data[pos]
+                pos += 1
+                if t == 0x08:
+                    return out
+                key = cstr()
+                if t == 0x00:
+                    out[key] = parse_map()
+                elif t == 0x01:
+                    out[key] = cstr()
+                elif t == 0x02:
+                    out[key] = struct.unpack_from("<i", data, pos)[0]
+                    pos += 4
+                elif t == 0x03:
+                    out[key] = struct.unpack_from("<f", data, pos)[0]
+                    pos += 4
+                elif t in (0x07, 0x0A):
+                    out[key] = struct.unpack_from("<Q" if t == 0x07 else "<q", data, pos)[0]
+                    pos += 8
+                else:
+                    raise ValueError(f"shortcuts.vdf: mota ezezaguna 0x{t:02x} ({pos - 1}. bytean)")
+            return out
+
+        return parse_map()
+
+    def _steam_roots(self) -> list:
+        home = self._user_home()
+        roots = []
+        for p in (
+            os.path.join(home, ".steam", "steam"),
+            os.path.join(home, ".local", "share", "Steam"),
+            os.path.join(home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam"),
+        ):
+            real = os.path.realpath(p)
+            if os.path.isdir(real) and real not in roots:
+                roots.append(real)
+        return roots
+
+    def _shortcut_files(self) -> list:
+        files = []
+        for root in self._steam_roots():
+            userdata = os.path.join(root, "userdata")
+            try:
+                users = os.listdir(userdata)
+            except OSError:
+                continue
+            for user in users:
+                path = os.path.join(userdata, user, "config", "shortcuts.vdf")
+                if os.path.isfile(path):
+                    files.append(path)
+        return files
+
+    def _unifideck_games_map_path(self) -> str:
+        """games.map, honouring Unifideck's own `paths.games_map` setting."""
+        import json
+        home = self._user_home()
+        default = os.path.join(home, ".local", "share", "unifideck", "games.map")
+        try:
+            with open(os.path.join(home, ".config", "unifideck", "config.json"), encoding="utf-8") as f:
+                raw = (json.load(f).get("paths") or {}).get("games_map")
+            if isinstance(raw, str) and raw.strip():
+                p = raw.strip()
+                if p.startswith("~"):
+                    p = home + p[1:]  # the backend's own ~ may not be the user's
+                return os.path.expandvars(p)
+        except Exception:
+            pass
+        return default
+
+    @staticmethod
+    def _parse_games_map(content: str) -> dict:
+        """{"store:game_id": install dir} for each installed game."""
+        out = {}
+        for line in content.splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            parts = value.split("\t")
+            exe = parts[0].strip()
+            work_dir = parts[1].strip() if len(parts) > 1 else ""
+            if exe == "xcloud":  # streamed, nothing on disk
+                continue
+            out[key.strip()] = work_dir or (os.path.dirname(exe) if exe else "")
+        return out
+
+    @staticmethod
+    def _unifideck_token(entry: dict, store_hint: str):
+        """The (store, game_id) token in a shortcut's launch options."""
+        options = str(entry.get("LaunchOptions") or entry.get("launchoptions") or "")
+        try:
+            tokens = shlex.split(options)
+        except ValueError:
+            tokens = options.split()
+        for tok in tokens:
+            m = re.fullmatch(r"([a-z][a-z0-9_-]*):([^\s=]+)", tok)
+            if not m or "//" in tok:
+                continue
+            if store_hint and m.group(1) != store_hint:
+                continue
+            return m.group(1), m.group(2)
+        return None
+
+    def _read_unifideck_library(self) -> dict:
+        """Blocking: build the list of Unifideck games (cached by file mtimes)."""
+        vdfs = self._shortcut_files()
+        games_map = self._unifideck_games_map_path()
+
+        def stamp(p):
+            try:
+                st = os.stat(p)
+                return (p, st.st_mtime_ns, st.st_size)
+            except OSError:
+                return (p, None, None)
+
+        key = tuple(stamp(p) for p in vdfs + [games_map])
+        cached = self._unifideck_cache
+        if cached and cached["key"] == key:
+            return cached["result"]
+
+        installed = {}
+        try:
+            with open(games_map, encoding="utf-8", errors="replace") as f:
+                installed = self._parse_games_map(f.read())
+        except FileNotFoundError:
+            pass
+
+        games: dict = {}
+        shortcuts = 0
+        errors = []
+        for path in vdfs:
+            try:
+                with open(path, "rb") as f:
+                    root = self._parse_binary_vdf(f.read())
+            except Exception as e:  # e.g. another Steam user's file: skip it
+                decky.logger.warning(f"Unifideck: cannot read {path}: {type(e).__name__}: {e}")
+                errors.append(f"{path}: {type(e).__name__}: {e}")
+                continue
+            entries = root.get("shortcuts") or {}
+            for entry in entries.values() if isinstance(entries, dict) else []:
+                if not isinstance(entry, dict):
+                    continue
+                tags = entry.get("tags") or {}
+                tag_values = [str(v) for v in tags.values()] if isinstance(tags, dict) else []
+                exe = str(entry.get("Exe") or entry.get("exe") or "")
+                if self._UNIFIDECK_TAG not in tag_values and "unifideck" not in exe.lower():
+                    continue
+                appid = entry.get("appid")
+                if not isinstance(appid, int) or appid == 0:
+                    continue
+                hint = tag_values[1] if len(tag_values) > 1 and tag_values[0] == self._UNIFIDECK_TAG else ""
+                token = self._unifideck_token(entry, hint) or (self._unifideck_token(entry, "") if hint else None)
+                if not token:
+                    continue  # e.g. Unifideck's own sign-in shortcuts
+                shortcuts += 1
+                uf_store, uf_id = token
+                store = self._UNIFIDECK_STORES.get(uf_store)
+                if not store:
+                    continue  # a store our API doesn't know (Amazon, Ubisoft…)
+                app_id = str(appid & 0xFFFFFFFF)  # the Steam UI shows shortcut ids unsigned
+                path_key = f"{uf_store}:{uf_id}"
+                games[app_id] = {
+                    "appId": app_id,
+                    "store": store,
+                    "storeGameId": str(uf_id),
+                    "title": str(entry.get("AppName") or entry.get("appname") or ""),
+                    "installed": path_key in installed,
+                    "installPath": installed.get(path_key) or None,
+                }
+
+        if errors and len(errors) == len(vdfs):
+            raise ValueError("; ".join(errors))
+        result = {"ok": True, "present": True, "shortcuts": shortcuts, "games": list(games.values())}
+        self._unifideck_cache = {"key": key, "result": result}
+        return result
+
+    async def get_unifideck_library(self):
+        """Unifideck games that our API can know: their shortcut app id, store
+        and store id (as our API writes them), and whether they're installed.
+        Returns {"ok", "present", "shortcuts", "games": [...]} or {"ok": false, "error"}."""
+        try:
+            if not self._unifideck_present():
+                return {"ok": True, "present": False, "shortcuts": 0, "games": []}
+            return await asyncio.to_thread(self._read_unifideck_library)
+        except Exception as e:
+            decky.logger.error(f"get_unifideck_library failed: {type(e).__name__}: {e}")
+            return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+
     async def _main(self):
         self._jobs: dict = {}
+        self._unifideck_cache = None
         self._update_candidate = None
         self._remove_stale_updates()
         decky.logger.info(f"Ez Deck 13 loaded (version {self._plugin_identity()['version']})")

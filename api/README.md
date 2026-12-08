@@ -44,7 +44,7 @@ Returns all games with localization information.
   "data": [
     {
       "id": 1,
-      "storeIds": { "steam": "367520", "gog": "1308320804", "humble": "hollow-knight" },
+      "storeIds": { "steam": "367520", "gog": "1308320804" },
       "title": "Hollow Knight",
       "installerUrl": "",
       "instructions": "",
@@ -79,7 +79,7 @@ GET /api/data/games/1
   "success": true,
   "data": {
     "id": 1,
-    "storeIds": { "steam": "367520", "gog": "1308320804", "humble": "hollow-knight" },
+    "storeIds": { "steam": "367520", "gog": "1308320804" },
     "title": "Hollow Knight",
     "installerUrl": "",
     "instructions": "",
@@ -93,7 +93,7 @@ GET /api/data/games/1
 The `data/games.json` file contains an array of game objects with the following structure:
 
 - `id` (number): Unique identifier
-- `storeIds` (object): the game's identifier in each store that sells it. Keys: `steam` (App ID), `gog` (product ID), `epic` (catalog item ID), `humble` (store page slug), `itchio` (game ID from the page's `itch:path` meta). Stores that don't sell the game are left out.
+- `storeIds` (object): the game's identifier in each store that sells it. Keys: `steam` (App ID), `gog` (product ID), `epic` (app name, as Legendary/Heroic call it: the `appId` in the game's catalog `releaseInfo`, e.g. `Salt` for Celeste), `itchio` (game ID from the page's `itch:path` meta). Stores that don't sell the game are left out.
 - `steamId` (string, deprecated): not stored; the API copies it from `storeIds.steam` for older plugin versions. Old entries with only `steamId` are served with it as `storeIds.steam`.
 - `title` (string): Game title
 - `installerUrl` (string): URL to the localization installer

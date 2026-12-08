@@ -2,8 +2,7 @@
     {
         "storeIds": {
             "steam": "367520",
-            "gog": "1308320804",
-            "humble": "hollow-knight"
+            "gog": "1308320804"
         },
         "title": "Hollow Knight",
         "official": false,
@@ -68,8 +67,7 @@
         "id": 3,
         "storeIds": {
             "steam": "239030",
-            "gog": "1207659209",
-            "humble": "papers-please"
+            "gog": "1207659209"
         },
         "title": "Papers, Please",
         "official": true,
@@ -84,8 +82,7 @@
         "storeIds": {
             "steam": "314660",
             "gog": "1424782569",
-            "epic": "78ef98b8de7f4d2b9ff536a010d76fd9",
-            "humble": "oddworld-new-n-tasty"
+            "epic": "7c566548d24343e48151125ced4b494c"
         },
         "title": "Oddworld: New 'n' Tasty",
         "official": false,
@@ -111,8 +108,7 @@
         "storeIds": {
             "steam": "894020",
             "gog": "1948334236",
-            "epic": "911ae9458d034f87847c3e3d2b86cb4c",
-            "humble": "deaths-door"
+            "epic": "65d73e3be8824829b5b788bd849b6559"
         },
         "title": "Death's Door",
         "official": false,
@@ -147,8 +143,7 @@
         "storeIds": {
             "steam": "257850",
             "gog": "1452863689",
-            "epic": "c58e59d2df774c96b3cfc52779ef4c1a",
-            "humble": "hyper-light-drifter"
+            "epic": "Parakeet"
         },
         "title": "Hyper Light Drifter",
         "official": false,
@@ -206,8 +201,7 @@
     {
         "storeIds": {
             "steam": "653530",
-            "gog": "1108393852",
-            "humble": "return-of-the-obra-dinn"
+            "gog": "1108393852"
         },
         "title": "Return of the Obra Dinn",
         "official": false,
@@ -242,7 +236,7 @@
         "storeIds": {
             "steam": "304430",
             "gog": "1916896012",
-            "epic": "cdbf08ae1e03490e994c8d1520742bea"
+            "epic": "Marigold"
         },
         "title": "INSIDE",
         "official": false,
@@ -275,8 +269,7 @@
     },
     {
         "storeIds": {
-            "steam": "1262350",
-            "humble": "signalis"
+            "steam": "1262350"
         },
         "title": "SIGNALIS",
         "official": false,
@@ -329,8 +322,7 @@
         "storeIds": {
             "steam": "553420",
             "gog": "1716751705",
-            "epic": "cff4a58dbbb442538a4f3adac5a707e9",
-            "humble": "tunic",
+            "epic": "eade4f48ab15402aa33eed935d32c2ab",
             "itchio": "149772"
         },
         "title": "TUNIC",
@@ -418,7 +410,6 @@
         "storeIds": {
             "steam": "234900",
             "gog": "1207659192",
-            "humble": "anodyne",
             "itchio": "97782"
         },
         "title": "Anodyne",
@@ -433,8 +424,7 @@
     {
         "storeIds": {
             "steam": "1390350",
-            "gog": "1468478181",
-            "humble": "webbed"
+            "gog": "1468478181"
         },
         "title": "Webbed",
         "official": false,
@@ -459,7 +449,7 @@
     {
         "storeIds": {
             "steam": "837470",
-            "epic": "0e32b4fcc5864bac9d45c3be90742bc8",
+            "epic": "Flour",
             "itchio": "727585"
         },
         "title": "Untitled Goose Game",
@@ -495,8 +485,7 @@
         "id": 17,
         "storeIds": {
             "steam": "1660960",
-            "gog": "1811960732",
-            "humble": "windswept"
+            "gog": "1811960732"
         },
         "title": "Windswept",
         "official": true,
@@ -510,8 +499,7 @@
     {
         "storeIds": {
             "steam": "115800",
-            "gog": "1159880091",
-            "humble": "owlboy"
+            "gog": "1159880091"
         },
         "title": "Owlboy",
         "official": false,
@@ -537,7 +525,7 @@
         "storeIds": {
             "steam": "1337010",
             "gog": "1892014768",
-            "epic": "930f9eb5582b4395b8c0c7a0b3ce093d"
+            "epic": "8a0173bbe3ac48ac903f5bc7277e7b4e"
         },
         "title": "Alba: A Wildlife Adventure",
         "official": false,
@@ -578,7 +566,7 @@
         "storeIds": {
             "steam": "1055540",
             "gog": "2044653500",
-            "epic": "f367075b3fcd49b2b9d97e45644bac21",
+            "epic": "d6407c9e6fd54cb492b8c6635480d792",
             "itchio": "424895"
         },
         "title": "A Short Hike",
@@ -606,8 +594,7 @@
         "storeIds": {
             "steam": "274520",
             "gog": "1578751181",
-            "epic": "1d177d7e569b4b619fd83c4d630f820a",
-            "humble": "darkwood"
+            "epic": "923130ebb546417b9d3115507f752d34"
         },
         "title": "Darkwood",
         "official": false,
@@ -637,8 +624,7 @@
         "storeIds": {
             "steam": "1841240",
             "gog": "1763633750",
-            "epic": "2365a5f5e79b45ed88abe3fafa60bdae",
-            "humble": "fountains"
+            "epic": "9702436edc02469a8de031648a84a23d"
         },
         "title": "FOUNTAINS",
         "official": false,
@@ -652,8 +638,7 @@
     {
         "id": 24,
         "storeIds": {
-            "steam": "972450",
-            "epic": "5caca5feb12e4c8781f490752050be32"
+            "steam": "972450"
         },
         "title": "The Zibbo Show",
         "official": true,
@@ -668,7 +653,7 @@
         "id": 25,
         "storeIds": {
             "steam": "3089420",
-            "epic": "2baf95d4efa24255a324934b82c96383"
+            "epic": "f8e2163786ea463d81e1374df329fe5b"
         },
         "title": "Prop Sumo",
         "official": true,
@@ -698,8 +683,7 @@
         "id": 27,
         "storeIds": {
             "steam": "1332010",
-            "epic": "779c1ddf25854475a0c05142c2a2f110",
-            "humble": "stray"
+            "epic": "e3ba176c3cea4155b8effce9d262a4ba"
         },
         "title": "Stray",
         "official": false,
@@ -729,8 +713,7 @@
         "storeIds": {
             "steam": "242680",
             "gog": "1448617555",
-            "epic": "64e79b9eea45473b8618be48d2bee997",
-            "humble": "nuclear-throne",
+            "epic": "Turaco",
             "itchio": "47476"
         },
         "title": "Nuclear Throne",
@@ -747,7 +730,6 @@
         "storeIds": {
             "steam": "1972440",
             "gog": "1935194845",
-            "humble": "shotgun-king-the-final-checkmate",
             "itchio": "1472317"
         },
         "title": "Shotgun King: The Final Checkmate",
@@ -763,8 +745,7 @@
         "storeIds": {
             "steam": "224760",
             "gog": "1207659211",
-            "epic": "8914dc9a7f43416da4941898fce9a98f",
-            "humble": "fez",
+            "epic": "Bluebird",
             "itchio": "97781"
         },
         "title": "FEZ",
@@ -781,8 +762,7 @@
         "id": 32,
         "storeIds": {
             "steam": "1637320",
-            "gog": "1635627436",
-            "humble": "dome-keeper"
+            "gog": "1635627436"
         },
         "title": "Dome Keeper",
         "official": true,
@@ -810,8 +790,7 @@
     {
         "storeIds": {
             "steam": "2138710",
-            "epic": "7c91310756e2410e9637513e56d2df36",
-            "humble": "sifu-epic"
+            "epic": "d36336f190094951873ed6138ac208d8"
         },
         "title": "Sifu",
         "official": false,
@@ -896,8 +875,7 @@
     {
         "storeIds": {
             "steam": "905340",
-            "gog": "1923235038",
-            "humble": "heave-ho"
+            "gog": "1923235038"
         },
         "title": "Heave Ho",
         "official": false,
@@ -913,8 +891,7 @@
         "storeIds": {
             "steam": "448510",
             "gog": "1223053864",
-            "epic": "407abe035be74f159ae6548e85273576",
-            "humble": "overcooked"
+            "epic": "Sage"
         },
         "title": "Overcooked",
         "official": false,
@@ -930,8 +907,7 @@
         "storeIds": {
             "steam": "588650",
             "gog": "1237807960",
-            "epic": "1b65a3d2ea544d699dcbcee550191e14",
-            "humble": "dead-cells"
+            "epic": "ca0e1d19d3b640b39d8d20e966067872"
         },
         "title": "Dead Cells",
         "official": false,
@@ -961,7 +937,7 @@
         "storeIds": {
             "steam": "435400",
             "gog": "1465282530",
-            "epic": "82ad6baef0f347c58b195054e1df28f2",
+            "epic": "886e934842de46bc8a65644e7d4fb75b",
             "itchio": "333552"
         },
         "title": "Hidden Folks",
@@ -991,8 +967,7 @@
     {
         "storeIds": {
             "steam": "1328840",
-            "gog": "1479759252",
-            "humble": "lost-in-play"
+            "gog": "1479759252"
         },
         "title": "Lost in Play",
         "official": false,
@@ -1008,8 +983,7 @@
         "id": 47,
         "storeIds": {
             "steam": "2379780",
-            "epic": "ce21ea5833a04c78b6d9343cae4e8ca0",
-            "humble": "balatro"
+            "epic": "0e66f423d20646b49440cfbb451bccca"
         },
         "title": "Balatro",
         "official": false,
@@ -1053,8 +1027,7 @@
         "storeIds": {
             "steam": "418240",
             "gog": "1601442230",
-            "epic": "889ac01c253348cab7f3ac9186998b6a",
-            "humble": "shadow-tactics-blades-of-the-shogun"
+            "epic": "Fangtooth"
         },
         "title": "Shadow Tactics: Blades of the Shogun",
         "official": false,
@@ -1112,8 +1085,7 @@
     {
         "storeIds": {
             "steam": "1627570",
-            "gog": "1314181310",
-            "humble": "the-plucky-squire"
+            "gog": "1314181310"
         },
         "title": "The Plucky Squire",
         "official": false,
@@ -1159,8 +1131,7 @@
         "storeIds": {
             "steam": "282140",
             "gog": "1439487606",
-            "epic": "fdf06e7fedfd4644ba70aa09f8b61a63",
-            "humble": "soma"
+            "epic": "Emu"
         },
         "title": "SOMA",
         "official": false,
@@ -1176,8 +1147,7 @@
         "storeIds": {
             "steam": "1944430",
             "gog": "1186009992",
-            "epic": "9bf6227085d245948aa14a63ee1d02bd",
-            "humble": "amnesia-the-bunker"
+            "epic": "44950011e7b544fc82c0a2e464b1afcd"
         },
         "title": "Amnesia: The Bunker",
         "official": false,
@@ -1262,8 +1232,7 @@
     {
         "storeIds": {
             "steam": "297130",
-            "gog": "1427985242",
-            "humble": "titan-souls"
+            "gog": "1427985242"
         },
         "title": "Titan Souls",
         "official": false,
@@ -1279,8 +1248,7 @@
         "storeIds": {
             "steam": "493540",
             "gog": "1090728382",
-            "epic": "f66cb777ae35406d9e83f11673fdb6b1",
-            "humble": "figment",
+            "epic": "ed5e8d42b2ac461eb6f9176d163b9515",
             "itchio": "179780"
         },
         "title": "Figment",
@@ -1296,8 +1264,7 @@
     {
         "id": 66,
         "storeIds": {
-            "steam": "2106670",
-            "humble": "gatekeeper"
+            "steam": "2106670"
         },
         "title": "Gatekeeper",
         "official": true,
@@ -1341,8 +1308,7 @@
         "storeIds": {
             "steam": "447150",
             "gog": "1517967052",
-            "epic": "3c4c50456a4a41b3b8c8142a06395620",
-            "humble": "ape-out",
+            "epic": "Coley",
             "itchio": "374569"
         },
         "title": "APE OUT",
@@ -1358,8 +1324,7 @@
         "id": 70,
         "storeIds": {
             "steam": "1244460",
-            "epic": "95fd31c5b4c54bb4ac9105ee14dbb500",
-            "humble": "jurassic-world-evolution-2"
+            "epic": "70883ed009994efe86d00a5fb8f2b52e"
         },
         "title": "Jurassic World Evolution 2",
         "official": false,
@@ -1388,8 +1353,7 @@
         "id": 72,
         "storeIds": {
             "steam": "559650",
-            "epic": "ed075347abcc44019ba534415e495022",
-            "humble": "witch-it"
+            "epic": "fdbd9987b8344d2ead326c7f18d6da0e"
         },
         "title": "Witch It",
         "official": true,
@@ -1404,8 +1368,7 @@
         "id": 73,
         "storeIds": {
             "steam": "504230",
-            "epic": "1e6af8b98bb644d7ac51fc810bc36d85",
-            "humble": "celeste",
+            "epic": "Salt",
             "itchio": "216996"
         },
         "title": "Celeste",
@@ -1451,7 +1414,6 @@
         "storeIds": {
             "steam": "347160",
             "gog": "1533118789",
-            "humble": "steredenn",
             "itchio": "27992"
         },
         "title": "Steredenn: Binary Stars",
@@ -1484,8 +1446,7 @@
         "storeIds": {
             "steam": "609490",
             "gog": "1861202745",
-            "epic": "390e445663d14a2c893e736896977493",
-            "humble": "minit",
+            "epic": "Petrel",
             "itchio": "240797"
         },
         "title": "Minit",
@@ -1574,7 +1535,6 @@
         "storeIds": {
             "steam": "287980",
             "gog": "1434554947",
-            "humble": "mini-metro",
             "itchio": "50474"
         },
         "title": "Mini Metro",
@@ -1632,8 +1592,7 @@
     {
         "id": 88,
         "storeIds": {
-            "steam": "1872500",
-            "humble": "rivalia-dungeon-raiders"
+            "steam": "1872500"
         },
         "title": "Rivalia: Dungeon Raiders",
         "official": true,
@@ -1664,8 +1623,7 @@
         "storeIds": {
             "steam": "57300",
             "gog": "1207659259",
-            "epic": "25460f59a3bf4e6f81cafead82ab48dd",
-            "humble": "amnesia-the-dark-descent"
+            "epic": "ece4c58603d04bcb97454be9a7492fa6"
         },
         "title": "Amnesia: The Dark Descent",
         "official": false,
@@ -1710,8 +1668,7 @@
         "storeIds": {
             "steam": "1158370",
             "gog": "1772522891",
-            "epic": "f6ebb7b7e2b24724a7b07a28dbd05292",
-            "humble": "aragami-2"
+            "epic": "2201d770133141c48f0feca5851d50fb"
         },
         "title": "Aragami 2",
         "official": true,
@@ -1796,8 +1753,7 @@
         "id": 99,
         "storeIds": {
             "steam": "753640",
-            "epic": "0effc974d9ae4800be975a6ea889cfcc",
-            "humble": "outer-wilds"
+            "epic": "Starfish"
         },
         "title": "Outer Wilds",
         "official": false,
@@ -1813,7 +1769,7 @@
         "storeIds": {
             "steam": "1243890",
             "gog": "1724426217",
-            "epic": "9e82b7b4065348e7a41fd945f67c44c5"
+            "epic": "d6c5a7332471404ca3c811f338d22de7"
         },
         "title": "Sword of the Necromancer",
         "official": true,
@@ -1828,8 +1784,7 @@
         "id": 101,
         "storeIds": {
             "steam": "945360",
-            "epic": "5f7ab6e2696d48859ea258cf409ffe7b",
-            "humble": "among-us",
+            "epic": "963137e4c29d4c79a81323b8fab03a40",
             "itchio": "257677"
         },
         "title": "Among Us",
@@ -1846,8 +1801,7 @@
         "storeIds": {
             "steam": "1229380",
             "gog": "1695476092",
-            "epic": "2fe946f7180941b489009b0dabf3dfac",
-            "humble": "everhood",
+            "epic": "90f40789a9df43a5947f46311b91ace3",
             "itchio": "317725"
         },
         "title": "Everhood",
@@ -1862,8 +1816,7 @@
     {
         "id": 103,
         "storeIds": {
-            "steam": "1662480",
-            "humble": "nuclear-blaze"
+            "steam": "1662480"
         },
         "title": "Nuclear Blaze",
         "official": true,
@@ -1893,8 +1846,7 @@
         "storeIds": {
             "steam": "1291340",
             "gog": "1775735638",
-            "epic": "efe10f9ae5b040c48ca1aad58c29a62c",
-            "humble": "townscaper"
+            "epic": "6ebe2531d5fb49668d3ab101b5c25c25"
         },
         "title": "Townscaper",
         "official": true,
@@ -1979,8 +1931,7 @@
         "storeIds": {
             "steam": "1109820",
             "gog": "1439969541",
-            "epic": "8cdaaf59996249ac9727ffc6dc58e3f4",
-            "humble": "pile-up-box-by-box"
+            "epic": "22935b9deee14a44b6ea2a4588ba7a16"
         },
         "title": "Pile Up! Box by Box",
         "official": true,
@@ -2080,8 +2031,7 @@
     {
         "id": 118,
         "storeIds": {
-            "steam": "341800",
-            "humble": "keep-talking-and-nobody-explodes"
+            "steam": "341800"
         },
         "title": "Keep Talking and Nobody Explodes",
         "official": false,
@@ -2097,8 +2047,7 @@
         "storeIds": {
             "steam": "543260",
             "gog": "1606234979",
-            "epic": "da28acf70b264b1eb8cc3e2a74bdc530",
-            "humble": "wonder-boy-the-dragons-trap"
+            "epic": "4c30fe9841264abfb120b581d061a8fd"
         },
         "title": "Wonder Boy: The Dragon's Trap",
         "official": false,
@@ -2187,8 +2136,7 @@
         "id": 125,
         "storeIds": {
             "steam": "217200",
-            "gog": "1462173886",
-            "humble": "worms-armageddon"
+            "gog": "1462173886"
         },
         "title": "Worms Armageddon",
         "official": false,
@@ -2204,7 +2152,7 @@
         "storeIds": {
             "steam": "250900",
             "gog": "1205572215",
-            "epic": "d088449a26c3473b9b182306015cc08d"
+            "epic": "40f364fdf20e48068631043e9dc167eb"
         },
         "title": "The Binding of Isaac: Rebirth",
         "official": false,
@@ -2234,7 +2182,7 @@
         "id": 128,
         "storeIds": {
             "steam": "346110",
-            "epic": "84fb5b8e338d49d0aae5977eedf937b3"
+            "epic": "aafc587fbf654758802c8e41e4fb3255"
         },
         "title": "ARK: Survival Evolved",
         "official": true,
@@ -2263,8 +2211,7 @@
         "id": 130,
         "storeIds": {
             "steam": "26800",
-            "gog": "1461061433",
-            "humble": "braid"
+            "gog": "1461061433"
         },
         "title": "Braid",
         "official": false,
@@ -2280,8 +2227,7 @@
         "storeIds": {
             "steam": "258520",
             "gog": "1207665373",
-            "epic": "06f878e5c909441288feb351616e3146",
-            "humble": "the-vanishing-of-ethan-carter"
+            "epic": "9447b19ffb6a47e1a654b75178779a28"
         },
         "title": "The Vanishing of Ethan Carter",
         "official": false,
@@ -2297,8 +2243,7 @@
         "storeIds": {
             "steam": "400430",
             "gog": "1442218265",
-            "epic": "06f878e5c909441288feb351616e3146",
-            "humble": "the-vanishing-of-ethan-carter"
+            "epic": "58a6b5e81c644fba8bab2e05137429d9"
         },
         "title": "The Vanishing of Ethan Carter Redux",
         "official": false,
@@ -2312,8 +2257,7 @@
     {
         "id": 133,
         "storeIds": {
-            "steam": "270880",
-            "humble": "american-truck-simulator"
+            "steam": "270880"
         },
         "title": "American Truck Simulator",
         "official": true,
@@ -2357,8 +2301,7 @@
     {
         "id": 136,
         "storeIds": {
-            "steam": "227300",
-            "humble": "euro-truck-simulator-2"
+            "steam": "227300"
         },
         "title": "Euro Truck Simulator 2",
         "official": true,
@@ -2400,8 +2343,7 @@
     {
         "storeIds": {
             "steam": "232770",
-            "gog": "1207658754",
-            "humble": "postal"
+            "gog": "1207658754"
         },
         "title": "POSTAL",
         "official": false,
@@ -2427,5 +2369,33 @@
         "installers": [],
         "lastUpdated": "2026-12-06",
         "id": 140
+    },
+    {
+        "storeIds": {
+            "steam": "218740",
+            "gog": "1207659131"
+        },
+        "title": "pid",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "Tfe naiz",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "app",
+                "label": "Instalatu gaztelania ordezkatuta",
+                "description": "Gaztelaniazko bertsioa ordezkatuko du.",
+                "url": "https://github.com/Sergio-Muriel/JokoakEuskaraz/raw/refs/heads/main/Pid/Euskaraz%20itzulpena.exe",
+                "checksum": "f62aea4650733a312d60c517f39d221b59191ed851051ce148c01a40dc0d4ba9",
+                "command": "",
+                "postInstallInstructions": "",
+                "platforms": [
+                    "linux-x64"
+                ]
+            }
+        ],
+        "lastUpdated": "2026-12-08",
+        "id": 141
     }
 ]
