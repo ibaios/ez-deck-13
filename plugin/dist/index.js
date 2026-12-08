@@ -459,7 +459,7 @@ function interceptInstallPrompt(name, version) {
 async function installWithDecky(dl) {
     const backend = deckyBackend();
     if (typeof backend?.call !== "function")
-        throw new Error("Decky Loader-en instalatzailea ez dago eskuragarri");
+        throw new Error("Decky Loaderren instalatzailea ez dago eskuragarri");
     const { confirmed, restore } = interceptInstallPrompt(dl.name, dl.version);
     try {
         // Decky emits the prompt before it replies, so it has been handled once this resolves
@@ -476,7 +476,7 @@ async function installWithDecky(dl) {
     // On success Decky has already replaced (and dismounted) this instance.
     if (disposed)
         return state;
-    throw new Error("Decky Loader-ek ez du eguneraketa instalatu (ikusi Decky-ren loga)");
+    throw new Error("Decky Loaderrek ez du eguneratzea instalatu (ikusi Deckyren erregistroak)");
 }
 /**
  * Check for a newer release and, if `install`, download, verify and install it.
@@ -1919,13 +1919,13 @@ function getInstalledFromCache() {
 }
 function updateStatusText(u) {
     switch (u.phase) {
-        case "checking": return "Eguneraketak bilatzen...";
+        case "checking": return "Eguneratzeak bilatzen...";
         case "upToDate": return `Azken bertsioa duzu (${u.current}).`;
         case "available": return `${u.version} bertsioa eskuragarri dago.` +
             (u.busy ? " Itzulpen bat instalatzen ari denez, gero eguneratuko da." : "");
         case "downloading": return `${u.version} bertsioa deskargatzen eta egiaztatzen...`;
         case "installing": return `${u.version} bertsioa instalatzen... Plugina berrabiaraziko da.`;
-        case "awaitingConfirm": return `Onartu ${u.version} bertsioaren instalazioa Decky Loader-en leihoan.`;
+        case "awaitingConfirm": return `Onartu ${u.version} bertsioaren instalazioa Decky Loaderren leihoan.`;
         case "error": return `Ezin izan da eguneratu: ${u.error}`;
         default: return u.current ? `Bertsioa: ${u.current}` : "";
     }
@@ -1934,8 +1934,8 @@ function UpdateSection({ cfg, updateCfg }) {
     const u = useUpdateState();
     const working = u.phase === "checking" || u.phase === "downloading" || u.phase === "installing";
     const canInstall = u.phase === "available" && !u.busy;
-    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Eguneraketak", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Eguneratu plugina automatikoki", description: u.current ? `Bertsioa: ${u.current}` : undefined, checked: cfg.autoUpdate, onChange: (v) => { updateCfg({ autoUpdate: v }); if (v)
-                        wakeUpdater(); } }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", disabled: working, description: updateStatusText(u) || undefined, onClick: () => { runUpdate({ install: canInstall, isBusy: isInstallBusy }); }, children: canInstall ? `Instalatu ${u.version} bertsioa` : "Bilatu eguneraketak" }) })] }));
+    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Eguneratzeak", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Eguneratu plugina automatikoki", description: u.current ? `Bertsioa: ${u.current}` : undefined, checked: cfg.autoUpdate, onChange: (v) => { updateCfg({ autoUpdate: v }); if (v)
+                        wakeUpdater(); } }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", disabled: working, description: updateStatusText(u) || undefined, onClick: () => { runUpdate({ install: canInstall, isBusy: isInstallBusy }); }, children: canInstall ? `Instalatu ${u.version} bertsioa` : "Bilatu eguneratzeak" }) })] }));
 }
 function IntegrationsSection({ cfg, updateCfg }) {
     const [present, setPresent] = SP_REACT.useState(isUnifideckPresent);
@@ -2548,7 +2548,7 @@ function SafeContent() {
 // restarts, the "Euskaraz" and "Erosi gabeak" tabs stay missing.
 function askSteamRestart() {
     attempt("core", "askSteamRestart", undefined, () => {
-        DFL.showModal(SP_JSX.jsx(DFL.ConfirmModal, { strTitle: "Berrabiarazi Steam aldaketak aplikatzeko", strDescription: "Eguneraketako aldaketak aplikatzeko Steam berrabiarazi beharra dago. Orain berrabiarazi?", strOKButtonText: "Berrabiarazi orain", strCancelButtonText: "Utzi", onOK: () => attempt("core", "restartSteam", undefined, () => 
+        DFL.showModal(SP_JSX.jsx(DFL.ConfirmModal, { strTitle: "Berrabiarazi Steam aldaketak aplikatzeko", strDescription: "Ez Deck 13 pluginaren eguneratzeak dakartzan aldaketak aplikatzeko Steam berrabiarazi beharra dago. Orain berrabiarazi?", strOKButtonText: "Berrabiarazi orain", strCancelButtonText: "Utzi", onOK: () => attempt("core", "restartSteam", undefined, () => 
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             window.SteamClient.User.StartRestart(false)) }));
     });

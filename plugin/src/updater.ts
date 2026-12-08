@@ -98,7 +98,7 @@ function interceptInstallPrompt(name: string, version: string): { confirmed: () 
 
 async function installWithDecky(dl: Required<Pick<DownloadResult, "path" | "sha256" | "name" | "version">>): Promise<UpdateState> {
   const backend = deckyBackend();
-  if (typeof backend?.call !== "function") throw new Error("Decky Loader-en instalatzailea ez dago eskuragarri");
+  if (typeof backend?.call !== "function") throw new Error("Decky Loaderren instalatzailea ez dago eskuragarri");
 
   const { confirmed, restore } = interceptInstallPrompt(dl.name, dl.version);
   try {
@@ -115,7 +115,7 @@ async function installWithDecky(dl: Required<Pick<DownloadResult, "path" | "sha2
   await confirm;
   // On success Decky has already replaced (and dismounted) this instance.
   if (disposed) return state;
-  throw new Error("Decky Loader-ek ez du eguneraketa instalatu (ikusi Decky-ren loga)");
+  throw new Error("Decky Loaderrek ez du eguneratzea instalatu (ikusi Deckyren erregistroak)");
 }
 
 /**

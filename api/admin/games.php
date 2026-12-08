@@ -359,7 +359,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
         <input type="text" name="author" value="<?= htmlspecialchars($formGame['author'] ?? '') ?>">
       </div>
       <div class="field">
-        <label>Azken eguneraketa</label>
+        <label>Azken eguneratzea</label>
         <input type="date" name="lastUpdated" value="<?= htmlspecialchars($formGame['lastUpdated'] ?? date('Y-m-d')) ?>">
       </div>
     </div>

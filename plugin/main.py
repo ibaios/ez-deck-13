@@ -632,7 +632,7 @@ class Plugin:
         hands `path` to Decky Loader's installer."""
         cand = getattr(self, "_update_candidate", None)
         if not cand or cand["version"] != version:
-            return {"ok": False, "error": "Ez dago bertsio horren eguneraketarik: egiaztatu berriro"}
+            return {"ok": False, "error": "Ez dago bertsio horren eguneratzerik: egiaztatu berriro"}
         tmpdir = tempfile.mkdtemp(prefix=self._UPDATE_DIR_PREFIX)
         dest = os.path.join(tmpdir, f"ez-deck-13-{version}.zip")
         state = {"cancelled": False}

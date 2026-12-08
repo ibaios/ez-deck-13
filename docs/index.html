@@ -128,7 +128,7 @@
           <li>"Joko batzuen itzulpenak eguneratu dira": <code>lastUpdated</code> instalatu zenuen eguna baino berriagoa da.</li>
           <li>"Itzulpena desinstalatzen"</li>
         </ul>
-        <p>Pluginak joko bakoitzaren egoera gogoratzen du: <i>aurkitua</i>, <i>instalatua</i>, <i>eguneraketa dago</i> edo <i>desagertua</i>.</p>
+        <p>Pluginak joko bakoitzaren egoera gogoratzen du: <i>aurkitua</i>, <i>instalatua</i>, <i>eguneratzea dago</i> edo <i>desagertua</i>.</p>
       </div>
     </div>
 
@@ -153,7 +153,7 @@
       <li><div><b>Deskarga</b><span>Backend-ak zuzenean diskora deskargatzen du, aldi baterako karpeta batean. Sare-akatsetan, 3 saiakera.</span></div></li>
       <li><div><b>Checksum-a</b><span>Deskargatutakoaren SHA-256a APIkoarekin konparatzen da. Bat ez badatoz, abisua: berriro saiatu edo utzi.</span></div></li>
       <li><div><b>Exekuzioa</b><span>Instalatzaile motaren arabera (ikus behean).</span></div></li>
-      <li><div><b>Emaitza</b><span>Irteera-kodea 0 bada, ondo: <code>postInstallInstructions</code> erakusten da. Bestela, errorea eta logak.</span></div></li>
+      <li><div><b>Emaitza</b><span>Irteera-kodea 0 bada, ondo: <code>postInstallInstructions</code> erakusten da. Bestela, errorea eta erregistroak erakutsi.</span></div></li>
     </ol>
 
     <h3 id="motak">Instalatzaile motak</h3>
@@ -550,8 +550,8 @@ exit 0</code></pre>
     <p>Decky da Steam Deck-ean pluginak erabiltzeko aukera ematen duen programa. Behin bakarrik instalatzen da.</p>
     <ol class="steps">
       <li><div><b>Joan mahaigain modura</b><span><kbd>STEAM</kbd> botoia → <i>Power</i> → <i>Switch to Desktop</i>.</span></div></li>
-      <li><div><b>Jarri pasahitz bat, ez baduzu</b><span>Ireki <i>Konsole</i> aplikazioa eta idatzi <code>passwd</code>. Decky-ren instalatzaileak eskatuko du.</span></div></li>
-      <li><div><b>Deskargatu Decky-ren instalatzailea</b><span>Nabigatzailean, joan <a href="https://decky.xyz"><code>decky.xyz</code></a> helbidera eta sakatu <i>Download</i>. <code>decky_installer.desktop</code> fitxategia jaitsiko da.</span></div></li>
+      <li><div><b>Jarri pasahitz bat, ez baduzu</b><span>Ireki <i>Konsole</i> aplikazioa eta idatzi <code>passwd</code>. Deckyren instalatzaileak eskatuko du.</span></div></li>
+      <li><div><b>Deskargatu Deckyren instalatzailea</b><span>Nabigatzailean, joan <a href="https://decky.xyz"><code>decky.xyz</code></a> helbidera eta sakatu <i>Download</i>. <code>decky_installer.desktop</code> fitxategia jaitsiko da.</span></div></li>
       <li><div><b>Exekutatu instalatzailea</b><span>Klik bikoitza fitxategian. Aukeratu bertsio egonkorra (<i>Release</i>) eta idatzi zure pasahitza.</span></div></li>
       <li><div><b>Itzuli Gaming Mode-ra</b><span>Mahaigaineko <i>Return to Gaming Mode</i> ikonoa.</span></div></li>
       <li><div><b>Egiaztatu</b><span>Sakatu <kbd>···</kbd> botoia (ezarpen azkarrak). Ezkerreko zerrendan entxufe baten ikonoa agertu behar da: hori da Decky.</span></div></li>
@@ -559,10 +559,10 @@ exit 0</code></pre>
 
     <h3><span class="stage">B</span> Instalatu Ez Deck 13 plugina</h3>
     <ol class="steps">
-      <li><div><b>Ireki Decky-ren ezarpenak</b><span><kbd>···</kbd> → entxufearen ikonoa → goian eskuinean, engranajearen ikonoa.</span></div></li>
+      <li><div><b>Ireki Deckyren ezarpenak</b><span><kbd>···</kbd> → entxufearen ikonoa → goian eskuinean, engranajearen ikonoa.</span></div></li>
       <li><div><b>Aktibatu garatzaile modua</b><span><i>General</i> → <i>Developer mode</i> aktibatu. <i>Developer</i> izeneko fitxa berria agertuko da.</span></div></li>
       <li><div><b>Instalatu URL bidez</b><span><i>Developer</i> → <i>Install Plugin from URL</i>, eta idatzi helbide hau: <a href="https://labur.eus/ezdeck13"><code>https://labur.eus/ezdeck13</code></a></span></div></li>
-      <li><div><b>Baieztatu</b><span>Decky-k galdetuko du ea instalatu nahi duzun. Sakatu <i>Install</i>.</span></div></li>
+      <li><div><b>Baieztatu</b><span>Deckyk galdetuko du ea instalatu nahi duzun. Sakatu <i>Install</i>.</span></div></li>
       <li><div><b>Prest</b><span><kbd>···</kbd> → entxufea: <b>Ez Deck 13</b> zerrendan agertzen da. Ireki euskaraz dagoen joko bat, eta burbuila ikusiko duzu.</span></div></li>
     </ol>
 
@@ -604,8 +604,8 @@ exit 0</code></pre>
         </ul>
       </div>
       <div class="card">
-        <h4>Decky-ren denda ofiziala <span class="status todo">egiteko</span></h4>
-        <p>Orain eskuz instalatu behar da. Dendan egoteko, Decky-ren plugin biltegira bidali eta berrikuspena gainditu behar da:</p>
+        <h4>Deckyren denda ofiziala <span class="status todo">egiteko</span></h4>
+        <p>Orain eskuz instalatu behar da. Dendan egoteko, Deckyren plugin biltegira bidali eta berrikuspena gainditu behar da:</p>
         <ul class="points">
           <li>Lizentzia eta README argia.</li>
           <li><code>plugin.json</code> osatu (irudia hutsik dago oraindik).</li>

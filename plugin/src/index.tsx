@@ -1638,13 +1638,13 @@ function getInstalledFromCache(): LibraryTarget[] | null {
 
 function updateStatusText(u: UpdateState): string {
   switch (u.phase) {
-    case "checking": return "Eguneraketak bilatzen...";
+    case "checking": return "Eguneratzeak bilatzen...";
     case "upToDate": return `Azken bertsioa duzu (${u.current}).`;
     case "available": return `${u.version} bertsioa eskuragarri dago.` +
       (u.busy ? " Itzulpen bat instalatzen ari denez, gero eguneratuko da." : "");
     case "downloading": return `${u.version} bertsioa deskargatzen eta egiaztatzen...`;
     case "installing": return `${u.version} bertsioa instalatzen... Plugina berrabiaraziko da.`;
-    case "awaitingConfirm": return `Onartu ${u.version} bertsioaren instalazioa Decky Loader-en leihoan.`;
+    case "awaitingConfirm": return `Onartu ${u.version} bertsioaren instalazioa Decky Loaderren leihoan.`;
     case "error": return `Ezin izan da eguneratu: ${u.error}`;
     default: return u.current ? `Bertsioa: ${u.current}` : "";
   }
@@ -1655,7 +1655,7 @@ function UpdateSection({ cfg, updateCfg }: { cfg: PluginConfig; updateCfg: (p: P
   const working = u.phase === "checking" || u.phase === "downloading" || u.phase === "installing";
   const canInstall = u.phase === "available" && !u.busy;
   return (
-    <PanelSection title="Eguneraketak">
+    <PanelSection title="Eguneratzeak">
       <PanelSectionRow>
         <ToggleField
           label="Eguneratu plugina automatikoki"
@@ -1671,7 +1671,7 @@ function UpdateSection({ cfg, updateCfg }: { cfg: PluginConfig; updateCfg: (p: P
           description={updateStatusText(u) || undefined}
           onClick={() => { runUpdate({ install: canInstall, isBusy: isInstallBusy }); }}
         >
-          {canInstall ? `Instalatu ${u.version} bertsioa` : "Bilatu eguneraketak"}
+          {canInstall ? `Instalatu ${u.version} bertsioa` : "Bilatu eguneratzeak"}
         </ButtonItem>
       </PanelSectionRow>
     </PanelSection>
@@ -2545,7 +2545,7 @@ function askSteamRestart(): void {
     showModal(
       <ConfirmModal
         strTitle="Berrabiarazi Steam aldaketak aplikatzeko"
-        strDescription="Eguneraketako aldaketak aplikatzeko Steam berrabiarazi beharra dago. Orain berrabiarazi?"
+        strDescription="Ez Deck 13 pluginaren eguneratzeak dakartzan aldaketak aplikatzeko Steam berrabiarazi beharra dago. Orain berrabiarazi?"
         strOKButtonText="Berrabiarazi orain"
         strCancelButtonText="Utzi"
         onOK={() => attempt("core", "restartSteam", undefined, () =>
