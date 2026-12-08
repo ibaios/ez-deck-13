@@ -267,7 +267,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="admin.css?v=6">
+<link rel="stylesheet" href="admin.css?v=7">
 </head>
 <body>
 
@@ -326,6 +326,17 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
       <input type="hidden" name="id" value="<?= $editGame['id'] ?>">
     <?php endif; ?>
 
+    <div class="field game-search">
+      <label for="game-title">Jokoaren izena</label>
+      <div class="combo">
+        <input type="text" id="game-title" name="title" value="<?= htmlspecialchars($formGame['title'] ?? '') ?>" required
+               autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"
+               aria-controls="game-suggestions" placeholder="Idatzi izena Steam-en bilatzeko…">
+        <ul id="game-suggestions" class="suggestions" role="listbox" aria-label="Steam-eko jokoak" hidden></ul>
+      </div>
+      <p class="hint" id="game-lookup-status" aria-live="polite">Idazten duzun bitartean Steam-eko jokoak proposatuko dira; bat aukeratuz gero, denden IDak bilatu eta beteko dira.</p>
+    </div>
+
     <?php $formStoreIds = is_array($formGame) ? game_store_ids($formGame) : []; ?>
     <div class="field">
       <label>Denden IDak (storeIds)</label>
@@ -333,19 +344,16 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
         <?php foreach ($STORES as $store => [$name, $what, $example]): ?>
           <div class="field">
             <label for="store-<?= $store ?>"><?= $name ?> <small>(<?= $what ?>)</small></label>
-            <input type="text" id="store-<?= $store ?>" name="storeIds[<?= $store ?>]" class="mono"
+            <input type="text" id="store-<?= $store ?>" name="storeIds[<?= $store ?>]" class="mono store-id"
                    value="<?= htmlspecialchars($formStoreIds[$store] ?? '') ?>" placeholder="<?= htmlspecialchars($example) ?>">
+            <p class="store-status" id="store-status-<?= $store ?>"></p>
           </div>
         <?php endforeach; ?>
       </div>
-      <p class="hint">Gutxienez bat. Deck-eko pluginak Steam-ekoa erabiltzen du.</p>
+      <p class="hint">Gutxienez bat. Deck-eko pluginak Steam-ekoa erabiltzen du. Automatikoki betetakoak egiaztatu gorde aurretik.</p>
     </div>
 
     <div class="row">
-      <div class="field">
-        <label>Titulua</label>
-        <input type="text" name="title" value="<?= htmlspecialchars($formGame['title'] ?? '') ?>" required>
-      </div>
       <div class="field">
         <label>Egilea</label>
         <input type="text" name="author" value="<?= htmlspecialchars($formGame['author'] ?? '') ?>">
@@ -596,6 +604,183 @@ document.getElementById('game-form').addEventListener('submit', e => {
 
 // Render existing installers on page load
 INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));
+
+// ── Game name: Steam suggestions, then the IDs in every store ──
+// Store fields are only filled when empty or filled by an earlier choice
+// (data-auto); an ID typed by hand is never overwritten.
+(function () {
+    const form = document.getElementById('game-form');
+    const input = document.getElementById('game-title');
+    const list = document.getElementById('game-suggestions');
+    const status = document.getElementById('game-lookup-status');
+    const OTHER_STORES = ['gog', 'epic', 'itchio'];
+    let timer = null, searchCtrl = null, lookupCtrl = null;
+    let results = [], active = -1;
+
+    const field = store => document.getElementById('store-' + store);
+    const storeStatus = store => document.getElementById('store-status-' + store);
+
+    function setStoreStatus(store, text, kind) {
+        const el = storeStatus(store);
+        el.textContent = text;
+        el.className = 'store-status' + (kind ? ' is-' + kind : '');
+    }
+
+    function fillStore(store, id, source) {
+        const el = field(store);
+        const current = el.value.trim();
+        if (current === '' || el.dataset.auto === '1') {
+            el.value = id;
+            el.dataset.auto = '1';
+            setStoreStatus(store, '✓ ' + source, 'found');
+        } else if (current === id) {
+            setStoreStatus(store, '✓ Bat dator (' + source + ')', 'found');
+        } else {
+            const st = storeStatus(store);
+            st.className = 'store-status is-conflict';
+            st.textContent = 'Aurkitua: ' + id + ' (' + source + ') ';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-secondary btn-small';
+            btn.textContent = 'Ordeztu';
+            btn.addEventListener('click', () => { el.dataset.auto = ''; fillStore(store, id, source); });
+            st.appendChild(btn);
+        }
+    }
+
+    function clearStore(store, text) {
+        const el = field(store);
+        if (el.dataset.auto === '1') { el.value = ''; el.dataset.auto = ''; }
+        setStoreStatus(store, text, 'missing');
+    }
+
+    // Typing an ID by hand makes it the user's own.
+    document.querySelectorAll('input.store-id').forEach(el => el.addEventListener('input', () => {
+        el.dataset.auto = '';
+        setStoreStatus(el.id.replace('store-', ''), '', '');
+    }));
+
+    // ── Suggestion list ──
+    function openList() { list.hidden = false; input.setAttribute('aria-expanded', 'true'); }
+    function closeList() {
+        list.hidden = true;
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+        active = -1;
+    }
+    function note(text) {
+        results = []; active = -1;
+        list.innerHTML = '<li class="suggestion-note">' + escHtml(text) + '</li>';
+        openList();
+    }
+
+    function render() {
+        if (!results.length) { note('Ez da jokorik aurkitu Steam-en.'); return; }
+        list.innerHTML = results.map((r, i) => `
+          <li id="suggestion-${i}" role="option" aria-selected="false" data-index="${i}">
+            ${r.image ? `<img src="${escAttr(r.image)}" alt="" loading="lazy">` : '<span class="no-img"></span>'}
+            <span class="s-text">
+              <span class="s-name">${escHtml(r.name)}</span>
+              <span class="s-dev">${r.developers.length ? escHtml(r.developers.join(', ')) : '(garatzailea ezezaguna)'}</span>
+            </span>
+            <span class="s-id">${escHtml(r.steam)}</span>
+          </li>`).join('');
+        active = -1;
+        openList();
+    }
+
+    function setActive(i) {
+        const options = list.querySelectorAll('[role=option]');
+        if (!options.length) return;
+        active = (i + options.length) % options.length;
+        options.forEach((o, n) => o.setAttribute('aria-selected', n === active ? 'true' : 'false'));
+        input.setAttribute('aria-activedescendant', options[active].id);
+        options[active].scrollIntoView({ block: 'nearest' });
+    }
+
+    async function search(q) {
+        if (searchCtrl) searchCtrl.abort();
+        searchCtrl = new AbortController();
+        note('Steam-en bilatzen…');
+        try {
+            const res = await fetch('dendak-bilatu.php?q=' + encodeURIComponent(q), { signal: searchCtrl.signal });
+            const data = await res.json();
+            if (input.value.trim() !== q) return;
+            if (!data.ok) throw new Error(data.error);
+            results = data.results || [];
+            render();
+        } catch (e) {
+            if (e.name !== 'AbortError') note('Ezin izan da Steam-en bilatu.');
+        }
+    }
+
+    input.addEventListener('input', () => {
+        clearTimeout(timer);
+        const q = input.value.trim();
+        if (q.length < 2) { if (searchCtrl) searchCtrl.abort(); closeList(); return; }
+        timer = setTimeout(() => search(q), 350);
+    });
+
+    input.addEventListener('keydown', e => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            if (list.hidden && results.length) openList();
+            if (list.hidden) return;
+            e.preventDefault();
+            setActive(e.key === 'ArrowDown' ? active + 1 : (active < 0 ? -1 : active - 1));
+        } else if (e.key === 'Enter' && !list.hidden && active >= 0) {
+            e.preventDefault(); // choose, don't submit the form
+            choose(results[active]);
+        } else if (e.key === 'Escape' && !list.hidden) {
+            e.preventDefault();
+            closeList();
+        }
+    });
+    input.addEventListener('blur', () => closeList());
+
+    // mousedown would blur the input (closing the list) before click
+    list.addEventListener('mousedown', e => e.preventDefault());
+    list.addEventListener('click', e => {
+        const li = e.target.closest('[role=option]');
+        if (li) choose(results[Number(li.dataset.index)]);
+    });
+
+    // ── Choosing a game ──
+    async function choose(r) {
+        if (!r) return;
+        clearTimeout(timer);
+        if (searchCtrl) searchCtrl.abort();
+        closeList();
+        input.value = r.name;
+        fillStore('steam', r.steam, 'Steam');
+        OTHER_STORES.forEach(s => setStoreStatus(s, 'Bilatzen…', 'busy'));
+        status.textContent = r.name + ': beste dendetako IDak bilatzen…';
+
+        if (lookupCtrl) lookupCtrl.abort();
+        lookupCtrl = new AbortController();
+        try {
+            const res = await fetch('dendak-bilatu.php?steam=' + encodeURIComponent(r.steam), { signal: lookupCtrl.signal });
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.error);
+            const g = data.game;
+            OTHER_STORES.forEach(s => g.ids[s] ? fillStore(s, g.ids[s].id, g.ids[s].source) : clearStore(s, 'Ez da aurkitu'));
+
+            const notes = [];
+            if (g.type === 'dlc' || g.type === 'demo') {
+                const box = form.querySelector(`input[name=${g.type}]`);
+                if (!box.checked) { box.checked = true; notes.push((g.type === 'dlc' ? 'DLC' : 'Demo') + ' markatuta (Steam-eko mota).'); }
+            }
+            status.innerHTML = '<b>' + escHtml(g.name) + '</b>'
+                + (g.developers.length ? ' · ' + escHtml(g.developers.join(', ')) : '')
+                + ' · <a href="https://store.steampowered.com/app/' + encodeURIComponent(g.steam) + '/" target="_blank" rel="noopener">Steam</a>'
+                + (g.pcgw ? ' · <a href="' + escAttr(g.pcgw) + '" target="_blank" rel="noopener">PCGamingWiki</a>' : '')
+                + (notes.length ? '<br>' + escHtml(notes.join(' ')) : '');
+        } catch (e) {
+            if (e.name === 'AbortError') return;
+            OTHER_STORES.forEach(s => setStoreStatus(s, '', ''));
+            status.textContent = 'Ezin izan dira beste dendetako IDak bilatu' + (e.message ? ': ' + e.message : '.');
+        }
+    }
+})();
 
 // ── Games list filter (kept across reloads, e.g. after saving) ──
 (function () {

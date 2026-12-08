@@ -501,3 +501,38 @@ td.platforms { white-space: nowrap; }
 .badge-prio-medium { background: var(--accent-soft); color: var(--accent); }
 .status-form select { width: auto; padding: 4px 8px; font-size: 0.85rem; }
 td .hint { display: inline; margin-left: 4px; }
+
+/* games.php: Steam-eko proposamenak jokoaren izenean eta denden IDen egoera */
+.game-search .combo { position: relative; }
+.suggestions {
+  position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px);
+  margin: 0; padding: 4px; list-style: none;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.18);
+  max-height: 420px; overflow-y: auto;
+}
+.suggestions [role=option] {
+  display: flex; align-items: center; gap: 12px;
+  padding: 6px 8px; border-radius: 7px; cursor: pointer;
+}
+.suggestions [role=option]:hover { background: var(--surface-2); }
+.suggestions [role=option][aria-selected=true] { background: var(--accent-soft); }
+.suggestions img, .suggestions .no-img {
+  flex: 0 0 auto; width: 116px; height: 44px; object-fit: cover;
+  border-radius: 4px; background: var(--surface-2);
+}
+.suggestions .s-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.suggestions .s-name { font-weight: 600; overflow-wrap: anywhere; }
+.suggestions .s-dev { font-size: 0.8rem; color: var(--ink-soft); }
+.suggestions .s-id { font-family: var(--f-mono); font-size: 0.75rem; color: var(--ink-soft); }
+.suggestion-note { padding: 8px 10px; color: var(--ink-soft); font-size: 0.88rem; font-style: italic; }
+.store-status { font-size: 0.76rem; margin: 4px 0 0; color: var(--ink-soft); min-height: 1.2em; overflow-wrap: anywhere; }
+.store-status:empty { min-height: 0; margin: 0; }
+.store-status.is-found { color: var(--green); }
+.store-status.is-conflict { color: var(--red); }
+.store-status.is-busy { font-style: italic; }
+.store-status .btn-small { padding: 1px 8px; font-size: 0.74rem; margin-left: 4px; }
+@media (max-width: 700px) {
+  .suggestions img, .suggestions .no-img { width: 80px; height: 30px; }
+  .suggestions .s-id { display: none; }
+}
