@@ -2301,18 +2301,24 @@ function injectEuskarazTab(result: any, deps: any[]): any {
   // Config: hide Euskaraz section
   if (!pluginConfig.showEuskarazSection) return result;
 
-  // Use AllGames as template to extract the TabAppGrid component
+  // Use AllGames as template to extract the TabAppGrid component. Other
+  // plugins may remove it: Unifideck hides Steam's default tabs (AllGames,
+  // Installed…) and puts its own in their place. Its tabs are built the same
+  // way (TabContext.Provider > TabAppGrid), so any tab holding Steam's grid
+  // will do as a template.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const tabTemplate = tabs.find((t: any) => t?.id === "AllGames");
+  const findGrid = (content: any) => findInReactTree(
+    content,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (elt: any) => elt?.type?.toString?.().includes("Library_FilteredByHeader"),
+  )?.type;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const tabTemplate = tabs.find((t: any) => t?.id === "AllGames")
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ?? tabs.find((t: any) => t?.content && findGrid(t.content));
   if (!tabTemplate) return result;
 
-  if (!cachedTabAppGrid) {
-    cachedTabAppGrid = findInReactTree(
-      tabTemplate.content,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (elt: any) => elt?.type?.toString?.().includes("Library_FilteredByHeader"),
-    )?.type;
-  }
+  if (!cachedTabAppGrid) cachedTabAppGrid = findGrid(tabTemplate.content);
   if (!cachedTabAppGrid) return result;
 
   const TabAppGrid = cachedTabAppGrid;
@@ -2529,6 +2535,27 @@ function SafeContent() {
   );
 }
 
+// --- After an update: ask for a Steam restart ---
+// The update reloads the plugin while Steam keeps running, and the library
+// patch only hooks in when Steam builds the library page: until Steam
+// restarts, the "Euskaraz" and "Erosi gabeak" tabs stay missing.
+
+function askSteamRestart(): void {
+  attempt("core", "askSteamRestart", undefined, () => {
+    showModal(
+      <ConfirmModal
+        strTitle="Berrabiarazi Steam aldaketak aplikatzeko"
+        strDescription="Eguneraketako aldaketak aplikatzeko Steam berrabiarazi beharra dago. Orain berrabiarazi?"
+        strOKButtonText="Berrabiarazi orain"
+        strCancelButtonText="Utzi"
+        onOK={() => attempt("core", "restartSteam", undefined, () =>
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (window as any).SteamClient.User.StartRestart(false))}
+      />,
+    );
+  });
+}
+
 // --- Plugin entry ---
 
 export default definePlugin(() => {
@@ -2565,7 +2592,7 @@ export default definePlugin(() => {
           initTriggered = true;
           clearInterval(interval);
           initPlugin().catch(e => reportError("core", e, "initPlugin"));
-          announceVersion();
+          announceVersion().then(updated => { if (updated) askSteamRestart(); });
         }
       }
     });

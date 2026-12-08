@@ -200,19 +200,22 @@ export function stopUpdater(): void {
   listeners.clear();
 }
 
-/** Once per load: learn the installed version and say so if it just changed. */
-export async function announceVersion(): Promise<void> {
+/**
+ * Once per load: learn the installed version. Resolves true if it changed
+ * since the last load (the plugin was just updated), so the caller can ask
+ * for a Steam restart.
+ */
+export async function announceVersion(): Promise<boolean> {
   try {
     const info = await call<[], { ok: boolean; version?: string }>("get_plugin_info");
     const current = info?.version;
-    if (!current) return;
+    if (!current) return false;
     if (state.phase === "idle") setState({ ...state, current });
     const previous = localStorage.getItem(VERSION_KEY);
     localStorage.setItem(VERSION_KEY, current);
-    if (previous && previous !== current) {
-      toaster.toast({ title: "Ez Deck 13 eguneratu da", body: `${previous} → ${current} bertsioa`, duration: 6000 });
-    }
+    return !!previous && previous !== current;
   } catch (e) {
     console.error("[Ez Deck 13] get_plugin_info failed:", e);
+    return false;
   }
 }
