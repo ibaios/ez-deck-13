@@ -1,6 +1,10 @@
 [
     {
-        "steamId": "367520",
+        "storeIds": {
+            "steam": "367520",
+            "gog": "1308320804",
+            "humble": "hollow-knight"
+        },
         "title": "Hollow Knight",
         "official": false,
         "dlc": false,
@@ -62,7 +66,11 @@
     },
     {
         "id": 3,
-        "steamId": "239030",
+        "storeIds": {
+            "steam": "239030",
+            "gog": "1207659209",
+            "humble": "papers-please"
+        },
         "title": "Papers, Please",
         "official": true,
         "dlc": false,
@@ -73,7 +81,12 @@
         "lastUpdated": "2026-01-30"
     },
     {
-        "steamId": "314660",
+        "storeIds": {
+            "steam": "314660",
+            "gog": "1424782569",
+            "epic": "78ef98b8de7f4d2b9ff536a010d76fd9",
+            "humble": "oddworld-new-n-tasty"
+        },
         "title": "Oddworld: New 'n' Tasty",
         "official": false,
         "dlc": false,
@@ -95,7 +108,12 @@
         "id": 5
     },
     {
-        "steamId": "894020",
+        "storeIds": {
+            "steam": "894020",
+            "gog": "1948334236",
+            "epic": "911ae9458d034f87847c3e3d2b86cb4c",
+            "humble": "deaths-door"
+        },
         "title": "Death's Door",
         "official": false,
         "dlc": false,
@@ -126,7 +144,12 @@
         "id": 6
     },
     {
-        "steamId": "257850",
+        "storeIds": {
+            "steam": "257850",
+            "gog": "1452863689",
+            "epic": "c58e59d2df774c96b3cfc52779ef4c1a",
+            "humble": "hyper-light-drifter"
+        },
         "title": "Hyper Light Drifter",
         "official": false,
         "dlc": false,
@@ -157,7 +180,9 @@
         "id": 7
     },
     {
-        "steamId": "399820",
+        "storeIds": {
+            "steam": "399820"
+        },
         "title": "Kopanito All-Stars Soccer",
         "official": false,
         "dlc": false,
@@ -179,7 +204,11 @@
         "id": 8
     },
     {
-        "steamId": "653530",
+        "storeIds": {
+            "steam": "653530",
+            "gog": "1108393852",
+            "humble": "return-of-the-obra-dinn"
+        },
         "title": "Return of the Obra Dinn",
         "official": false,
         "dlc": false,
@@ -210,7 +239,11 @@
         "id": 9
     },
     {
-        "steamId": "304430",
+        "storeIds": {
+            "steam": "304430",
+            "gog": "1916896012",
+            "epic": "cdbf08ae1e03490e994c8d1520742bea"
+        },
         "title": "INSIDE",
         "official": false,
         "dlc": false,
@@ -241,7 +274,10 @@
         "id": 10
     },
     {
-        "steamId": "1262350",
+        "storeIds": {
+            "steam": "1262350",
+            "humble": "signalis"
+        },
         "title": "SIGNALIS",
         "official": false,
         "dlc": false,
@@ -290,7 +326,13 @@
         "id": 11
     },
     {
-        "steamId": "553420",
+        "storeIds": {
+            "steam": "553420",
+            "gog": "1716751705",
+            "epic": "cff4a58dbbb442538a4f3adac5a707e9",
+            "humble": "tunic",
+            "itchio": "149772"
+        },
         "title": "TUNIC",
         "official": false,
         "dlc": false,
@@ -339,7 +381,9 @@
         "id": 12
     },
     {
-        "steamId": "880940",
+        "storeIds": {
+            "steam": "880940"
+        },
         "title": "Pummel Party",
         "official": false,
         "dlc": false,
@@ -371,7 +415,12 @@
     },
     {
         "id": 14,
-        "steamId": "234900",
+        "storeIds": {
+            "steam": "234900",
+            "gog": "1207659192",
+            "humble": "anodyne",
+            "itchio": "97782"
+        },
         "title": "Anodyne",
         "official": true,
         "dlc": false,
@@ -382,7 +431,11 @@
         "lastUpdated": "2026-01-30"
     },
     {
-        "steamId": "1390350",
+        "storeIds": {
+            "steam": "1390350",
+            "gog": "1468478181",
+            "humble": "webbed"
+        },
         "title": "Webbed",
         "official": false,
         "dlc": false,
@@ -404,7 +457,11 @@
         "id": 15
     },
     {
-        "steamId": "837470",
+        "storeIds": {
+            "steam": "837470",
+            "epic": "0e32b4fcc5864bac9d45c3be90742bc8",
+            "itchio": "727585"
+        },
         "title": "Untitled Goose Game",
         "official": false,
         "dlc": false,
@@ -436,7 +493,11 @@
     },
     {
         "id": 17,
-        "steamId": "1660960",
+        "storeIds": {
+            "steam": "1660960",
+            "gog": "1811960732",
+            "humble": "windswept"
+        },
         "title": "Windswept",
         "official": true,
         "dlc": false,
@@ -447,7 +508,11 @@
         "lastUpdated": "2026-01-30"
     },
     {
-        "steamId": "115800",
+        "storeIds": {
+            "steam": "115800",
+            "gog": "1159880091",
+            "humble": "owlboy"
+        },
         "title": "Owlboy",
         "official": false,
         "dlc": false,
@@ -469,7 +534,11 @@
         "id": 18
     },
     {
-        "steamId": "1337010",
+        "storeIds": {
+            "steam": "1337010",
+            "gog": "1892014768",
+            "epic": "930f9eb5582b4395b8c0c7a0b3ce093d"
+        },
         "title": "Alba: A Wildlife Adventure",
         "official": false,
         "dlc": false,
@@ -506,7 +575,12 @@
         "id": 19
     },
     {
-        "steamId": "1055540",
+        "storeIds": {
+            "steam": "1055540",
+            "gog": "2044653500",
+            "epic": "f367075b3fcd49b2b9d97e45644bac21",
+            "itchio": "424895"
+        },
         "title": "A Short Hike",
         "official": false,
         "dlc": false,
@@ -529,7 +603,12 @@
     },
     {
         "id": 21,
-        "steamId": "274520",
+        "storeIds": {
+            "steam": "274520",
+            "gog": "1578751181",
+            "epic": "1d177d7e569b4b619fd83c4d630f820a",
+            "humble": "darkwood"
+        },
         "title": "Darkwood",
         "official": false,
         "dlc": false,
@@ -541,7 +620,9 @@
     },
     {
         "id": 22,
-        "steamId": "2749610",
+        "storeIds": {
+            "steam": "2749610"
+        },
         "title": "PANIK",
         "official": true,
         "dlc": false,
@@ -553,7 +634,12 @@
     },
     {
         "id": 23,
-        "steamId": "1841240",
+        "storeIds": {
+            "steam": "1841240",
+            "gog": "1763633750",
+            "epic": "2365a5f5e79b45ed88abe3fafa60bdae",
+            "humble": "fountains"
+        },
         "title": "FOUNTAINS",
         "official": false,
         "dlc": false,
@@ -565,7 +651,10 @@
     },
     {
         "id": 24,
-        "steamId": "972450",
+        "storeIds": {
+            "steam": "972450",
+            "epic": "5caca5feb12e4c8781f490752050be32"
+        },
         "title": "The Zibbo Show",
         "official": true,
         "dlc": false,
@@ -577,7 +666,10 @@
     },
     {
         "id": 25,
-        "steamId": "3089420",
+        "storeIds": {
+            "steam": "3089420",
+            "epic": "2baf95d4efa24255a324934b82c96383"
+        },
         "title": "Prop Sumo",
         "official": true,
         "dlc": false,
@@ -589,7 +681,10 @@
     },
     {
         "id": 26,
-        "steamId": "3124020",
+        "storeIds": {
+            "steam": "3124020",
+            "itchio": "2814184"
+        },
         "title": "Darby is Here Forever",
         "official": true,
         "dlc": false,
@@ -601,7 +696,11 @@
     },
     {
         "id": 27,
-        "steamId": "1332010",
+        "storeIds": {
+            "steam": "1332010",
+            "epic": "779c1ddf25854475a0c05142c2a2f110",
+            "humble": "stray"
+        },
         "title": "Stray",
         "official": false,
         "dlc": false,
@@ -613,7 +712,9 @@
     },
     {
         "id": 28,
-        "steamId": "4584840",
+        "storeIds": {
+            "steam": "4584840"
+        },
         "title": "Adur - Azken Erronka",
         "official": true,
         "dlc": false,
@@ -625,7 +726,13 @@
     },
     {
         "id": 29,
-        "steamId": "242680",
+        "storeIds": {
+            "steam": "242680",
+            "gog": "1448617555",
+            "epic": "64e79b9eea45473b8618be48d2bee997",
+            "humble": "nuclear-throne",
+            "itchio": "47476"
+        },
         "title": "Nuclear Throne",
         "official": false,
         "dlc": false,
@@ -637,7 +744,12 @@
     },
     {
         "id": 30,
-        "steamId": "1972440",
+        "storeIds": {
+            "steam": "1972440",
+            "gog": "1935194845",
+            "humble": "shotgun-king-the-final-checkmate",
+            "itchio": "1472317"
+        },
         "title": "Shotgun King: The Final Checkmate",
         "official": false,
         "dlc": false,
@@ -648,7 +760,13 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "steamId": "224760",
+        "storeIds": {
+            "steam": "224760",
+            "gog": "1207659211",
+            "epic": "8914dc9a7f43416da4941898fce9a98f",
+            "humble": "fez",
+            "itchio": "97781"
+        },
         "title": "FEZ",
         "official": false,
         "dlc": false,
@@ -661,7 +779,11 @@
     },
     {
         "id": 32,
-        "steamId": "1637320",
+        "storeIds": {
+            "steam": "1637320",
+            "gog": "1635627436",
+            "humble": "dome-keeper"
+        },
         "title": "Dome Keeper",
         "official": true,
         "dlc": false,
@@ -673,7 +795,9 @@
     },
     {
         "id": 33,
-        "steamId": "3223000",
+        "storeIds": {
+            "steam": "3223000"
+        },
         "title": "Roombattle",
         "official": true,
         "dlc": false,
@@ -684,7 +808,11 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "steamId": "2138710",
+        "storeIds": {
+            "steam": "2138710",
+            "epic": "7c91310756e2410e9637513e56d2df36",
+            "humble": "sifu-epic"
+        },
         "title": "Sifu",
         "official": false,
         "dlc": false,
@@ -697,7 +825,9 @@
     },
     {
         "id": 35,
-        "steamId": "3802120",
+        "storeIds": {
+            "steam": "3802120"
+        },
         "title": "Put One In for Johnny Minn",
         "official": true,
         "dlc": false,
@@ -709,7 +839,9 @@
     },
     {
         "id": 36,
-        "steamId": "3454480",
+        "storeIds": {
+            "steam": "3454480"
+        },
         "title": "Gnaughty Gnomes",
         "official": true,
         "dlc": false,
@@ -721,7 +853,9 @@
     },
     {
         "id": 37,
-        "steamId": "3218630",
+        "storeIds": {
+            "steam": "3218630"
+        },
         "title": "Super Woden: Rally Edge",
         "official": true,
         "dlc": false,
@@ -733,7 +867,9 @@
     },
     {
         "id": 38,
-        "steamId": "3929410",
+        "storeIds": {
+            "steam": "3929410"
+        },
         "title": "Scholar Adventure: Mystery of Silence",
         "official": true,
         "dlc": false,
@@ -745,7 +881,9 @@
     },
     {
         "id": 39,
-        "steamId": "2525410",
+        "storeIds": {
+            "steam": "2525410"
+        },
         "title": "No Vacancy Tonight",
         "official": true,
         "dlc": false,
@@ -756,7 +894,11 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "steamId": "905340",
+        "storeIds": {
+            "steam": "905340",
+            "gog": "1923235038",
+            "humble": "heave-ho"
+        },
         "title": "Heave Ho",
         "official": false,
         "dlc": false,
@@ -768,7 +910,12 @@
         "id": 40
     },
     {
-        "steamId": "448510",
+        "storeIds": {
+            "steam": "448510",
+            "gog": "1223053864",
+            "epic": "407abe035be74f159ae6548e85273576",
+            "humble": "overcooked"
+        },
         "title": "Overcooked",
         "official": false,
         "dlc": false,
@@ -780,7 +927,12 @@
         "id": 41
     },
     {
-        "steamId": "588650",
+        "storeIds": {
+            "steam": "588650",
+            "gog": "1237807960",
+            "epic": "1b65a3d2ea544d699dcbcee550191e14",
+            "humble": "dead-cells"
+        },
         "title": "Dead Cells",
         "official": false,
         "dlc": false,
@@ -793,7 +945,9 @@
     },
     {
         "id": 43,
-        "steamId": "3295360",
+        "storeIds": {
+            "steam": "3295360"
+        },
         "title": "Stuck Together",
         "official": true,
         "dlc": false,
@@ -804,7 +958,12 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "steamId": "435400",
+        "storeIds": {
+            "steam": "435400",
+            "gog": "1465282530",
+            "epic": "82ad6baef0f347c58b195054e1df28f2",
+            "itchio": "333552"
+        },
         "title": "Hidden Folks",
         "official": false,
         "dlc": false,
@@ -817,7 +976,9 @@
     },
     {
         "id": 45,
-        "steamId": "2995450",
+        "storeIds": {
+            "steam": "2995450"
+        },
         "title": "Clutchtime™: Basketball Deckbuilder",
         "official": true,
         "dlc": false,
@@ -828,7 +989,11 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "steamId": "1328840",
+        "storeIds": {
+            "steam": "1328840",
+            "gog": "1479759252",
+            "humble": "lost-in-play"
+        },
         "title": "Lost in Play",
         "official": false,
         "dlc": false,
@@ -841,7 +1006,11 @@
     },
     {
         "id": 47,
-        "steamId": "2379780",
+        "storeIds": {
+            "steam": "2379780",
+            "epic": "ce21ea5833a04c78b6d9343cae4e8ca0",
+            "humble": "balatro"
+        },
         "title": "Balatro",
         "official": false,
         "dlc": false,
@@ -853,7 +1022,9 @@
     },
     {
         "id": 48,
-        "steamId": "2843190",
+        "storeIds": {
+            "steam": "2843190"
+        },
         "title": "Camper Van: Make it Home",
         "official": true,
         "dlc": false,
@@ -865,7 +1036,9 @@
     },
     {
         "id": 49,
-        "steamId": "3638410",
+        "storeIds": {
+            "steam": "3638410"
+        },
         "title": "Numbra",
         "official": true,
         "dlc": false,
@@ -877,7 +1050,12 @@
     },
     {
         "id": 50,
-        "steamId": "418240",
+        "storeIds": {
+            "steam": "418240",
+            "gog": "1601442230",
+            "epic": "889ac01c253348cab7f3ac9186998b6a",
+            "humble": "shadow-tactics-blades-of-the-shogun"
+        },
         "title": "Shadow Tactics: Blades of the Shogun",
         "official": false,
         "dlc": false,
@@ -889,7 +1067,9 @@
     },
     {
         "id": 51,
-        "steamId": "1955850",
+        "storeIds": {
+            "steam": "1955850"
+        },
         "title": "Basureroes: Invasion",
         "official": true,
         "dlc": false,
@@ -900,7 +1080,10 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "steamId": "284050",
+        "storeIds": {
+            "steam": "284050",
+            "gog": "1207658811"
+        },
         "title": "Sanitarium",
         "official": false,
         "dlc": false,
@@ -912,7 +1095,10 @@
         "id": 52
     },
     {
-        "steamId": "2726450",
+        "storeIds": {
+            "steam": "2726450",
+            "itchio": "2295033"
+        },
         "title": "Windowkill",
         "official": true,
         "dlc": false,
@@ -924,7 +1110,11 @@
         "id": 53
     },
     {
-        "steamId": "1627570",
+        "storeIds": {
+            "steam": "1627570",
+            "gog": "1314181310",
+            "humble": "the-plucky-squire"
+        },
         "title": "The Plucky Squire",
         "official": false,
         "dlc": false,
@@ -937,7 +1127,10 @@
     },
     {
         "id": 55,
-        "steamId": "3310190",
+        "storeIds": {
+            "steam": "3310190",
+            "itchio": "1712801"
+        },
         "title": "Arima Lodge",
         "official": true,
         "dlc": false,
@@ -949,7 +1142,9 @@
     },
     {
         "id": 56,
-        "steamId": "2352060",
+        "storeIds": {
+            "steam": "2352060"
+        },
         "title": "Voodoo Strikers",
         "official": true,
         "dlc": false,
@@ -961,7 +1156,12 @@
     },
     {
         "id": 57,
-        "steamId": "282140",
+        "storeIds": {
+            "steam": "282140",
+            "gog": "1439487606",
+            "epic": "fdf06e7fedfd4644ba70aa09f8b61a63",
+            "humble": "soma"
+        },
         "title": "SOMA",
         "official": false,
         "dlc": false,
@@ -973,7 +1173,12 @@
     },
     {
         "id": 58,
-        "steamId": "1944430",
+        "storeIds": {
+            "steam": "1944430",
+            "gog": "1186009992",
+            "epic": "9bf6227085d245948aa14a63ee1d02bd",
+            "humble": "amnesia-the-bunker"
+        },
         "title": "Amnesia: The Bunker",
         "official": false,
         "dlc": false,
@@ -985,7 +1190,9 @@
     },
     {
         "id": 59,
-        "steamId": "3042010",
+        "storeIds": {
+            "steam": "3042010"
+        },
         "title": "Slap That",
         "official": true,
         "dlc": false,
@@ -997,7 +1204,9 @@
     },
     {
         "id": 60,
-        "steamId": "3041920",
+        "storeIds": {
+            "steam": "3041920"
+        },
         "title": "Chrono Club - Race Against Time",
         "official": true,
         "dlc": false,
@@ -1009,7 +1218,9 @@
     },
     {
         "id": 61,
-        "steamId": "2983040",
+        "storeIds": {
+            "steam": "2983040"
+        },
         "title": "Abyssal",
         "official": true,
         "dlc": false,
@@ -1021,7 +1232,10 @@
     },
     {
         "id": 62,
-        "steamId": "413150",
+        "storeIds": {
+            "steam": "413150",
+            "gog": "1453375253"
+        },
         "title": "Stardew Valley",
         "official": false,
         "dlc": false,
@@ -1033,7 +1247,9 @@
     },
     {
         "id": 63,
-        "steamId": "2983070",
+        "storeIds": {
+            "steam": "2983070"
+        },
         "title": "MouseVentures",
         "official": true,
         "dlc": false,
@@ -1044,7 +1260,11 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "steamId": "297130",
+        "storeIds": {
+            "steam": "297130",
+            "gog": "1427985242",
+            "humble": "titan-souls"
+        },
         "title": "Titan Souls",
         "official": false,
         "dlc": false,
@@ -1056,7 +1276,13 @@
         "id": 64
     },
     {
-        "steamId": "493540",
+        "storeIds": {
+            "steam": "493540",
+            "gog": "1090728382",
+            "epic": "f66cb777ae35406d9e83f11673fdb6b1",
+            "humble": "figment",
+            "itchio": "179780"
+        },
         "title": "Figment",
         "official": false,
         "dlc": false,
@@ -1069,7 +1295,10 @@
     },
     {
         "id": 66,
-        "steamId": "2106670",
+        "storeIds": {
+            "steam": "2106670",
+            "humble": "gatekeeper"
+        },
         "title": "Gatekeeper",
         "official": true,
         "dlc": false,
@@ -1081,7 +1310,9 @@
     },
     {
         "id": 67,
-        "steamId": "1931070",
+        "storeIds": {
+            "steam": "1931070"
+        },
         "title": "Sticky Struggles",
         "official": true,
         "dlc": false,
@@ -1093,7 +1324,9 @@
     },
     {
         "id": 68,
-        "steamId": "1835190",
+        "storeIds": {
+            "steam": "1835190"
+        },
         "title": "One Last Breath",
         "official": true,
         "dlc": false,
@@ -1105,7 +1338,13 @@
     },
     {
         "id": 69,
-        "steamId": "447150",
+        "storeIds": {
+            "steam": "447150",
+            "gog": "1517967052",
+            "epic": "3c4c50456a4a41b3b8c8142a06395620",
+            "humble": "ape-out",
+            "itchio": "374569"
+        },
         "title": "APE OUT",
         "official": false,
         "dlc": false,
@@ -1117,7 +1356,11 @@
     },
     {
         "id": 70,
-        "steamId": "1244460",
+        "storeIds": {
+            "steam": "1244460",
+            "epic": "95fd31c5b4c54bb4ac9105ee14dbb500",
+            "humble": "jurassic-world-evolution-2"
+        },
         "title": "Jurassic World Evolution 2",
         "official": false,
         "dlc": false,
@@ -1128,7 +1371,9 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "steamId": "743330",
+        "storeIds": {
+            "steam": "743330"
+        },
         "title": "Super Hyperactive Ninja",
         "official": false,
         "dlc": false,
@@ -1141,7 +1386,11 @@
     },
     {
         "id": 72,
-        "steamId": "559650",
+        "storeIds": {
+            "steam": "559650",
+            "epic": "ed075347abcc44019ba534415e495022",
+            "humble": "witch-it"
+        },
         "title": "Witch It",
         "official": true,
         "dlc": false,
@@ -1153,7 +1402,12 @@
     },
     {
         "id": 73,
-        "steamId": "504230",
+        "storeIds": {
+            "steam": "504230",
+            "epic": "1e6af8b98bb644d7ac51fc810bc36d85",
+            "humble": "celeste",
+            "itchio": "216996"
+        },
         "title": "Celeste",
         "official": false,
         "dlc": false,
@@ -1165,7 +1419,10 @@
     },
     {
         "id": 74,
-        "steamId": "2083210",
+        "storeIds": {
+            "steam": "2083210",
+            "gog": "1886515539"
+        },
         "title": "Super Woden GP 2",
         "official": true,
         "dlc": false,
@@ -1177,7 +1434,9 @@
     },
     {
         "id": 75,
-        "steamId": "2515290",
+        "storeIds": {
+            "steam": "2515290"
+        },
         "title": "Frontball Planet",
         "official": true,
         "dlc": false,
@@ -1189,7 +1448,12 @@
     },
     {
         "id": 76,
-        "steamId": "347160",
+        "storeIds": {
+            "steam": "347160",
+            "gog": "1533118789",
+            "humble": "steredenn",
+            "itchio": "27992"
+        },
         "title": "Steredenn: Binary Stars",
         "official": true,
         "dlc": false,
@@ -1201,7 +1465,11 @@
     },
     {
         "id": 77,
-        "steamId": "1934800",
+        "storeIds": {
+            "steam": "1934800",
+            "gog": "1130198416",
+            "itchio": "1551186"
+        },
         "title": "a pet shop after dark",
         "official": true,
         "dlc": false,
@@ -1213,7 +1481,13 @@
     },
     {
         "id": 78,
-        "steamId": "609490",
+        "storeIds": {
+            "steam": "609490",
+            "gog": "1861202745",
+            "epic": "390e445663d14a2c893e736896977493",
+            "humble": "minit",
+            "itchio": "240797"
+        },
         "title": "Minit",
         "official": false,
         "dlc": false,
@@ -1225,7 +1499,9 @@
     },
     {
         "id": 79,
-        "steamId": "2485620",
+        "storeIds": {
+            "steam": "2485620"
+        },
         "title": "Astrality",
         "official": true,
         "dlc": false,
@@ -1237,7 +1513,9 @@
     },
     {
         "id": 80,
-        "steamId": "2431330",
+        "storeIds": {
+            "steam": "2431330"
+        },
         "title": "Galactic Grinder",
         "official": true,
         "dlc": false,
@@ -1249,7 +1527,9 @@
     },
     {
         "id": 81,
-        "steamId": "2431310",
+        "storeIds": {
+            "steam": "2431310"
+        },
         "title": "Anyu",
         "official": true,
         "dlc": false,
@@ -1261,7 +1541,9 @@
     },
     {
         "id": 82,
-        "steamId": "2431320",
+        "storeIds": {
+            "steam": "2431320"
+        },
         "title": "Cat-Aclysm",
         "official": true,
         "dlc": false,
@@ -1273,7 +1555,11 @@
     },
     {
         "id": 83,
-        "steamId": "1285020",
+        "storeIds": {
+            "steam": "1285020",
+            "gog": "1897057118",
+            "itchio": "3295414"
+        },
         "title": "Flipon",
         "official": true,
         "dlc": false,
@@ -1285,7 +1571,12 @@
     },
     {
         "id": 84,
-        "steamId": "287980",
+        "storeIds": {
+            "steam": "287980",
+            "gog": "1434554947",
+            "humble": "mini-metro",
+            "itchio": "50474"
+        },
         "title": "Mini Metro",
         "official": false,
         "dlc": false,
@@ -1297,7 +1588,10 @@
     },
     {
         "id": 85,
-        "steamId": "3041440",
+        "storeIds": {
+            "steam": "3041440",
+            "itchio": "1704772"
+        },
         "title": "Barraka",
         "official": true,
         "dlc": false,
@@ -1309,7 +1603,9 @@
     },
     {
         "id": 86,
-        "steamId": "2103070",
+        "storeIds": {
+            "steam": "2103070"
+        },
         "title": "Avani",
         "official": true,
         "dlc": false,
@@ -1321,7 +1617,9 @@
     },
     {
         "id": 87,
-        "steamId": "3878360",
+        "storeIds": {
+            "steam": "3878360"
+        },
         "title": "Guillotine",
         "official": true,
         "dlc": false,
@@ -1333,7 +1631,10 @@
     },
     {
         "id": 88,
-        "steamId": "1872500",
+        "storeIds": {
+            "steam": "1872500",
+            "humble": "rivalia-dungeon-raiders"
+        },
         "title": "Rivalia: Dungeon Raiders",
         "official": true,
         "dlc": false,
@@ -1345,7 +1646,10 @@
     },
     {
         "id": 89,
-        "steamId": "2112520",
+        "storeIds": {
+            "steam": "2112520",
+            "itchio": "59325"
+        },
         "title": "her tears were my light",
         "official": true,
         "dlc": false,
@@ -1357,7 +1661,12 @@
     },
     {
         "id": 90,
-        "steamId": "57300",
+        "storeIds": {
+            "steam": "57300",
+            "gog": "1207659259",
+            "epic": "25460f59a3bf4e6f81cafead82ab48dd",
+            "humble": "amnesia-the-dark-descent"
+        },
         "title": "Amnesia: The Dark Descent",
         "official": false,
         "dlc": false,
@@ -1369,7 +1678,9 @@
     },
     {
         "id": 91,
-        "steamId": "2018490",
+        "storeIds": {
+            "steam": "2018490"
+        },
         "title": "Veggie Menace",
         "official": true,
         "dlc": false,
@@ -1381,7 +1692,10 @@
     },
     {
         "id": 92,
-        "steamId": "1961260",
+        "storeIds": {
+            "steam": "1961260",
+            "itchio": "2960783"
+        },
         "title": "Running on Magic",
         "official": true,
         "dlc": false,
@@ -1393,7 +1707,12 @@
     },
     {
         "id": 93,
-        "steamId": "1158370",
+        "storeIds": {
+            "steam": "1158370",
+            "gog": "1772522891",
+            "epic": "f6ebb7b7e2b24724a7b07a28dbd05292",
+            "humble": "aragami-2"
+        },
         "title": "Aragami 2",
         "official": true,
         "dlc": false,
@@ -1405,7 +1724,9 @@
     },
     {
         "id": 94,
-        "steamId": "1991570",
+        "storeIds": {
+            "steam": "1991570"
+        },
         "title": "Arruyo",
         "official": true,
         "dlc": false,
@@ -1417,7 +1738,9 @@
     },
     {
         "id": 95,
-        "steamId": "2076800",
+        "storeIds": {
+            "steam": "2076800"
+        },
         "title": "Han'yo",
         "official": true,
         "dlc": false,
@@ -1429,7 +1752,9 @@
     },
     {
         "id": 96,
-        "steamId": "1987120",
+        "storeIds": {
+            "steam": "1987120"
+        },
         "title": "Arclight Beat",
         "official": true,
         "dlc": false,
@@ -1441,7 +1766,9 @@
     },
     {
         "id": 97,
-        "steamId": "1981300",
+        "storeIds": {
+            "steam": "1981300"
+        },
         "title": "Shadow Racer",
         "official": true,
         "dlc": false,
@@ -1453,7 +1780,9 @@
     },
     {
         "id": 98,
-        "steamId": "2010170",
+        "storeIds": {
+            "steam": "2010170"
+        },
         "title": "Kogarashi",
         "official": true,
         "dlc": false,
@@ -1465,7 +1794,11 @@
     },
     {
         "id": 99,
-        "steamId": "753640",
+        "storeIds": {
+            "steam": "753640",
+            "epic": "0effc974d9ae4800be975a6ea889cfcc",
+            "humble": "outer-wilds"
+        },
         "title": "Outer Wilds",
         "official": false,
         "dlc": false,
@@ -1477,7 +1810,11 @@
     },
     {
         "id": 100,
-        "steamId": "1243890",
+        "storeIds": {
+            "steam": "1243890",
+            "gog": "1724426217",
+            "epic": "9e82b7b4065348e7a41fd945f67c44c5"
+        },
         "title": "Sword of the Necromancer",
         "official": true,
         "dlc": false,
@@ -1489,7 +1826,12 @@
     },
     {
         "id": 101,
-        "steamId": "945360",
+        "storeIds": {
+            "steam": "945360",
+            "epic": "5f7ab6e2696d48859ea258cf409ffe7b",
+            "humble": "among-us",
+            "itchio": "257677"
+        },
         "title": "Among Us",
         "official": false,
         "dlc": false,
@@ -1501,7 +1843,13 @@
     },
     {
         "id": 102,
-        "steamId": "1229380",
+        "storeIds": {
+            "steam": "1229380",
+            "gog": "1695476092",
+            "epic": "2fe946f7180941b489009b0dabf3dfac",
+            "humble": "everhood",
+            "itchio": "317725"
+        },
         "title": "Everhood",
         "official": true,
         "dlc": false,
@@ -1513,7 +1861,10 @@
     },
     {
         "id": 103,
-        "steamId": "1662480",
+        "storeIds": {
+            "steam": "1662480",
+            "humble": "nuclear-blaze"
+        },
         "title": "Nuclear Blaze",
         "official": true,
         "dlc": false,
@@ -1525,7 +1876,9 @@
     },
     {
         "id": 104,
-        "steamId": "1446880",
+        "storeIds": {
+            "steam": "1446880"
+        },
         "title": "Space Revenge",
         "official": true,
         "dlc": false,
@@ -1537,7 +1890,12 @@
     },
     {
         "id": 105,
-        "steamId": "1291340",
+        "storeIds": {
+            "steam": "1291340",
+            "gog": "1775735638",
+            "epic": "efe10f9ae5b040c48ca1aad58c29a62c",
+            "humble": "townscaper"
+        },
         "title": "Townscaper",
         "official": true,
         "dlc": false,
@@ -1549,7 +1907,9 @@
     },
     {
         "id": 106,
-        "steamId": "1667730",
+        "storeIds": {
+            "steam": "1667730"
+        },
         "title": "Forgotten Journey",
         "official": true,
         "dlc": false,
@@ -1561,7 +1921,9 @@
     },
     {
         "id": 107,
-        "steamId": "1270080",
+        "storeIds": {
+            "steam": "1270080"
+        },
         "title": "Magic Twins",
         "official": true,
         "dlc": false,
@@ -1573,7 +1935,9 @@
     },
     {
         "id": 108,
-        "steamId": "1639650",
+        "storeIds": {
+            "steam": "1639650"
+        },
         "title": "Mirlo Above the Sun",
         "official": true,
         "dlc": false,
@@ -1585,7 +1949,9 @@
     },
     {
         "id": 109,
-        "steamId": "1520510",
+        "storeIds": {
+            "steam": "1520510"
+        },
         "title": "Itadaki Smash",
         "official": true,
         "dlc": false,
@@ -1597,7 +1963,9 @@
     },
     {
         "id": 110,
-        "steamId": "1346310",
+        "storeIds": {
+            "steam": "1346310"
+        },
         "title": "Project Senko",
         "official": true,
         "dlc": false,
@@ -1608,7 +1976,12 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "steamId": "1109820",
+        "storeIds": {
+            "steam": "1109820",
+            "gog": "1439969541",
+            "epic": "8cdaaf59996249ac9727ffc6dc58e3f4",
+            "humble": "pile-up-box-by-box"
+        },
         "title": "Pile Up! Box by Box",
         "official": true,
         "dlc": false,
@@ -1621,7 +1994,9 @@
     },
     {
         "id": 112,
-        "steamId": "1581670",
+        "storeIds": {
+            "steam": "1581670"
+        },
         "title": "The Five Covens",
         "official": true,
         "dlc": false,
@@ -1633,7 +2008,9 @@
     },
     {
         "id": 113,
-        "steamId": "1025430",
+        "storeIds": {
+            "steam": "1025430"
+        },
         "title": "Delta Squad",
         "official": true,
         "dlc": false,
@@ -1645,7 +2022,9 @@
     },
     {
         "id": 114,
-        "steamId": "1284850",
+        "storeIds": {
+            "steam": "1284850"
+        },
         "title": "Batu Ta Batu",
         "official": true,
         "dlc": false,
@@ -1657,7 +2036,9 @@
     },
     {
         "id": 115,
-        "steamId": "1323410",
+        "storeIds": {
+            "steam": "1323410"
+        },
         "title": "Quest 4 Papa: Reloaded",
         "official": true,
         "dlc": false,
@@ -1669,7 +2050,9 @@
     },
     {
         "id": 116,
-        "steamId": "1210060",
+        "storeIds": {
+            "steam": "1210060"
+        },
         "title": "Submersed",
         "official": true,
         "dlc": false,
@@ -1681,7 +2064,10 @@
     },
     {
         "id": 117,
-        "steamId": "1127400",
+        "storeIds": {
+            "steam": "1127400",
+            "itchio": "140169"
+        },
         "title": "Mindustry",
         "official": true,
         "dlc": false,
@@ -1693,7 +2079,10 @@
     },
     {
         "id": 118,
-        "steamId": "341800",
+        "storeIds": {
+            "steam": "341800",
+            "humble": "keep-talking-and-nobody-explodes"
+        },
         "title": "Keep Talking and Nobody Explodes",
         "official": false,
         "dlc": false,
@@ -1705,7 +2094,12 @@
     },
     {
         "id": 119,
-        "steamId": "543260",
+        "storeIds": {
+            "steam": "543260",
+            "gog": "1606234979",
+            "epic": "da28acf70b264b1eb8cc3e2a74bdc530",
+            "humble": "wonder-boy-the-dragons-trap"
+        },
         "title": "Wonder Boy: The Dragon's Trap",
         "official": false,
         "dlc": false,
@@ -1717,7 +2111,10 @@
     },
     {
         "id": 120,
-        "steamId": "690830",
+        "storeIds": {
+            "steam": "690830",
+            "gog": "1446930743"
+        },
         "title": "Foundation",
         "official": true,
         "dlc": false,
@@ -1729,7 +2126,10 @@
     },
     {
         "id": 121,
-        "steamId": "296070",
+        "storeIds": {
+            "steam": "296070",
+            "gog": "1207665583"
+        },
         "title": "MIND: Path to Thalamus Enhanced Edition",
         "official": true,
         "dlc": false,
@@ -1741,7 +2141,11 @@
     },
     {
         "id": 122,
-        "steamId": "1769170",
+        "storeIds": {
+            "steam": "1769170",
+            "gog": "1441636983",
+            "itchio": "2001411"
+        },
         "title": "Shattered Pixel Dungeon",
         "official": true,
         "dlc": false,
@@ -1753,7 +2157,9 @@
     },
     {
         "id": 123,
-        "steamId": "627420",
+        "storeIds": {
+            "steam": "627420"
+        },
         "title": "Sorginen Kondaira",
         "official": true,
         "dlc": false,
@@ -1765,7 +2171,9 @@
     },
     {
         "id": 124,
-        "steamId": "493180",
+        "storeIds": {
+            "steam": "493180"
+        },
         "title": "Dynasty Feud",
         "official": true,
         "dlc": false,
@@ -1777,7 +2185,11 @@
     },
     {
         "id": 125,
-        "steamId": "217200",
+        "storeIds": {
+            "steam": "217200",
+            "gog": "1462173886",
+            "humble": "worms-armageddon"
+        },
         "title": "Worms Armageddon",
         "official": false,
         "dlc": false,
@@ -1789,7 +2201,11 @@
     },
     {
         "id": 126,
-        "steamId": "250900",
+        "storeIds": {
+            "steam": "250900",
+            "gog": "1205572215",
+            "epic": "d088449a26c3473b9b182306015cc08d"
+        },
         "title": "The Binding of Isaac: Rebirth",
         "official": false,
         "dlc": false,
@@ -1801,7 +2217,10 @@
     },
     {
         "id": 127,
-        "steamId": "1572920",
+        "storeIds": {
+            "steam": "1572920",
+            "itchio": "349564"
+        },
         "title": "SuperTux",
         "official": true,
         "dlc": false,
@@ -1813,7 +2232,10 @@
     },
     {
         "id": 128,
-        "steamId": "346110",
+        "storeIds": {
+            "steam": "346110",
+            "epic": "84fb5b8e338d49d0aae5977eedf937b3"
+        },
         "title": "ARK: Survival Evolved",
         "official": true,
         "dlc": false,
@@ -1825,7 +2247,9 @@
     },
     {
         "id": 129,
-        "steamId": "407530",
+        "storeIds": {
+            "steam": "407530"
+        },
         "title": "ARK: The Survival Of The Fittest",
         "official": true,
         "dlc": false,
@@ -1837,7 +2261,11 @@
     },
     {
         "id": 130,
-        "steamId": "26800",
+        "storeIds": {
+            "steam": "26800",
+            "gog": "1461061433",
+            "humble": "braid"
+        },
         "title": "Braid",
         "official": false,
         "dlc": false,
@@ -1849,7 +2277,12 @@
     },
     {
         "id": 131,
-        "steamId": "258520",
+        "storeIds": {
+            "steam": "258520",
+            "gog": "1207665373",
+            "epic": "06f878e5c909441288feb351616e3146",
+            "humble": "the-vanishing-of-ethan-carter"
+        },
         "title": "The Vanishing of Ethan Carter",
         "official": false,
         "dlc": false,
@@ -1861,7 +2294,12 @@
     },
     {
         "id": 132,
-        "steamId": "400430",
+        "storeIds": {
+            "steam": "400430",
+            "gog": "1442218265",
+            "epic": "06f878e5c909441288feb351616e3146",
+            "humble": "the-vanishing-of-ethan-carter"
+        },
         "title": "The Vanishing of Ethan Carter Redux",
         "official": false,
         "dlc": false,
@@ -1873,7 +2311,10 @@
     },
     {
         "id": 133,
-        "steamId": "270880",
+        "storeIds": {
+            "steam": "270880",
+            "humble": "american-truck-simulator"
+        },
         "title": "American Truck Simulator",
         "official": true,
         "dlc": false,
@@ -1885,7 +2326,10 @@
     },
     {
         "id": 134,
-        "steamId": "1536610",
+        "storeIds": {
+            "steam": "1536610",
+            "gog": "1293297882"
+        },
         "title": "OpenTTD",
         "official": true,
         "dlc": false,
@@ -1897,7 +2341,10 @@
     },
     {
         "id": 135,
-        "steamId": "32370",
+        "storeIds": {
+            "steam": "32370",
+            "gog": "1207666283"
+        },
         "title": "Star Wars Knights of the Old Republic",
         "official": false,
         "dlc": false,
@@ -1909,7 +2356,10 @@
     },
     {
         "id": 136,
-        "steamId": "227300",
+        "storeIds": {
+            "steam": "227300",
+            "humble": "euro-truck-simulator-2"
+        },
         "title": "Euro Truck Simulator 2",
         "official": true,
         "dlc": false,
@@ -1920,7 +2370,9 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "steamId": "4133980",
+        "storeIds": {
+            "steam": "4133980"
+        },
         "title": "Bazterka - Urik Gabeko Herria",
         "official": true,
         "dlc": false,
@@ -1932,7 +2384,9 @@
         "id": 137
     },
     {
-        "steamId": "2418530",
+        "storeIds": {
+            "steam": "2418530"
+        },
         "title": "Kofoin - Swarm Defense",
         "official": true,
         "dlc": false,
@@ -1944,7 +2398,11 @@
         "id": 138
     },
     {
-        "steamId": "232770",
+        "storeIds": {
+            "steam": "232770",
+            "gog": "1207658754",
+            "humble": "postal"
+        },
         "title": "POSTAL",
         "official": false,
         "dlc": false,
@@ -1956,7 +2414,10 @@
         "id": 139
     },
     {
-        "steamId": "287310",
+        "storeIds": {
+            "steam": "287310",
+            "gog": "1207659863"
+        },
         "title": "Re-Volt",
         "official": false,
         "dlc": false,

@@ -659,9 +659,29 @@ function installerFits(installer, host) {
         accepted.add('windows-x64'); // Windows on ARM runs x64 programs
     return platforms.some(p => accepted.has(p));
 }
-// Map steamId -> full game data
+// Map steamId -> full game data (only games with a Steam App ID)
 const localizedGamesMap = new Map();
 let initPromise = null;
+function steamIdOf(game) {
+    return game.storeIds.steam ?? "";
+}
+// Games from the API. Older data (and hubs not migrated yet) only have
+// "steamId" instead of "storeIds": read it as storeIds.steam.
+function normalizeGame(raw) {
+    const storeIds = { ...(raw.storeIds ?? {}) };
+    if (!storeIds.steam && raw.steamId)
+        storeIds.steam = String(raw.steamId);
+    return { ...raw, storeIds };
+}
+// Keep the hub's games that a Steam library can have (those with a Steam
+// App ID) in localizedGamesMap, and return them.
+function setGamesData(data) {
+    const games = (Array.isArray(data) ? data : []).map(normalizeGame).filter(g => steamIdOf(g) !== "");
+    localizedGamesMap.clear();
+    for (const game of games)
+        localizedGamesMap.set(steamIdOf(game), game);
+    return games;
+}
 const registryUpdateListeners = new Set();
 function notifyRegistryUpdate() { registryUpdateListeners.forEach(cb => { try {
     cb();
@@ -776,15 +796,16 @@ function updateRegistryFromData(apiData, silent = false) {
     const installedIds = new Set(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     allApps.filter(isAppFullyInstalled).map((app) => String(app.appid)));
-    const foundGames = apiData.filter(g => installedIds.has(g.steamId));
-    const apiGameIds = new Set(apiData.map(g => g.steamId));
+    const foundGames = apiData.filter(g => installedIds.has(steamIdOf(g)));
+    const apiGameIds = new Set(apiData.map(steamIdOf));
     const reg = loadRegistry();
     const newTitles = [];
     const updatedTitles = [];
     for (const game of foundGames) {
-        const existing = reg.get(game.steamId);
+        const steamId = steamIdOf(game);
+        const existing = reg.get(steamId);
         if (!existing) {
-            reg.set(game.steamId, { id: game.id, steamId: game.steamId, lastUpdated: game.lastUpdated, state: 'discovered' });
+            reg.set(steamId, { id: game.id, steamId, lastUpdated: game.lastUpdated, state: 'discovered' });
             newTitles.push(game.title);
         }
         else if (existing.state === 'missing') {
@@ -879,10 +900,7 @@ function initPlugin() {
                 const json = await resp.json();
                 if (!json.success)
                     return;
-                localizedGamesMap.clear();
-                for (const game of json.data)
-                    localizedGamesMap.set(game.steamId, game);
-                updateRegistryFromData(json.data);
+                updateRegistryFromData(setGamesData(json.data));
             }
             catch { }
         })();
@@ -1637,7 +1655,7 @@ function getInstalledFromCache() {
     const installedIds = new Set(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     allApps.filter(isAppFullyInstalled).map((app) => String(app.appid)));
-    return Array.from(localizedGamesMap.values()).filter(g => installedIds.has(g.steamId));
+    return Array.from(localizedGamesMap.values()).filter(g => installedIds.has(steamIdOf(g)));
 }
 function updateStatusText(u) {
     switch (u.phase) {
@@ -1704,12 +1722,10 @@ function Content() {
             const json = await resp.json();
             if (!json.success)
                 throw new Error("APIak errore bat itzuli du");
-            localizedGamesMap.clear();
-            for (const game of json.data)
-                localizedGamesMap.set(game.steamId, game);
+            const games = setGamesData(json.data);
             // Force re-run on next startup so fresh data is used next time
             initPromise = null;
-            setLocalizedGames(updateRegistryFromData(json.data));
+            setLocalizedGames(updateRegistryFromData(games));
         }
         catch (e) {
             setError(e instanceof Error ? e.message : "Errore ezezaguna");
@@ -1723,7 +1739,7 @@ function Content() {
     }
     return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px" }, "flow-children": "horizontal", children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0 }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: analyzeGames, disabled: loading, style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }, children: loading ? (SP_JSX.jsx("span", { children: "Aztertzen..." })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [localizedGames !== null ? SP_JSX.jsx(FaSync, {}) : SP_JSX.jsx(FaEye, {}), SP_JSX.jsx("span", { children: localizedGames !== null ? "Berritu zerrenda" : "Aztertu jokoak" })] })) }) }), SP_JSX.jsx("div", { style: { flexShrink: 0, display: "flex" }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: () => setShowConfig(true), style: { minWidth: "unset", padding: "8px 12px", height: "100%" }, children: SP_JSX.jsx(FaCog, {}) }) })] })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), localizedGames !== null && localizedGames.length === 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Ez da euskarazko itzulpenik aurkitu instalatuta dituzun jokoentzako." }) })), localizedGames !== null && localizedGames.length > 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: [localizedGames.length, " jokok dute euskarazko itzulpena erabilgarri:"] }) })), localizedGames?.map((game) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => {
                         DFL.Navigation.CloseSideMenus();
-                        openInstallPopup(game, game.steamId);
+                        openInstallPopup(game, steamIdOf(game));
                     }, children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: game.title }), SP_JSX.jsxs("span", { style: { fontSize: "0.75em", opacity: 0.6 }, children: ["Azken eguneratzea: ", game.lastUpdated] })] }) }) }, game.id)))] }));
 }
 // --- Library section: "Euskaraz" tab ---
@@ -1821,7 +1837,7 @@ function getUnownedGames() {
     // An empty library means Steam hasn't loaded it yet: don't call everything unowned
     if (owned.size === 0)
         return [];
-    const games = Array.from(localizedGamesMap.values()).filter(g => g.steamId && !owned.has(g.steamId));
+    const games = Array.from(localizedGamesMap.values()).filter(g => !owned.has(steamIdOf(g)));
     // Same games as last time: return the same array (no re-sort, no re-render)
     if (unownedCache && sameItems(unownedCache.unsorted, games))
         return unownedCache.sorted;
@@ -1998,8 +2014,9 @@ function GridTileLabels({ children }) {
 }
 function UnownedGameTile({ game }) {
     const [imgFailed, setImgFailed] = SP_REACT.useState(false);
-    const cdn = `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.steamId}`;
-    const open = () => attempt("library", "openStore", undefined, () => openStorePage(game.steamId));
+    const steamId = steamIdOf(game);
+    const cdn = `https://cdn.cloudflare.steamstatic.com/steam/apps/${steamId}`;
+    const open = () => attempt("library", "openStore", undefined, () => openStorePage(steamId));
     return (SP_JSX.jsx(DFL.Focusable, { className: "ez13-unowned-tile", onActivate: open, onClick: open, 
         // A few px narrower than its grid cell, centred
         style: { display: "flex", flexDirection: "column", cursor: "pointer", width: "calc(100% - 6px)", justifySelf: "center" }, children: SP_JSX.jsxs("div", { style: {
@@ -2011,7 +2028,7 @@ function UnownedGamesSection({ games }) {
     return (SP_JSX.jsxs("div", { style: { padding: "16px 12px 48px" }, children: [SP_JSX.jsx("style", { children: `
         .ez13-unowned-tile { transition: transform 0.15s ease-out; transform-origin: center; }
         .ez13-unowned-tile.gpfocus, .ez13-unowned-tile:hover { transform: scale(1.06); z-index: 1; }
-      ` }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "grid", style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: "20px" }, children: games.map(g => SP_JSX.jsx(UnownedGameTile, { game: g }, g.steamId)) })] }));
+      ` }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "grid", style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: "20px" }, children: games.map(g => SP_JSX.jsx(UnownedGameTile, { game: g }, steamIdOf(g))) })] }));
 }
 // Builds the new tab list with the "Euskaraz" tab injected. Pure logic, no
 // hooks: safe to skip entirely (guard) when the feature is disabled.

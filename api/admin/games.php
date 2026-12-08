@@ -100,6 +100,38 @@ function installer_platforms($inst) {
     return array_values(array_intersect(array_keys($PLATFORMS), $list));
 }
 
+// Stores a game can be identified in: storeIds.<key> in the JSON.
+$STORES = [
+    'steam'  => ['Steam',    'App ID',          '367520'],
+    'gog'    => ['GOG',      'product ID',      '1308320804'],
+    'epic'   => ['Epic',     'catalog item ID', '1e6af8b98bb644d7ac51fc810bc36d85'],
+    'humble' => ['Humble',   'dendako slug-a',  'hollow-knight'],
+    'itchio' => ['itch.io',  'game ID',         '2295033'],
+];
+
+// The game's store identifiers. Old entries only have "steamId".
+function game_store_ids($g) {
+    $ids = is_array($g['storeIds'] ?? null) ? $g['storeIds'] : [];
+    if (!isset($ids['steam']) && !empty($g['steamId'])) $ids = ['steam' => (string)$g['steamId']] + $ids;
+    return $ids;
+}
+
+// Store identifiers from the form, in $STORES order. Identifiers of stores
+// the form doesn't know (added by hand to the JSON) are kept from $previous.
+function collect_store_ids($previous = []) {
+    global $STORES;
+    $raw = is_array($_POST['storeIds'] ?? null) ? $_POST['storeIds'] : [];
+    $ids = [];
+    foreach (array_keys($STORES) as $store) {
+        $val = trim((string)($raw[$store] ?? ''));
+        if ($val !== '') $ids[$store] = $val;
+    }
+    foreach ($previous as $store => $val) {
+        if (!isset($STORES[$store]) && $val !== '') $ids[$store] = (string)$val;
+    }
+    return $ids;
+}
+
 // URLs whose checksum could not be computed during this request.
 $checksumErrors = [];
 
@@ -154,8 +186,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } elseif ($action === 'add' || $action === 'update') {
         @set_time_limit(0); // downloading installers to checksum them can take a while
+        $previousIds = [];
+        if ($action === 'update') {
+            $updId = (int)($_POST['id'] ?? 0);
+            foreach ($games as $g) if (($g['id'] ?? null) === $updId) { $previousIds = game_store_ids($g); break; }
+        }
+        $storeIds = collect_store_ids($previousIds);
         $game = [
-            'steamId'     => trim($_POST['steamId'] ?? ''),
+            'storeIds'    => $storeIds ?: new stdClass(),
             'title'       => trim($_POST['title'] ?? ''),
             'official'    => isset($_POST['official']),
             'dlc'         => isset($_POST['dlc']),
@@ -166,10 +204,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'lastUpdated' => trim($_POST['lastUpdated'] ?? date('Y-m-d')),
         ];
 
-        if ($checksumErrors) {
+        if (!$storeIds || $checksumErrors) {
             // Do not save: re-render the form with the submitted data and the error.
-            $error = "Ez da gorde. Ezin izan da fitxategia deskargatu checksum-a kalkulatzeko: "
-                   . implode(', ', array_keys($checksumErrors));
+            $error = !$storeIds
+                ? "Ez da gorde. Gutxienez denda bateko IDa behar da (Steam, GOG…)."
+                : "Ez da gorde. Ezin izan da fitxategia deskargatu checksum-a kalkulatzeko: "
+                  . implode(', ', array_keys($checksumErrors));
             $failedGame = $game;
             if ($action === 'update') $failedGame['id'] = (int)($_POST['id'] ?? 0);
             $failedIsUpdate = ($action === 'update');
@@ -187,7 +227,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $success = "Jokoa eguneratuta.";
         }
 
-        if (!$checksumErrors) {
+        if ($storeIds && !$checksumErrors) {
             save_games($games);
             header('Location: games.php?source=' . $sourceIndex . '&msg=' . urlencode($success));
             exit;
@@ -228,7 +268,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="admin.css?v=5">
+<link rel="stylesheet" href="admin.css?v=6">
 </head>
 <body>
 
@@ -287,11 +327,22 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
       <input type="hidden" name="id" value="<?= $editGame['id'] ?>">
     <?php endif; ?>
 
-    <div class="row">
-      <div class="field">
-        <label>Steam ID</label>
-        <input type="text" name="steamId" value="<?= htmlspecialchars($formGame['steamId'] ?? '') ?>" required>
+    <?php $formStoreIds = is_array($formGame) ? game_store_ids($formGame) : []; ?>
+    <div class="field">
+      <label>Denden IDak (storeIds)</label>
+      <div class="row">
+        <?php foreach ($STORES as $store => [$name, $what, $example]): ?>
+          <div class="field">
+            <label for="store-<?= $store ?>"><?= $name ?> <small>(<?= $what ?>)</small></label>
+            <input type="text" id="store-<?= $store ?>" name="storeIds[<?= $store ?>]" class="mono"
+                   value="<?= htmlspecialchars($formStoreIds[$store] ?? '') ?>" placeholder="<?= htmlspecialchars($example) ?>">
+          </div>
+        <?php endforeach; ?>
       </div>
+      <p class="hint">Gutxienez bat. Deck-eko pluginak Steam-ekoa erabiltzen du.</p>
+    </div>
+
+    <div class="row">
       <div class="field">
         <label>Titulua</label>
         <input type="text" name="title" value="<?= htmlspecialchars($formGame['title'] ?? '') ?>" required>
@@ -340,7 +391,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <div class="card">
   <h2>Jokoen zerrenda <span class="count" id="games-count"><?= count($games) ?></span></h2>
   <div class="filter-bar">
-    <input type="search" id="filter-text" placeholder="Bilatu izena, Steam ID, egilea…" aria-label="Bilatu">
+    <input type="search" id="filter-text" placeholder="Bilatu izena, dendako IDa, egilea…" aria-label="Bilatu">
     <select id="filter-flag" aria-label="Ezaugarria">
       <option value="">Ezaugarri guztiak</option>
       <option value="official">Ofizialak</option>
@@ -363,6 +414,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
       <tr>
         <th>ID</th>
         <th>Steam ID</th>
+        <th>Beste dendak</th>
         <th>Titulua</th>
         <th>Egilea</th>
         <th>Off.</th>
@@ -385,13 +437,16 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
             !empty($g['demo']) ? 'demo' : '',
             empty($g['installers']) ? 'noinst' : '',
         ]);
-        $search = implode(' ', [$g['id'] ?? '', $g['steamId'] ?? '', $g['title'] ?? '', $g['author'] ?? '']);
+        $gStoreIds = game_store_ids($g);
+        $otherStores = array_diff_key($gStoreIds, ['steam' => true]);
+        $search = implode(' ', array_merge([$g['id'] ?? '', $g['title'] ?? '', $g['author'] ?? ''], array_values($gStoreIds), array_keys($otherStores)));
     ?>
       <tr data-search="<?= htmlspecialchars($search) ?>"
           data-flags="<?= implode(' ', $flags) ?>"
           data-platforms="<?= implode(' ', $gPlatforms) ?>">
         <td class="num"><?= $g['id'] ?></td>
-        <td class="mono"><?= htmlspecialchars($g['steamId'] ?? '') ?></td>
+        <td class="mono"><?= htmlspecialchars($gStoreIds['steam'] ?? '') ?></td>
+        <td class="platforms"><?php foreach ($otherStores as $store => $sid): ?><span class="badge badge-platform" title="<?= htmlspecialchars($sid) ?>"><?= htmlspecialchars($STORES[$store][0] ?? $store) ?></span><?php endforeach; ?></td>
         <td><?= htmlspecialchars($g['title'] ?? '') ?></td>
         <td><?= htmlspecialchars($g['author'] ?? '') ?></td>
         <td><?= !empty($g['official']) ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>

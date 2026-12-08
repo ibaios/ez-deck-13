@@ -46,9 +46,13 @@ interface Installer {
   platforms?: string[];
 }
 
+/** The game's identifier in each store that sells it: "steam" (App ID),
+ *  "gog", "epic", "humble", "itchio"… The plugin only uses "steam" for now. */
+type StoreIds = Partial<Record<string, string>>;
+
 interface LocalizedGame {
   id: number;
-  steamId: string;
+  storeIds: StoreIds;
   title: string;
   official: boolean;
   dlc: boolean;
@@ -144,9 +148,30 @@ function installerFits(installer: Installer, host: string | null): boolean {
   return platforms.some(p => accepted.has(p));
 }
 
-// Map steamId -> full game data
+// Map steamId -> full game data (only games with a Steam App ID)
 const localizedGamesMap = new Map<string, LocalizedGame>();
 let initPromise: Promise<void> | null = null;
+
+function steamIdOf(game: LocalizedGame): string {
+  return game.storeIds.steam ?? "";
+}
+
+// Games from the API. Older data (and hubs not migrated yet) only have
+// "steamId" instead of "storeIds": read it as storeIds.steam.
+function normalizeGame(raw: LocalizedGame & { steamId?: string }): LocalizedGame {
+  const storeIds: StoreIds = { ...(raw.storeIds ?? {}) };
+  if (!storeIds.steam && raw.steamId) storeIds.steam = String(raw.steamId);
+  return { ...raw, storeIds };
+}
+
+// Keep the hub's games that a Steam library can have (those with a Steam
+// App ID) in localizedGamesMap, and return them.
+function setGamesData(data: Array<LocalizedGame & { steamId?: string }>): LocalizedGame[] {
+  const games = (Array.isArray(data) ? data : []).map(normalizeGame).filter(g => steamIdOf(g) !== "");
+  localizedGamesMap.clear();
+  for (const game of games) localizedGamesMap.set(steamIdOf(game), game);
+  return games;
+}
 
 const registryUpdateListeners = new Set<() => void>();
 function notifyRegistryUpdate(): void { registryUpdateListeners.forEach(cb => { try { cb(); } catch (e) { reportError("core", e, "registryListener"); } }); }
@@ -263,15 +288,16 @@ function updateRegistryFromData(apiData: LocalizedGame[], silent = false): Local
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     allApps.filter(isAppFullyInstalled).map((app: any) => String(app.appid))
   );
-  const foundGames = apiData.filter(g => installedIds.has(g.steamId));
-  const apiGameIds = new Set(apiData.map(g => g.steamId));
+  const foundGames = apiData.filter(g => installedIds.has(steamIdOf(g)));
+  const apiGameIds = new Set(apiData.map(steamIdOf));
   const reg = loadRegistry();
   const newTitles: string[] = [];
   const updatedTitles: string[] = [];
   for (const game of foundGames) {
-    const existing = reg.get(game.steamId);
+    const steamId = steamIdOf(game);
+    const existing = reg.get(steamId);
     if (!existing) {
-      reg.set(game.steamId, { id: game.id, steamId: game.steamId, lastUpdated: game.lastUpdated, state: 'discovered' });
+      reg.set(steamId, { id: game.id, steamId, lastUpdated: game.lastUpdated, state: 'discovered' });
       newTitles.push(game.title);
     } else if (existing.state === 'missing') {
       existing.lastUpdated = game.lastUpdated;
@@ -344,9 +370,7 @@ function initPlugin(): Promise<void> {
         if (!resp.ok) return;
         const json = await resp.json() as { success: boolean; data: LocalizedGame[] };
         if (!json.success) return;
-        localizedGamesMap.clear();
-        for (const game of json.data) localizedGamesMap.set(game.steamId, game);
-        updateRegistryFromData(json.data);
+        updateRegistryFromData(setGamesData(json.data));
       } catch {}
     })();
   }
@@ -1449,7 +1473,7 @@ function getInstalledFromCache(): LocalizedGame[] | null {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     allApps.filter(isAppFullyInstalled).map((app: any) => String(app.appid))
   );
-  return Array.from(localizedGamesMap.values()).filter(g => installedIds.has(g.steamId));
+  return Array.from(localizedGamesMap.values()).filter(g => installedIds.has(steamIdOf(g)));
 }
 
 function updateStatusText(u: UpdateState): string {
@@ -1630,11 +1654,10 @@ function Content() {
       const json = await resp.json() as { success: boolean; data: LocalizedGame[] };
       if (!json.success) throw new Error("APIak errore bat itzuli du");
 
-      localizedGamesMap.clear();
-      for (const game of json.data) localizedGamesMap.set(game.steamId, game);
+      const games = setGamesData(json.data);
       // Force re-run on next startup so fresh data is used next time
       initPromise = null;
-      setLocalizedGames(updateRegistryFromData(json.data));
+      setLocalizedGames(updateRegistryFromData(games));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Errore ezezaguna");
     } finally {
@@ -1706,7 +1729,7 @@ function Content() {
         <PanelSectionRow key={game.id}>
           <ButtonItem layout="below" onClick={() => {
             Navigation.CloseSideMenus();
-            openInstallPopup(game, game.steamId);
+            openInstallPopup(game, steamIdOf(game));
           }}>
             <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
               <span style={{ fontSize: "0.9em" }}>{game.title}</span>
@@ -1812,7 +1835,7 @@ function getUnownedGames(): LocalizedGame[] {
   for (const app of (allGames?.allApps ?? []) as any[]) owned.add(String(app.appid));
   // An empty library means Steam hasn't loaded it yet: don't call everything unowned
   if (owned.size === 0) return [];
-  const games = Array.from(localizedGamesMap.values()).filter(g => g.steamId && !owned.has(g.steamId));
+  const games = Array.from(localizedGamesMap.values()).filter(g => !owned.has(steamIdOf(g)));
   // Same games as last time: return the same array (no re-sort, no re-render)
   if (unownedCache && sameItems(unownedCache.unsorted, games)) return unownedCache.sorted;
   const sorted = [...games].sort((a, b) => a.title.localeCompare(b.title));
@@ -1972,8 +1995,9 @@ function GridTileLabels({ children }: { children: React.ReactNode }) {
 
 function UnownedGameTile({ game }: { game: LocalizedGame }) {
   const [imgFailed, setImgFailed] = useState(false);
-  const cdn = `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.steamId}`;
-  const open = () => attempt("library", "openStore", undefined, () => openStorePage(game.steamId));
+  const steamId = steamIdOf(game);
+  const cdn = `https://cdn.cloudflare.steamstatic.com/steam/apps/${steamId}`;
+  const open = () => attempt("library", "openStore", undefined, () => openStorePage(steamId));
   return (
     <Focusable
       className="ez13-unowned-tile"
@@ -2017,7 +2041,7 @@ function UnownedGamesSection({ games }: { games: LocalizedGame[] }) {
         flow-children="grid"
         style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: "20px" }}
       >
-        {games.map(g => <UnownedGameTile key={g.steamId} game={g} />)}
+        {games.map(g => <UnownedGameTile key={steamIdOf(g)} game={g} />)}
       </Focusable>
     </div>
   );

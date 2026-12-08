@@ -44,7 +44,7 @@ Returns all games with localization information.
   "data": [
     {
       "id": 1,
-      "steamId": "367520",
+      "storeIds": { "steam": "367520", "gog": "1308320804", "humble": "hollow-knight" },
       "title": "Hollow Knight",
       "installerUrl": "",
       "instructions": "",
@@ -54,6 +54,13 @@ Returns all games with localization information.
   ]
 }
 ```
+
+### Find a Game by Store ID
+```
+GET /api/data/games?store=gog&storeId=1308320804
+GET /api/data/games?steamId=367520        (same as store=steam&storeId=367520)
+```
+Returns a single game (an object, not a list), or 404. `?store=gog` without `storeId` returns only the games sold on that store. The same parameters work on `/api/hub/:hubname`.
 
 ### Get Specific Game by ID
 ```
@@ -72,7 +79,7 @@ GET /api/data/games/1
   "success": true,
   "data": {
     "id": 1,
-    "steamId": "367520",
+    "storeIds": { "steam": "367520", "gog": "1308320804", "humble": "hollow-knight" },
     "title": "Hollow Knight",
     "installerUrl": "",
     "instructions": "",
@@ -86,7 +93,8 @@ GET /api/data/games/1
 The `data/games.json` file contains an array of game objects with the following structure:
 
 - `id` (number): Unique identifier
-- `steamId` (string): Steam game ID
+- `storeIds` (object): the game's identifier in each store that sells it. Keys: `steam` (App ID), `gog` (product ID), `epic` (catalog item ID), `humble` (store page slug), `itchio` (game ID from the page's `itch:path` meta). Stores that don't sell the game are left out.
+- `steamId` (string, deprecated): not stored; the API copies it from `storeIds.steam` for older plugin versions. Old entries with only `steamId` are served with it as `storeIds.steam`.
 - `title` (string): Game title
 - `installerUrl` (string): URL to the localization installer
 - `instructions` (string): Installation instructions
@@ -99,7 +107,7 @@ Edit the `data/games.json` file and add a new object with the required fields:
 ```json
 {
   "id": 18,
-  "steamId": "123456",
+  "storeIds": { "steam": "123456" },
   "title": "New Game",
   "installerUrl": "https://example.com/installer.zip",
   "instructions": "1. Download the installer\n2. Extract to game directory\n3. Run the game",

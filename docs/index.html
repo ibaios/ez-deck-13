@@ -135,7 +135,7 @@
     <h3>Nola dabilen, barrutik</h3>
     <ol class="steps">
       <li><div><b>Abiaraztean, APIari galdetu</b><span><code>GET /api/hub/hub-ofiziala</code>, behin.</span></div></li>
-      <li><div><b>Instalatutako jokoekin gurutzatu</b><span>Steam-ek dakizki zein joko dauden instalatuta. <code>steamId</code> bera dutenak hartzen dira.</span></div></li>
+      <li><div><b>Instalatutako jokoekin gurutzatu</b><span>Steam-ek dakizki zein joko dauden instalatuta. Steam-eko ID bera dutenak (<code>storeIds.steam</code>) hartzen dira.</span></div></li>
       <li><div><b>Burbuila eta atala erakutsi</b><span>Jokoaren orrian burbuila; liburutegian "Euskaraz" atala.</span></div></li>
       <li><div><b>Instalatu</b><span>Deskargatu → checksum-a egiaztatu → exekutatu → emaitza.</span></div></li>
     </ol>
@@ -329,7 +329,9 @@ bash ./hollow-knight-eu.sh
       <table>
         <thead><tr><th>Parametroa</th><th>Balioak</th><th>Emaitza</th></tr></thead>
         <tbody>
-          <tr><td><code>?steamId=</code></td><td><span class="t">367520</span></td><td>Joko bakarra (objektua, ez zerrenda). Ez badago, 404.</td></tr>
+          <tr><td><code>?store=</code> + <code>?storeId=</code></td><td><span class="t">gog · 1308320804</span></td><td>Joko bakarra, denda horretako IDaren bidez (objektua, ez zerrenda). Ez badago, 404.</td></tr>
+          <tr><td><code>?steamId=</code></td><td><span class="t">367520</span></td><td><code>?store=steam&amp;storeId=</code> bera, laburrago.</td></tr>
+          <tr><td><code>?store=</code></td><td><span class="t">steam · gog · epic · humble · itchio</span></td><td>Denda horretan dauden jokoak bakarrik.</td></tr>
           <tr><td><code>?official=</code></td><td><span class="t">true · false · 1 · 0</span></td><td>Itzulpen ofizialak bai/ez.</td></tr>
           <tr><td><code>?dlc=</code></td><td><span class="t">true · false · 1 · 0</span></td><td>DLCak bai/ez.</td></tr>
           <tr><td><code>?demo=</code></td><td><span class="t">true · false · 1 · 0</span></td><td>Demoak bai/ez.</td></tr>
@@ -343,7 +345,7 @@ bash ./hollow-knight-eu.sh
         <ol class="steps">
           <li><div><b>Hub fitxategia irakurri</b><span><code>/api/hub/hub-ofiziala</code> → <code>data/hub-ofiziala.json</code></span></div></li>
           <li><div><b>Iturri bakoitza deskargatu</b><span>HTTP bidez, 10 segundoko muga. Iturria APIaren erantzuna bada (<code>{success, data}</code>), <code>data</code> ateratzen da.</span></div></li>
-          <li><div><b>Batu eta iragazi</b><span>Zerrenda bakarra, eta gero <code>steamId</code> / <code>official</code> / <code>dlc</code> / <code>demo</code> iragazkiak.</span></div></li>
+          <li><div><b>Batu eta iragazi</b><span>Zerrenda bakarra, eta gero <code>store</code> / <code>storeId</code> / <code>official</code> / <code>dlc</code> / <code>demo</code> iragazkiak.</span></div></li>
           <li><div><b>Erantzuna</b><span>Iturriren batek huts egiten badu, gainerakoak itzultzen dira, eta akatsa <code>errors</code> eremuan.</span></div></li>
         </ol>
       </div>
@@ -376,7 +378,8 @@ bash ./hollow-knight-eu.sh
         <thead><tr><th>Eremua</th><th>Mota</th><th>Zertarako</th></tr></thead>
         <tbody>
           <tr><td><code>id</code></td><td><span class="t">zenbakia</span></td><td>Identifikatzailea fitxategi barruan. Automatikoa.</td></tr>
-          <tr><td><code>steamId</code></td><td><span class="t">testua</span></td><td>Steam-eko App IDa. <b>Gakoa:</b> honekin lotzen da jokoa Deck-eko liburutegiarekin.</td></tr>
+          <tr><td><code>storeIds</code></td><td><span class="t">objektua</span></td><td>Jokoaren IDa saltzen duen denda bakoitzean: <code>steam</code> (App IDa), <code>gog</code> (produktuaren IDa), <code>epic</code> (katalogoko <i>item</i>-aren IDa), <code>humble</code> (dendako <i>slug</i>-a) eta <code>itchio</code> (<code>itch:path</code> metadatuko <i>game</i> IDa). Denda batean ez badago, ez da gakoa jartzen. <b>Gakoa:</b> <code>steam</code>-ekin lotzen da jokoa Deck-eko liburutegiarekin; gainerakoak etorkizunerako dira.</td></tr>
+          <tr><td><code>steamId</code></td><td><span class="t">testua</span></td><td><b>Zaharkitua.</b> Fitxategietan ez da gordetzen; APIak <code>storeIds.steam</code>-etik kopiatzen du, pluginaren bertsio zaharrek ere funtziona dezaten. <code>storeIds</code> gabeko sarrera zaharretan, <code>storeIds.steam</code> bihurtzen da.</td></tr>
           <tr><td><code>title</code></td><td><span class="t">testua</span></td><td>Jokoaren izena, jakinarazpenetan erakusteko.</td></tr>
           <tr><td><code>official</code></td><td><span class="t">bool</span></td><td>Jokoak berak dakar euskara. Ez du instalatzailerik behar.</td></tr>
           <tr><td><code>dlc</code> · <code>demo</code></td><td><span class="t">bool</span></td><td>Iragazteko.</td></tr>
@@ -407,7 +410,7 @@ bash ./hollow-knight-eu.sh
 
 <pre class="code"><code>{
   <span class="k">"id"</span>: 1,
-  <span class="k">"steamId"</span>: <span class="s">"367520"</span>,
+  <span class="k">"storeIds"</span>: { <span class="k">"steam"</span>: <span class="s">"367520"</span>, <span class="k">"gog"</span>: <span class="s">"1308320804"</span>, <span class="k">"humble"</span>: <span class="s">"hollow-knight"</span> },
   <span class="k">"title"</span>: <span class="s">"Hollow Knight"</span>,
   <span class="k">"official"</span>: false, <span class="k">"dlc"</span>: false, <span class="k">"demo"</span>: false,
   <span class="k">"author"</span>: <span class="s">"ibaios"</span>,
@@ -595,7 +598,7 @@ exit 0</code></pre>
         <h4>Game Erauntsiaren zerrenda <span class="status todo">egiteko</span></h4>
         <p>Game Erauntsiak euskaratutako jokoen zerrenda bat dauka. Hurrengo urratsak:</p>
         <ul class="points">
-          <li>Joko horiek APIan gehitu, bere <code>steamId</code>-arekin. Instalatzailerik gabe ere, Deck-ak abisatuko du.</li>
+          <li>Joko horiek APIan gehitu, beren denden IDekin (<code>storeIds</code>). Instalatzailerik gabe ere, Deck-ak abisatuko du.</li>
           <li>Garrantzitsuenentzat instalazio scriptak sortu, sortzailearekin.</li>
           <li>Game Erauntsiak bere iturri propioa izan dezake hub-ean: bere fitxategia, bere zerbitzarian.</li>
         </ul>

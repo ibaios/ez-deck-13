@@ -1,6 +1,10 @@
 [
     {
-        "steamId": "367520",
+        "storeIds": {
+            "steam": "367520",
+            "gog": "1308320804",
+            "humble": "hollow-knight"
+        },
         "title": "Hollow Knight",
         "official": false,
         "dlc": false,
@@ -32,7 +36,11 @@
     },
     {
         "id": 3,
-        "steamId": "239030",
+        "storeIds": {
+            "steam": "239030",
+            "gog": "1207659209",
+            "humble": "papers-please"
+        },
         "title": "Papers, Please",
         "official": true,
         "dlc": false,
@@ -43,7 +51,12 @@
         "lastUpdated": "2026-01-30"
     },
     {
-        "steamId": "314660",
+        "storeIds": {
+            "steam": "314660",
+            "gog": "1424782569",
+            "epic": "78ef98b8de7f4d2b9ff536a010d76fd9",
+            "humble": "oddworld-new-n-tasty"
+        },
         "title": "Oddworld: New 'n' Tasty",
         "official": false,
         "dlc": false,
@@ -65,7 +78,12 @@
         "id": 5
     },
     {
-        "steamId": "894020",
+        "storeIds": {
+            "steam": "894020",
+            "gog": "1948334236",
+            "epic": "911ae9458d034f87847c3e3d2b86cb4c",
+            "humble": "deaths-door"
+        },
         "title": "Death's Door",
         "official": false,
         "dlc": false,
@@ -96,7 +114,12 @@
         "id": 6
     },
     {
-        "steamId": "257850",
+        "storeIds": {
+            "steam": "257850",
+            "gog": "1452863689",
+            "epic": "c58e59d2df774c96b3cfc52779ef4c1a",
+            "humble": "hyper-light-drifter"
+        },
         "title": "Hyper Light Drifter",
         "official": false,
         "dlc": false,
@@ -127,7 +150,9 @@
         "id": 7
     },
     {
-        "steamId": "399820",
+        "storeIds": {
+            "steam": "399820"
+        },
         "title": "Kopanito All-Stars Soccer",
         "official": false,
         "dlc": false,
@@ -149,7 +174,11 @@
         "id": 8
     },
     {
-        "steamId": "653530",
+        "storeIds": {
+            "steam": "653530",
+            "gog": "1108393852",
+            "humble": "return-of-the-obra-dinn"
+        },
         "title": "Return of the Obra Dinn",
         "official": false,
         "dlc": false,
@@ -180,7 +209,11 @@
         "id": 9
     },
     {
-        "steamId": "304430",
+        "storeIds": {
+            "steam": "304430",
+            "gog": "1916896012",
+            "epic": "cdbf08ae1e03490e994c8d1520742bea"
+        },
         "title": "INSIDE",
         "official": false,
         "dlc": false,
@@ -211,7 +244,10 @@
         "id": 10
     },
     {
-        "steamId": "1262350",
+        "storeIds": {
+            "steam": "1262350",
+            "humble": "signalis"
+        },
         "title": "SIGNALIS",
         "official": false,
         "dlc": false,
@@ -260,7 +296,13 @@
         "id": 11
     },
     {
-        "steamId": "553420",
+        "storeIds": {
+            "steam": "553420",
+            "gog": "1716751705",
+            "epic": "cff4a58dbbb442538a4f3adac5a707e9",
+            "humble": "tunic",
+            "itchio": "149772"
+        },
         "title": "TUNIC",
         "official": false,
         "dlc": false,
@@ -309,7 +351,9 @@
         "id": 12
     },
     {
-        "steamId": "880940",
+        "storeIds": {
+            "steam": "880940"
+        },
         "title": "Pummel Party",
         "official": false,
         "dlc": false,
@@ -341,7 +385,12 @@
     },
     {
         "id": 14,
-        "steamId": "234900",
+        "storeIds": {
+            "steam": "234900",
+            "gog": "1207659192",
+            "humble": "anodyne",
+            "itchio": "97782"
+        },
         "title": "Anodyne",
         "official": true,
         "dlc": false,
@@ -352,7 +401,11 @@
         "lastUpdated": "2026-01-30"
     },
     {
-        "steamId": "1390350",
+        "storeIds": {
+            "steam": "1390350",
+            "gog": "1468478181",
+            "humble": "webbed"
+        },
         "title": "Webbed",
         "official": false,
         "dlc": false,
@@ -374,7 +427,11 @@
         "id": 15
     },
     {
-        "steamId": "837470",
+        "storeIds": {
+            "steam": "837470",
+            "epic": "0e32b4fcc5864bac9d45c3be90742bc8",
+            "itchio": "727585"
+        },
         "title": "Untitled Goose Game",
         "official": false,
         "dlc": false,
@@ -406,7 +463,11 @@
     },
     {
         "id": 17,
-        "steamId": "1660960",
+        "storeIds": {
+            "steam": "1660960",
+            "gog": "1811960732",
+            "humble": "windswept"
+        },
         "title": "Windswept",
         "official": true,
         "dlc": false,
@@ -417,7 +478,11 @@
         "lastUpdated": "2026-01-30"
     },
     {
-        "steamId": "115800",
+        "storeIds": {
+            "steam": "115800",
+            "gog": "1159880091",
+            "humble": "owlboy"
+        },
         "title": "Owlboy",
         "official": false,
         "dlc": false,
@@ -439,7 +504,11 @@
         "id": 18
     },
     {
-        "steamId": "1337010",
+        "storeIds": {
+            "steam": "1337010",
+            "gog": "1892014768",
+            "epic": "930f9eb5582b4395b8c0c7a0b3ce093d"
+        },
         "title": "Alba: A Wildlife Adventure",
         "official": false,
         "dlc": false,
@@ -461,7 +530,12 @@
         "id": 19
     },
     {
-        "steamId": "1055540",
+        "storeIds": {
+            "steam": "1055540",
+            "gog": "2044653500",
+            "epic": "f367075b3fcd49b2b9d97e45644bac21",
+            "itchio": "424895"
+        },
         "title": "A Short Hike",
         "official": false,
         "dlc": false,
