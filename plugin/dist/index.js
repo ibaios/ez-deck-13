@@ -564,23 +564,26 @@ function stopUpdater() {
     catch { } });
     listeners$1.clear();
 }
-/** Once per load: learn the installed version and say so if it just changed. */
+/**
+ * Once per load: learn the installed version. Resolves true if it changed
+ * since the last load (the plugin was just updated), so the caller can ask
+ * for a Steam restart.
+ */
 async function announceVersion() {
     try {
         const info = await call("get_plugin_info");
         const current = info?.version;
         if (!current)
-            return;
+            return false;
         if (state.phase === "idle")
             setState({ ...state, current });
         const previous = localStorage.getItem(VERSION_KEY);
         localStorage.setItem(VERSION_KEY, current);
-        if (previous && previous !== current) {
-            toaster.toast({ title: "Ez Deck 13 eguneratu da", body: `${previous} → ${current} bertsioa`, duration: 6000 });
-        }
+        return !!previous && previous !== current;
     }
     catch (e) {
         console.error("[Ez Deck 13] get_plugin_info failed:", e);
+        return false;
     }
 }
 
@@ -2365,16 +2368,23 @@ function injectEuskarazTab(result, deps) {
     // Config: hide Euskaraz section
     if (!pluginConfig.showEuskarazSection)
         return result;
-    // Use AllGames as template to extract the TabAppGrid component
+    // Use AllGames as template to extract the TabAppGrid component. Other
+    // plugins may remove it: Unifideck hides Steam's default tabs (AllGames,
+    // Installed…) and puts its own in their place. Its tabs are built the same
+    // way (TabContext.Provider > TabAppGrid), so any tab holding Steam's grid
+    // will do as a template.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const tabTemplate = tabs.find((t) => t?.id === "AllGames");
+    const findGrid = (content) => DFL.findInReactTree(content, 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (elt) => elt?.type?.toString?.().includes("Library_FilteredByHeader"))?.type;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const tabTemplate = tabs.find((t) => t?.id === "AllGames")
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        ?? tabs.find((t) => t?.content && findGrid(t.content));
     if (!tabTemplate)
         return result;
-    if (!cachedTabAppGrid) {
-        cachedTabAppGrid = DFL.findInReactTree(tabTemplate.content, 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (elt) => elt?.type?.toString?.().includes("Library_FilteredByHeader"))?.type;
-    }
+    if (!cachedTabAppGrid)
+        cachedTabAppGrid = findGrid(tabTemplate.content);
     if (!cachedTabAppGrid)
         return result;
     const TabAppGrid = cachedTabAppGrid;
@@ -2532,6 +2542,17 @@ function PanelFallback() {
 function SafeContent() {
     return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(SafeBoundary, { feature: "panel", fallback: SP_JSX.jsx(PanelFallback, {}), children: SP_JSX.jsx(Content, {}) }), SP_JSX.jsx(SafeBoundary, { feature: "core", children: SP_JSX.jsx(SafetyNotice, {}) })] }));
 }
+// --- After an update: ask for a Steam restart ---
+// The update reloads the plugin while Steam keeps running, and the library
+// patch only hooks in when Steam builds the library page: until Steam
+// restarts, the "Euskaraz" and "Erosi gabeak" tabs stay missing.
+function askSteamRestart() {
+    attempt("core", "askSteamRestart", undefined, () => {
+        DFL.showModal(SP_JSX.jsx(DFL.ConfirmModal, { strTitle: "Berrabiarazi Steam aldaketak aplikatzeko", strDescription: "Eguneraketako aldaketak aplikatzeko Steam berrabiarazi beharra dago. Orain berrabiarazi?", strOKButtonText: "Berrabiarazi orain", strCancelButtonText: "Utzi", onOK: () => attempt("core", "restartSteam", undefined, () => 
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            window.SteamClient.User.StartRestart(false)) }));
+    });
+}
 // --- Plugin entry ---
 var index = definePlugin(() => {
     // Each setup step is isolated: if one fails, the others (and Steam) keep working.
@@ -2566,7 +2587,8 @@ var index = definePlugin(() => {
                     initTriggered = true;
                     clearInterval(interval);
                     initPlugin().catch(e => reportError("core", e, "initPlugin"));
-                    announceVersion();
+                    announceVersion().then(updated => { if (updated)
+                        askSteamRestart(); });
                 }
             }
         });
