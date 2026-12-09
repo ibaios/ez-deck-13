@@ -542,6 +542,48 @@ class Plugin:
     async def get_plugin_info(self):
         return {"ok": True, **self._plugin_identity()}
 
+    _LAST_VERSION_FILE = "last_version"
+
+    async def consume_version_change(self, fallback_previous: str = ""):
+        """Report once whether the plugin version changed since the last load.
+
+        The last seen version lives in a file that is synced to disk at once:
+        localStorage was used before, but Chromium writes it lazily and a
+        quick Steam restart could lose it, so the restart prompt came back.
+        A Steam restart doesn't restart this backend, so the change is
+        "consumed" here: only the first call after an update returns true.
+        `fallback_previous` is the version the frontend kept in localStorage,
+        used only while the file doesn't exist yet (updates from <= 0.5.0)."""
+        current = self._plugin_identity()["version"]
+        if not current:
+            return {"ok": False, "version": "", "changed": False}
+        settings_dir = decky.DECKY_PLUGIN_SETTINGS_DIR
+        path = os.path.join(settings_dir, self._LAST_VERSION_FILE)
+        previous = None
+        try:
+            with open(path, encoding="utf-8") as f:
+                previous = f.read().strip()
+        except FileNotFoundError:
+            previous = (fallback_previous or "").strip()
+        except Exception as e:
+            decky.logger.warning(f"consume_version_change: read failed: {e}")
+            previous = (fallback_previous or "").strip()
+        if previous != current:
+            try:
+                os.makedirs(settings_dir, exist_ok=True)
+                tmp = path + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    f.write(current)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp, path)
+            except Exception as e:
+                decky.logger.error(f"consume_version_change: write failed: {e}")
+        changed = bool(previous) and previous != current
+        if changed:
+            decky.logger.info(f"Plugin version changed: {previous} -> {current}")
+        return {"ok": True, "version": current, "changed": changed}
+
     def _fetch_releases_blocking(self) -> list:
         import json
         import urllib.request

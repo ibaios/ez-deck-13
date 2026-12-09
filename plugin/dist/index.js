@@ -568,21 +568,34 @@ function stopUpdater() {
  * Once per load: learn the installed version. Resolves true if it changed
  * since the last load (the plugin was just updated), so the caller can ask
  * for a Steam restart.
+ *
+ * The backend keeps the last seen version on disk and reports a change only
+ * once. localStorage is not reliable for this: Chromium writes it lazily, and
+ * a quick Steam restart could lose the write, so the prompt came back after
+ * the restart. The old localStorage value is sent only as a fallback for the
+ * first run after updating from a version that still used it.
  */
 async function announceVersion() {
     try {
-        const info = await call("get_plugin_info");
+        let fallback = "";
+        try {
+            fallback = localStorage.getItem(VERSION_KEY) ?? "";
+        }
+        catch { }
+        const info = await call("consume_version_change", fallback);
         const current = info?.version;
         if (!current)
             return false;
         if (state.phase === "idle")
             setState({ ...state, current });
-        const previous = localStorage.getItem(VERSION_KEY);
-        localStorage.setItem(VERSION_KEY, current);
-        return !!previous && previous !== current;
+        try {
+            localStorage.setItem(VERSION_KEY, current);
+        }
+        catch { }
+        return !!info.changed;
     }
     catch (e) {
-        console.error("[Ez Deck 13] get_plugin_info failed:", e);
+        console.error("[Ez Deck 13] consume_version_change failed:", e);
         return false;
     }
 }
