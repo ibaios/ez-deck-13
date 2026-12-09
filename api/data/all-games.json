@@ -61,10 +61,10 @@
             }
         ],
         "lastUpdated": "2026-12-04",
-        "id": 1
+        "id": "steam:367520"
     },
     {
-        "id": 3,
+        "id": "steam:239030",
         "storeIds": {
             "steam": "239030",
             "gog": "1207659209"
@@ -102,7 +102,7 @@
             }
         ],
         "lastUpdated": "2026-01-30",
-        "id": 5
+        "id": "steam:314660"
     },
     {
         "storeIds": {
@@ -137,7 +137,7 @@
             }
         ],
         "lastUpdated": "2026-03-12",
-        "id": 6
+        "id": "steam:894020"
     },
     {
         "storeIds": {
@@ -172,7 +172,7 @@
             }
         ],
         "lastUpdated": "2026-03-15",
-        "id": 7
+        "id": "steam:257850"
     },
     {
         "storeIds": {
@@ -196,7 +196,7 @@
             }
         ],
         "lastUpdated": "2026-03-15",
-        "id": 8
+        "id": "steam:399820"
     },
     {
         "storeIds": {
@@ -230,7 +230,7 @@
             }
         ],
         "lastUpdated": "2026-03-11",
-        "id": 9
+        "id": "steam:653530"
     },
     {
         "storeIds": {
@@ -265,7 +265,7 @@
             }
         ],
         "lastUpdated": "2026-03-14",
-        "id": 10
+        "id": "steam:304430"
     },
     {
         "storeIds": {
@@ -316,7 +316,7 @@
             }
         ],
         "lastUpdated": "2026-03-11",
-        "id": 11
+        "id": "steam:1262350"
     },
     {
         "storeIds": {
@@ -370,7 +370,7 @@
             }
         ],
         "lastUpdated": "2026-12-02",
-        "id": 12
+        "id": "steam:553420"
     },
     {
         "storeIds": {
@@ -403,10 +403,10 @@
             }
         ],
         "lastUpdated": "2026-03-09",
-        "id": 13
+        "id": "steam:880940"
     },
     {
-        "id": 14,
+        "id": "steam:234900",
         "storeIds": {
             "steam": "234900",
             "gog": "1207659192",
@@ -444,7 +444,7 @@
             }
         ],
         "lastUpdated": "2026-03-12",
-        "id": 15
+        "id": "steam:1390350"
     },
     {
         "storeIds": {
@@ -479,10 +479,10 @@
             }
         ],
         "lastUpdated": "2026-03-11",
-        "id": 16
+        "id": "steam:837470"
     },
     {
-        "id": 17,
+        "id": "steam:1660960",
         "storeIds": {
             "steam": "1660960",
             "gog": "1811960732"
@@ -519,7 +519,7 @@
             }
         ],
         "lastUpdated": "2026-11-13",
-        "id": 18
+        "id": "steam:115800"
     },
     {
         "storeIds": {
@@ -560,7 +560,7 @@
             }
         ],
         "lastUpdated": "2026-12-04",
-        "id": 19
+        "id": "steam:1337010"
     },
     {
         "storeIds": {
@@ -587,10 +587,10 @@
             }
         ],
         "lastUpdated": "2026-10-30",
-        "id": 20
+        "id": "steam:1055540"
     },
     {
-        "id": 21,
+        "id": "steam:274520",
         "storeIds": {
             "steam": "274520",
             "gog": "1578751181",
@@ -606,7 +606,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 22,
+        "id": "steam:2749610",
         "storeIds": {
             "steam": "2749610"
         },
@@ -620,7 +620,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 23,
+        "id": "steam:1841240",
         "storeIds": {
             "steam": "1841240",
             "gog": "1763633750",
@@ -636,7 +636,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 24,
+        "id": "steam:972450",
         "storeIds": {
             "steam": "972450"
         },
@@ -650,7 +650,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 25,
+        "id": "steam:3089420",
         "storeIds": {
             "steam": "3089420",
             "epic": "f8e2163786ea463d81e1374df329fe5b"
@@ -665,7 +665,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 26,
+        "id": "steam:3124020",
         "storeIds": {
             "steam": "3124020",
             "itchio": "2814184"
@@ -680,7 +680,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 27,
+        "id": "steam:1332010",
         "storeIds": {
             "steam": "1332010",
             "epic": "e3ba176c3cea4155b8effce9d262a4ba"
@@ -695,7 +695,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 28,
+        "id": "steam:4584840",
         "storeIds": {
             "steam": "4584840"
         },
@@ -709,7 +709,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 29,
+        "id": "steam:242680",
         "storeIds": {
             "steam": "242680",
             "gog": "1448617555",
@@ -726,7 +726,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 30,
+        "id": "steam:1972440",
         "storeIds": {
             "steam": "1972440",
             "gog": "1935194845",
@@ -756,10 +756,10 @@
         "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/fez",
         "installers": [],
         "lastUpdated": "2026-12-01",
-        "id": 31
+        "id": "steam:224760"
     },
     {
-        "id": 32,
+        "id": "steam:1637320",
         "storeIds": {
             "steam": "1637320",
             "gog": "1635627436"
@@ -774,7 +774,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 33,
+        "id": "steam:3223000",
         "storeIds": {
             "steam": "3223000"
         },
@@ -800,10 +800,10 @@
         "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/sifu",
         "installers": [],
         "lastUpdated": "2026-12-01",
-        "id": 34
+        "id": "steam:2138710"
     },
     {
-        "id": 35,
+        "id": "steam:3802120",
         "storeIds": {
             "steam": "3802120"
         },
@@ -817,7 +817,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 36,
+        "id": "steam:3454480",
         "storeIds": {
             "steam": "3454480"
         },
@@ -831,7 +831,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 37,
+        "id": "steam:3218630",
         "storeIds": {
             "steam": "3218630"
         },
@@ -845,7 +845,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 38,
+        "id": "steam:3929410",
         "storeIds": {
             "steam": "3929410"
         },
@@ -859,7 +859,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 39,
+        "id": "steam:2525410",
         "storeIds": {
             "steam": "2525410"
         },
@@ -885,7 +885,7 @@
         "instructions": "Windows\r\nDeskargatu instalatzailea, eta jarraitu bere argibideak.\r\nInstalatzaileak ingelesezko bertsioa gainidatziko du euskarazko itzulpenarekin.\r\nJokoa exekutatu, eta, menu nagusian, joan ‘aukerak’ atalera.\r\nHizkuntza aukeretan, hautatu ‘euskara’.\r\nGNU/Linux + Steam Deck\r\nGNU/Linux eta Steam Deckerako, instalazioak lan gehiago eskatzen du, oraingoz. Jarraitu urrats hauek:\r\nDeskargatu instalazio scripta.\r\nIreki terminala, eta idatzi ondorengo komandoa: bash ./overcooked-eu.sh\r\nAukeratu gainidatzi beharreko hizkuntza, eta scriptak instalazioa amaitzean, Overcooked euskaraz izango duzu.\r\nJokoa exekutatu, eta, menu nagusian, joan ‘aukerak’ atalera.\r\nHizkuntza aukeretan, hautatu ‘euskara’.\r\nInstalatzeko argibideak (Hollow Knight-en adibidea jarraituta):\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/heave-ho",
         "installers": [],
         "lastUpdated": "2026-12-01",
-        "id": 40
+        "id": "steam:905340"
     },
     {
         "storeIds": {
@@ -901,7 +901,7 @@
         "instructions": "Hauek dira Overcooked euskaratzeko jarraibideak:\r\nWindows\r\nDeskargatu instalatzailea, eta jarraitu bere argibideak.\r\nInstalatzaileak gaztelaniazko bertsioa gainidatziko du euskarazko itzulpenarekin.\r\nOvercooked beste hizkuntzaren batean badago, jokoaren Steameko aukeretatik aldatu beharko duzu hizkuntza. Horretarako, Steam barruan, klik egin eskuineko botoiarekin Overcookeden ikur gainean (edo jokoaren Steameko menuan engranajeen ikurrean sakatu), ‘properties’ atalean sartu, eta, irekiko den leiho berrian, hizkuntzaz aldatzeko aukera ‘general’ erlaitzean agertuko zaizu.\r\nGNU/Linux + Steam Deck\r\nGNU/Linux eta Steam Deckerako, instalazioak lan gehiago eskatzen du, oraingoz. Jarraitu urrats hauek:\r\nDeskargatu instalazio scripta.\r\nIreki terminala, eta idatzi ondorengo komandoa:\r\nbash ./overcooked-eu.sh\r\nAukeratu gainidatzi beharreko hizkuntza, eta scriptak instalazioa amaitzean, Overcooked euskaraz izango duzu.\r\nInstalatzeko argibideak:\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/overcooked",
         "installers": [],
         "lastUpdated": "2026-12-01",
-        "id": 41
+        "id": "steam:448510"
     },
     {
         "storeIds": {
@@ -917,10 +917,10 @@
         "instructions": "Instalatzeko bide desberdinak daude.\r\n1. Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\n2. Steam Workshop bidez:\r\nHarpidetu mod-era, eta automatikoki jaitsiko eta instalatuko da.\r\nZure erabiltzaileari lotuta egongo da; beraz, behin harpidetuta, Dead Cells beste gailu batean instalatuz gero, lokalizazioa automatikoki instalatuko da.\r\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/dead-cells",
         "installers": [],
         "lastUpdated": "2026-12-01",
-        "id": 42
+        "id": "steam:588650"
     },
     {
-        "id": 43,
+        "id": "steam:3295360",
         "storeIds": {
             "steam": "3295360"
         },
@@ -948,10 +948,10 @@
         "instructions": "Dagokizun sistema eragilean exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/hidden-folks",
         "installers": [],
         "lastUpdated": "2026-12-01",
-        "id": 44
+        "id": "steam:435400"
     },
     {
-        "id": 45,
+        "id": "steam:2995450",
         "storeIds": {
             "steam": "2995450"
         },
@@ -977,10 +977,10 @@
         "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/lost-in-play",
         "installers": [],
         "lastUpdated": "2026-12-01",
-        "id": 46
+        "id": "steam:1328840"
     },
     {
-        "id": 47,
+        "id": "steam:2379780",
         "storeIds": {
             "steam": "2379780",
             "epic": "0e66f423d20646b49440cfbb451bccca"
@@ -995,7 +995,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 48,
+        "id": "steam:2843190",
         "storeIds": {
             "steam": "2843190"
         },
@@ -1009,7 +1009,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 49,
+        "id": "steam:3638410",
         "storeIds": {
             "steam": "3638410"
         },
@@ -1023,7 +1023,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 50,
+        "id": "steam:418240",
         "storeIds": {
             "steam": "418240",
             "gog": "1601442230",
@@ -1039,7 +1039,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 51,
+        "id": "steam:1955850",
         "storeIds": {
             "steam": "1955850"
         },
@@ -1065,7 +1065,7 @@
         "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nJokoa martxan jarri eta menuko \"Testu Ezarpenak\" atalean azpitituluak aktibatu behar dira testuak pantailan ikusteko.\r\nScummVM\r\nJokoa ScummVM bidez jartzen da martxan. Joko honek duen puzzle jakin bat euskaraz erabili ahal izateko ScummVM-ko motorean bertan aldaketan egin behar izan dira eta ScummVM-ren 2.9.0 bertsioa baino berriagoetan bakarrik dago eskuragarri.\r\nJokoa Steam edo GOG bidez erosi baduzu, bertsio horietan ScummVM motorea jokoarekin dakar eta horrela exekutatzen da. ScummVM hori bertsio zaharra denez (2.6.0 bertsioa), ezin izanen da puzzle hori euskaraz ongi ikusi. Jokoa euskaraz erabili ahal izateko:\r\nHasteko, jokoaren datuak euskaratzeko goian aipatzen den moduan egin, instalatzailearekin.\r\nScummVM deskargatu, guttienez 2.9.0 bertsioa\r\nScummVM abiarazi eta eskuinean dagoen \"Gehitu\" botoia sakatu\r\nSanitarium jokoaren fitxategiak bilatu. RES.000 fitxategia dagoen direktorioa aukeratu behar da. Nire kasuan jokoaren erro direktorioan dagoen Data karpeta aukeratu behar izan dut.\r\nJokoa ScummVMko jokoen zerrendan agertuko da, \"Hasi\" botoia sakatu.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/sanitarium",
         "installers": [],
         "lastUpdated": "2026-12-01",
-        "id": 52
+        "id": "steam:284050"
     },
     {
         "storeIds": {
@@ -1080,7 +1080,7 @@
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
         "lastUpdated": "2026-12-01",
-        "id": 53
+        "id": "steam:2726450"
     },
     {
         "storeIds": {
@@ -1095,10 +1095,10 @@
         "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nInstalazioa ongi joan bada, jokoko testuek euskaraz agertu behar lukete. Testuak ez badira euskaraz ageri, ezarpenetan hizkuntza aldatu eta 'English' aukeratu beharko da.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/the-plucky-squire",
         "installers": [],
         "lastUpdated": "2026-12-01",
-        "id": 54
+        "id": "steam:1627570"
     },
     {
-        "id": 55,
+        "id": "steam:3310190",
         "storeIds": {
             "steam": "3310190",
             "itchio": "1712801"
@@ -1113,7 +1113,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 56,
+        "id": "steam:2352060",
         "storeIds": {
             "steam": "2352060"
         },
@@ -1127,7 +1127,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 57,
+        "id": "steam:282140",
         "storeIds": {
             "steam": "282140",
             "gog": "1439487606",
@@ -1143,7 +1143,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 58,
+        "id": "steam:1944430",
         "storeIds": {
             "steam": "1944430",
             "gog": "1186009992",
@@ -1159,7 +1159,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 59,
+        "id": "steam:3042010",
         "storeIds": {
             "steam": "3042010"
         },
@@ -1173,7 +1173,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 60,
+        "id": "steam:3041920",
         "storeIds": {
             "steam": "3041920"
         },
@@ -1187,7 +1187,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 61,
+        "id": "steam:2983040",
         "storeIds": {
             "steam": "2983040"
         },
@@ -1201,7 +1201,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 62,
+        "id": "steam:413150",
         "storeIds": {
             "steam": "413150",
             "gog": "1453375253"
@@ -1216,7 +1216,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 63,
+        "id": "steam:2983070",
         "storeIds": {
             "steam": "2983070"
         },
@@ -1242,7 +1242,7 @@
         "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/titan-souls",
         "installers": [],
         "lastUpdated": "2026-12-01",
-        "id": 64
+        "id": "steam:297130"
     },
     {
         "storeIds": {
@@ -1259,10 +1259,10 @@
         "instructions": "Dagokizun sistema eragileran exekutagarria deskargatu:\r\nLinux, Windows edo MacOS (M1 eta gainontzekoak)\r\nExekutatu eta jokoaren instalazio direktorioa bilatuko du.\r\nAurkitzen badu, bertan instalatzeko proposatuko dizu.\r\nEz badu aurkitzen, zuk bilatzeko eskatuko dizu.\r\nJokoa non instalatuta dagoen dakienean, programak itzulpena instalatuko du.\r\nInstalazioa ongi joan bada, jokoan hizkuntza aldatzeko aukeren artean agertuko da Euskara.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/figment",
         "installers": [],
         "lastUpdated": "2026-12-01",
-        "id": 65
+        "id": "steam:493540"
     },
     {
-        "id": 66,
+        "id": "steam:2106670",
         "storeIds": {
             "steam": "2106670"
         },
@@ -1276,7 +1276,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 67,
+        "id": "steam:1931070",
         "storeIds": {
             "steam": "1931070"
         },
@@ -1290,7 +1290,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 68,
+        "id": "steam:1835190",
         "storeIds": {
             "steam": "1835190"
         },
@@ -1304,7 +1304,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 69,
+        "id": "steam:447150",
         "storeIds": {
             "steam": "447150",
             "gog": "1517967052",
@@ -1321,7 +1321,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 70,
+        "id": "steam:1244460",
         "storeIds": {
             "steam": "1244460",
             "epic": "70883ed009994efe86d00a5fb8f2b52e"
@@ -1347,10 +1347,10 @@
         "instructions": "Jaitsi instalatzailea eta jarraitu bertan agertzen diren pausoak.\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/super-hyperactive-ninja",
         "installers": [],
         "lastUpdated": "2026-12-01",
-        "id": 71
+        "id": "steam:743330"
     },
     {
-        "id": 72,
+        "id": "steam:559650",
         "storeIds": {
             "steam": "559650",
             "epic": "fdbd9987b8344d2ead326c7f18d6da0e"
@@ -1365,7 +1365,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 73,
+        "id": "steam:504230",
         "storeIds": {
             "steam": "504230",
             "epic": "Salt",
@@ -1381,7 +1381,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 74,
+        "id": "steam:2083210",
         "storeIds": {
             "steam": "2083210",
             "gog": "1886515539"
@@ -1396,7 +1396,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 75,
+        "id": "steam:2515290",
         "storeIds": {
             "steam": "2515290"
         },
@@ -1410,7 +1410,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 76,
+        "id": "steam:347160",
         "storeIds": {
             "steam": "347160",
             "gog": "1533118789",
@@ -1426,7 +1426,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 77,
+        "id": "steam:1934800",
         "storeIds": {
             "steam": "1934800",
             "gog": "1130198416",
@@ -1442,7 +1442,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 78,
+        "id": "steam:609490",
         "storeIds": {
             "steam": "609490",
             "gog": "1861202745",
@@ -1459,7 +1459,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 79,
+        "id": "steam:2485620",
         "storeIds": {
             "steam": "2485620"
         },
@@ -1473,7 +1473,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 80,
+        "id": "steam:2431330",
         "storeIds": {
             "steam": "2431330"
         },
@@ -1487,7 +1487,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 81,
+        "id": "steam:2431310",
         "storeIds": {
             "steam": "2431310"
         },
@@ -1501,7 +1501,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 82,
+        "id": "steam:2431320",
         "storeIds": {
             "steam": "2431320"
         },
@@ -1515,7 +1515,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 83,
+        "id": "steam:1285020",
         "storeIds": {
             "steam": "1285020",
             "gog": "1897057118",
@@ -1531,7 +1531,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 84,
+        "id": "steam:287980",
         "storeIds": {
             "steam": "287980",
             "gog": "1434554947",
@@ -1547,7 +1547,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 85,
+        "id": "steam:3041440",
         "storeIds": {
             "steam": "3041440",
             "itchio": "1704772"
@@ -1562,7 +1562,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 86,
+        "id": "steam:2103070",
         "storeIds": {
             "steam": "2103070"
         },
@@ -1576,7 +1576,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 87,
+        "id": "steam:3878360",
         "storeIds": {
             "steam": "3878360"
         },
@@ -1590,7 +1590,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 88,
+        "id": "steam:1872500",
         "storeIds": {
             "steam": "1872500"
         },
@@ -1604,7 +1604,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 89,
+        "id": "steam:2112520",
         "storeIds": {
             "steam": "2112520",
             "itchio": "59325"
@@ -1619,7 +1619,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 90,
+        "id": "steam:57300",
         "storeIds": {
             "steam": "57300",
             "gog": "1207659259",
@@ -1635,7 +1635,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 91,
+        "id": "steam:2018490",
         "storeIds": {
             "steam": "2018490"
         },
@@ -1649,7 +1649,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 92,
+        "id": "steam:1961260",
         "storeIds": {
             "steam": "1961260",
             "itchio": "2960783"
@@ -1664,7 +1664,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 93,
+        "id": "steam:1158370",
         "storeIds": {
             "steam": "1158370",
             "gog": "1772522891",
@@ -1680,7 +1680,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 94,
+        "id": "steam:1991570",
         "storeIds": {
             "steam": "1991570"
         },
@@ -1694,7 +1694,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 95,
+        "id": "steam:2076800",
         "storeIds": {
             "steam": "2076800"
         },
@@ -1708,7 +1708,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 96,
+        "id": "steam:1987120",
         "storeIds": {
             "steam": "1987120"
         },
@@ -1722,7 +1722,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 97,
+        "id": "steam:1981300",
         "storeIds": {
             "steam": "1981300"
         },
@@ -1736,7 +1736,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 98,
+        "id": "steam:2010170",
         "storeIds": {
             "steam": "2010170"
         },
@@ -1750,7 +1750,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 99,
+        "id": "steam:753640",
         "storeIds": {
             "steam": "753640",
             "epic": "Starfish"
@@ -1765,7 +1765,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 100,
+        "id": "steam:1243890",
         "storeIds": {
             "steam": "1243890",
             "gog": "1724426217",
@@ -1781,7 +1781,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 101,
+        "id": "steam:945360",
         "storeIds": {
             "steam": "945360",
             "epic": "963137e4c29d4c79a81323b8fab03a40",
@@ -1797,7 +1797,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 102,
+        "id": "steam:1229380",
         "storeIds": {
             "steam": "1229380",
             "gog": "1695476092",
@@ -1814,7 +1814,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 103,
+        "id": "steam:1662480",
         "storeIds": {
             "steam": "1662480"
         },
@@ -1828,7 +1828,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 104,
+        "id": "steam:1446880",
         "storeIds": {
             "steam": "1446880"
         },
@@ -1842,7 +1842,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 105,
+        "id": "steam:1291340",
         "storeIds": {
             "steam": "1291340",
             "gog": "1775735638",
@@ -1858,7 +1858,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 106,
+        "id": "steam:1667730",
         "storeIds": {
             "steam": "1667730"
         },
@@ -1872,7 +1872,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 107,
+        "id": "steam:1270080",
         "storeIds": {
             "steam": "1270080"
         },
@@ -1886,7 +1886,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 108,
+        "id": "steam:1639650",
         "storeIds": {
             "steam": "1639650"
         },
@@ -1900,7 +1900,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 109,
+        "id": "steam:1520510",
         "storeIds": {
             "steam": "1520510"
         },
@@ -1914,7 +1914,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 110,
+        "id": "steam:1346310",
         "storeIds": {
             "steam": "1346310"
         },
@@ -1941,10 +1941,10 @@
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
         "lastUpdated": "2026-12-01",
-        "id": 111
+        "id": "steam:1109820"
     },
     {
-        "id": 112,
+        "id": "steam:1581670",
         "storeIds": {
             "steam": "1581670"
         },
@@ -1958,7 +1958,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 113,
+        "id": "steam:1025430",
         "storeIds": {
             "steam": "1025430"
         },
@@ -1972,7 +1972,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 114,
+        "id": "steam:1284850",
         "storeIds": {
             "steam": "1284850"
         },
@@ -1986,7 +1986,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 115,
+        "id": "steam:1323410",
         "storeIds": {
             "steam": "1323410"
         },
@@ -2000,7 +2000,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 116,
+        "id": "steam:1210060",
         "storeIds": {
             "steam": "1210060"
         },
@@ -2014,7 +2014,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 117,
+        "id": "steam:1127400",
         "storeIds": {
             "steam": "1127400",
             "itchio": "140169"
@@ -2029,7 +2029,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 118,
+        "id": "steam:341800",
         "storeIds": {
             "steam": "341800"
         },
@@ -2043,7 +2043,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 119,
+        "id": "steam:543260",
         "storeIds": {
             "steam": "543260",
             "gog": "1606234979",
@@ -2059,7 +2059,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 120,
+        "id": "steam:690830",
         "storeIds": {
             "steam": "690830",
             "gog": "1446930743"
@@ -2074,7 +2074,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 121,
+        "id": "steam:296070",
         "storeIds": {
             "steam": "296070",
             "gog": "1207665583"
@@ -2089,7 +2089,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 122,
+        "id": "steam:1769170",
         "storeIds": {
             "steam": "1769170",
             "gog": "1441636983",
@@ -2105,7 +2105,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 123,
+        "id": "steam:627420",
         "storeIds": {
             "steam": "627420"
         },
@@ -2119,7 +2119,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 124,
+        "id": "steam:493180",
         "storeIds": {
             "steam": "493180"
         },
@@ -2133,7 +2133,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 125,
+        "id": "steam:217200",
         "storeIds": {
             "steam": "217200",
             "gog": "1462173886"
@@ -2148,7 +2148,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 126,
+        "id": "steam:250900",
         "storeIds": {
             "steam": "250900",
             "gog": "1205572215",
@@ -2164,7 +2164,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 127,
+        "id": "steam:1572920",
         "storeIds": {
             "steam": "1572920",
             "itchio": "349564"
@@ -2179,7 +2179,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 128,
+        "id": "steam:346110",
         "storeIds": {
             "steam": "346110",
             "epic": "aafc587fbf654758802c8e41e4fb3255"
@@ -2194,7 +2194,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 129,
+        "id": "steam:407530",
         "storeIds": {
             "steam": "407530"
         },
@@ -2208,7 +2208,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 130,
+        "id": "steam:26800",
         "storeIds": {
             "steam": "26800",
             "gog": "1461061433"
@@ -2223,7 +2223,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 131,
+        "id": "steam:258520",
         "storeIds": {
             "steam": "258520",
             "gog": "1207665373",
@@ -2239,7 +2239,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 132,
+        "id": "steam:400430",
         "storeIds": {
             "steam": "400430",
             "gog": "1442218265",
@@ -2255,7 +2255,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 133,
+        "id": "steam:270880",
         "storeIds": {
             "steam": "270880"
         },
@@ -2269,7 +2269,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 134,
+        "id": "steam:1536610",
         "storeIds": {
             "steam": "1536610",
             "gog": "1293297882"
@@ -2284,7 +2284,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 135,
+        "id": "steam:32370",
         "storeIds": {
             "steam": "32370",
             "gog": "1207666283"
@@ -2299,7 +2299,7 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": 136,
+        "id": "steam:227300",
         "storeIds": {
             "steam": "227300"
         },
@@ -2324,7 +2324,7 @@
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara batua, zuberera edo bizkaiera jokoaren aukeretan.",
         "installers": [],
         "lastUpdated": "2026-12-06",
-        "id": 137
+        "id": "steam:4133980"
     },
     {
         "storeIds": {
@@ -2338,7 +2338,7 @@
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
         "lastUpdated": "2026-12-06",
-        "id": 138
+        "id": "steam:2418530"
     },
     {
         "storeIds": {
@@ -2353,7 +2353,7 @@
         "instructions": "",
         "installers": [],
         "lastUpdated": "2026-12-06",
-        "id": 139
+        "id": "steam:232770"
     },
     {
         "storeIds": {
@@ -2368,7 +2368,7 @@
         "instructions": "",
         "installers": [],
         "lastUpdated": "2026-12-06",
-        "id": 140
+        "id": "steam:287310"
     },
     {
         "storeIds": {
@@ -2396,6 +2396,6 @@
             }
         ],
         "lastUpdated": "2026-12-08",
-        "id": 141
+        "id": "steam:218740"
     }
 ]

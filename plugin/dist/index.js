@@ -988,7 +988,7 @@ function updateRegistryFromData(silent = false) {
     for (const { appId: steamId, game } of found.values()) {
         const existing = reg.get(steamId);
         if (!existing) {
-            reg.set(steamId, { id: game.id, steamId, lastUpdated: game.lastUpdated, state: 'discovered' });
+            reg.set(steamId, { steamId, lastUpdated: game.lastUpdated, state: 'discovered' });
             newTitles.push(game.title);
         }
         else if (existing.state === 'missing') {
@@ -1310,7 +1310,18 @@ function withTimeout(p, ms, label) {
         p.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); });
     });
 }
-async function startInstaller(installer, steamId) {
+/** Tell the API one of the game's installers was downloaded (it counts
+ *  downloads per game). Best effort: never waited for, errors ignored.
+ *  Sent as a form, not JSON, so the browser needs no CORS preflight. */
+function reportDownload(gameId) {
+    if (!gameId)
+        return;
+    fetch(`${API_BASE}/stats/download`, {
+        method: "POST",
+        body: new URLSearchParams({ hub: "hub-ofiziala", id: gameId }),
+    }).catch(() => { });
+}
+async function startInstaller(installer, steamId, gameId) {
     const current = installProgress.get(steamId);
     if (current && current.phase !== 'done')
         return; // already in progress
@@ -1382,6 +1393,7 @@ async function startInstaller(installer, steamId) {
             }
             // 'retry': loop and download again
         }
+        reportDownload(gameId);
         const cwd = localPath.substring(0, localPath.lastIndexOf('/'));
         const kind = installer.type === 'app' ? 'app' : 'shell';
         let command;
@@ -1749,7 +1761,7 @@ function InstallPopup({ game, steamId, onClose }) {
                                                 borderTop: `1px solid ${blueBorder}`,
                                                 boxShadow: `0 2px 12px rgba(0, 155, 255, 0.12)`,
                                                 background: blueFaint,
-                                            }, children: [SP_JSX.jsx("p", { style: { margin: 0, color: blueAccent, fontWeight: "bold", fontSize: "0.95em" }, children: installer.label }), installer.description && (SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.85em" }, children: installer.description })), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-install-btn", preferredFocus: idx === 0, onClick: () => startInstaller(installer, steamId), style: { ...actionBtnStyle, marginTop: "auto", cursor: "pointer" }, children: "INSTALATU" })] }, idx))) })] }))] }))] })] }));
+                                            }, children: [SP_JSX.jsx("p", { style: { margin: 0, color: blueAccent, fontWeight: "bold", fontSize: "0.95em" }, children: installer.label }), installer.description && (SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.85em" }, children: installer.description })), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-install-btn", preferredFocus: idx === 0, onClick: () => startInstaller(installer, steamId, game.id), style: { ...actionBtnStyle, marginTop: "auto", cursor: "pointer" }, children: "INSTALATU" })] }, idx))) })] }))] }))] })] }));
 }
 // --- Badge (injected into game header via route patch) ---
 function InlineGameBadge({ steamId }) {

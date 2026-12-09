@@ -325,6 +325,7 @@ td .t { font-family: var(--f-mono); font-size: 0.78rem; color: var(--ink-soft); 
   vertical-align: 1px;
 }
 .tag.get { background: var(--accent-soft); color: var(--accent); }
+.tag.post { background: var(--green-soft); color: var(--green); }
 .tag.shell { background: var(--green-soft); color: var(--green); }
 .tag.app { background: var(--accent-soft); color: var(--accent); }
 .tag.exe { background: var(--red-soft); color: var(--red); }

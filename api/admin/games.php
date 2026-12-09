@@ -36,13 +36,6 @@ function save_games($games) {
     return file_put_contents($DATA_FILE, json_encode(array_values($games), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 }
 
-function next_id($games) {
-    $maxId = 0;
-    foreach ($games as $g) {
-        if (isset($g['id']) && $g['id'] > $maxId) $maxId = $g['id'];
-    }
-    return $maxId + 1;
-}
 
 // Download the file at $url and return its SHA-256 (hex), or null on failure.
 // The file is streamed straight into the hash, so large files are never held in memory.
@@ -108,11 +101,86 @@ $STORES = [
     'itchio' => ['itch.io',  'game ID',         '2295033'],
 ];
 
+// Help panel next to each store's ID field (the "?" icon): where to find the ID.
+// [title, HTML body]. Written here, never from user input.
+$STORE_HELP = [
+    'steam' => ['Nola aurkitu Steam-eko joko baten IDa', <<<'HTML'
+<ol>
+  <li>Ireki nabigatzailea eta sartu jokoaren orrira Steam-eko dendan: <a href="https://store.steampowered.com/" target="_blank" rel="noopener">store.steampowered.com</a>.</li>
+  <li>Begiratu helbide-barrari. Helbideak itxura hau du:<br><code>store.steampowered.com/app/<b>367520</b>/Hollow_Knight/</code></li>
+  <li><code>/app/</code> ondorengo zenbakia da IDa: adibide honetan, <b>367520</b>.</li>
+</ol>
+<p class="help-note">Saiatu zara lehenengo jokoaren izena idatzita bilatzen? Automatikoki bilatuko ditu denda guztietako IDak.</p>
+HTML],
+    'gog' => ['Nola aurkitu GOG-eko joko baten IDa', <<<'HTML'
+<ol>
+  <li>Ireki nabigatzailea eta sartu GOG Database webgunera: <a href="https://www.gogdb.org/" target="_blank" rel="noopener">gogdb.org</a>.</li>
+  <li>Bilatu jokoaren izena eta ireki jokoaren fitxa. Egiaztatu mota <i>Game</i> dela, ez <i>DLC</i> edo <i>Pack</i>.</li>
+  <li>IDa fitxaren helbidean dago:<br><code>gogdb.org/product/<b>1308320804</b></code></li>
+</ol>
+<p class="help-note">Saiatu zara lehenengo jokoaren izena idatzita bilatzen? Automatikoki bilatuko ditu denda guztietako IDak.</p>
+HTML],
+    'epic' => ['Nola aurkitu Epic-eko joko baten IDa', <<<'HTML'
+<ol>
+  <li>Ireki nabigatzailea eta sartu EGDATA webgunera: <a href="https://egdata.app/" target="_blank" rel="noopener">egdata.app</a>.</li>
+  <li>Bertan, ireki itemen zerrenda (<i>Items</i>). Aukeratu jokoaren item exekutagarria (ez soinu-banda, DLCa, mugikorreko bertsioa edo <i>Staging</i> itemak).</li>
+  <li>Item horren argitalpen-informazioko <i>App ID</i> datua da behar duzuna.</li>
+</ol>
+<p class="help-note">Saiatu zara lehenengo jokoaren izena idatzita bilatzen? Automatikoki bilatuko ditu denda guztietako IDak.</p>
+HTML],
+    'itchio' => ['Nola aurkitu itch.io-ko joko baten IDa', <<<'HTML'
+<ol>
+  <li>Ireki nabigatzailea eta sartu jokoaren orrira itch.io-n: <a href="https://itch.io/games" target="_blank" rel="noopener">itch.io</a>.</li>
+  <li>Ikusi orriaren iturburu-kodea: <kbd>Ctrl</kbd>+<kbd>U</kbd>, edo eskuineko botoia → «Ikusi orriaren iturburu-kodea».</li>
+  <li>Bilatu <code>itch:path</code> (<kbd>Ctrl</kbd>+<kbd>F</kbd>). Lerro hau aurkituko duzu:<br><code>&lt;meta name="itch:path" content="games/<b>2814184</b>"&gt;</code></li>
+  <li><code>games/</code> ondorengo zenbakia da IDa: adibide honetan, <b>2814184</b>.</li>
+</ol>
+<p class="help-note">Saiatu zara lehenengo jokoaren izena idatzita bilatzen? Automatikoki bilatuko ditu denda guztietako IDak.</p>
+HTML],
+];
+
 // The game's store identifiers. Old entries only have "steamId".
 function game_store_ids($g) {
     $ids = is_array($g['storeIds'] ?? null) ? $g['storeIds'] : [];
     if (!isset($ids['steam']) && !empty($g['steamId'])) $ids = ['steam' => (string)$g['steamId']] + $ids;
     return $ids;
+}
+
+// A game's id: "<store>:<id in that store>" for its first store, in $STORES
+// order (steam, gog, epic, itchio), e.g. "steam:367520". Set when the game is
+// created and kept: only recomputed if the id of the store it was made from
+// changes or is removed (it was wrong, so it must not stay taken).
+function game_id_for($storeIds) {
+    global $STORES;
+    $order = array_merge(array_keys($STORES), array_diff(array_keys($storeIds), array_keys($STORES)));
+    foreach ($order as $store) {
+        if (isset($storeIds[$store]) && $storeIds[$store] !== '') return $store . ':' . $storeIds[$store];
+    }
+    return null;
+}
+
+// The id to save for a game being updated from $oldId with $storeIds.
+function updated_game_id($oldId, $storeIds) {
+    $parts = explode(':', (string)$oldId, 2);
+    if (count($parts) === 2 && isset($storeIds[$parts[0]]) && (string)$storeIds[$parts[0]] === $parts[1]) return $oldId;
+    return game_id_for($storeIds);
+}
+
+// The game (other than $exceptId) that already has $id, or null.
+function game_with_id($games, $id, $exceptId = null) {
+    foreach ($games as $g) {
+        $gid = (string)($g['id'] ?? '');
+        if ($gid === $id && $gid !== $exceptId) return $g;
+    }
+    return null;
+}
+
+// Download counts the plugin reports (see POST /api/stats/download in ../index.php):
+// {"steam:367520": 42, …}, keyed by game id.
+function load_download_counts() {
+    $content = @file_get_contents(__DIR__ . '/../stats/downloads.json');
+    $counts = $content !== false ? json_decode($content, true) : null;
+    return is_array($counts) ? $counts : [];
 }
 
 // Store identifiers from the form, in $STORES order. Identifiers of stores
@@ -177,8 +245,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $games = load_games();
 
     if ($action === 'delete') {
-        $id = (int)($_POST['id'] ?? 0);
-        $games = array_filter($games, fn($g) => $g['id'] !== $id);
+        $id = (string)($_POST['id'] ?? '');
+        $games = array_filter($games, fn($g) => (string)($g['id'] ?? '') !== $id);
         save_games($games);
         header('Location: games.php?source=' . $sourceIndex . '&msg=' . urlencode("Jokoa ezabatuta."));
         exit;
@@ -186,9 +254,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'add' || $action === 'update') {
         @set_time_limit(0); // downloading installers to checksum them can take a while
         $previousIds = [];
+        $updId = null;
         if ($action === 'update') {
-            $updId = (int)($_POST['id'] ?? 0);
-            foreach ($games as $g) if (($g['id'] ?? null) === $updId) { $previousIds = game_store_ids($g); break; }
+            $updId = (string)($_POST['id'] ?? '');
+            foreach ($games as $g) if ((string)($g['id'] ?? '') === $updId) { $previousIds = game_store_ids($g); break; }
         }
         $storeIds = collect_store_ids($previousIds);
         $game = [
@@ -203,30 +272,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'lastUpdated' => trim($_POST['lastUpdated'] ?? date('Y-m-d')),
         ];
 
-        if (!$storeIds || $checksumErrors) {
+        $gameId = !$storeIds ? null : ($action === 'update' ? updated_game_id($updId, $storeIds) : game_id_for($storeIds));
+        $sameId = $gameId !== null ? game_with_id($games, $gameId, $updId) : null;
+
+        if (!$storeIds || $checksumErrors || $sameId) {
             // Do not save: re-render the form with the submitted data and the error.
             $error = !$storeIds
                 ? "Ez da gorde. Gutxienez denda bateko IDa behar da (Steam, GOG…)."
-                : "Ez da gorde. Ezin izan da fitxategia deskargatu checksum-a kalkulatzeko: "
-                  . implode(', ', array_keys($checksumErrors));
+                : ($sameId
+                    ? "Ez da gorde. Badago $gameId IDa duen beste joko bat fitxategi honetan: " . ($sameId['title'] ?? '') . "."
+                    : "Ez da gorde. Ezin izan da fitxategia deskargatu checksum-a kalkulatzeko: "
+                      . implode(', ', array_keys($checksumErrors)));
             $failedGame = $game;
-            if ($action === 'update') $failedGame['id'] = (int)($_POST['id'] ?? 0);
+            if ($action === 'update') $failedGame['id'] = $updId;
             $failedIsUpdate = ($action === 'update');
         } elseif ($action === 'add') {
-            $game['id'] = next_id($games);
+            $game['id'] = $gameId;
             $games[] = $game;
-            $success = "Jokoa gehituta (id: {$game['id']}).";
+            $success = "Jokoa gehituta (id: $gameId).";
         } else {
-            $id = (int)($_POST['id'] ?? 0);
-            $game['id'] = $id;
+            $game['id'] = $gameId;
             foreach ($games as &$g) {
-                if ($g['id'] === $id) { $g = $game; break; }
+                if ((string)($g['id'] ?? '') === $updId) { $g = $game; break; }
             }
             unset($g);
-            $success = "Jokoa eguneratuta.";
+            $success = $gameId === $updId
+                ? "Jokoa eguneratuta."
+                : "Jokoa eguneratuta. IDa aldatu da ($updId → $gameId): deskargak zerotik kontatuko dira.";
         }
 
-        if ($storeIds && !$checksumErrors) {
+        if ($storeIds && !$checksumErrors && !$sameId) {
             save_games($games);
             header('Location: games.php?source=' . $sourceIndex . '&msg=' . urlencode($success));
             exit;
@@ -235,13 +310,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $games = load_games();
-usort($games, fn($a, $b) => ($a['id'] ?? 0) <=> ($b['id'] ?? 0));
+usort($games, fn($a, $b) => strnatcasecmp($a['title'] ?? '', $b['title'] ?? ''));
+$downloadCounts = load_download_counts();
 
 $editGame = null;
 if (isset($_GET['edit'])) {
-    $editId = (int)$_GET['edit'];
+    $editId = (string)$_GET['edit'];
     foreach ($games as $g) {
-        if ($g['id'] === $editId) { $editGame = $g; break; }
+        if ((string)($g['id'] ?? '') === $editId) { $editGame = $g; break; }
     }
 }
 
@@ -318,12 +394,12 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 
 <!-- ADD / EDIT FORM -->
 <details class="card form-card"<?= ($editGame || isset($failedGame)) ? ' open' : '' ?>>
-  <summary><h2><?= $editGame ? 'Jokoa editatu (id: ' . $editGame['id'] . ')' : 'Joko berria gehitu' ?></h2></summary>
+  <summary><h2><?= $editGame ? 'Jokoa editatu (id: ' . htmlspecialchars($editGame['id']) . ')' : 'Joko berria gehitu' ?></h2></summary>
   <form method="POST" action="games.php" id="game-form">
     <input type="hidden" name="action" value="<?= $editGame ? 'update' : 'add' ?>">
     <input type="hidden" name="source" value="<?= $sourceIndex ?>">
     <?php if ($editGame): ?>
-      <input type="hidden" name="id" value="<?= $editGame['id'] ?>">
+      <input type="hidden" name="id" value="<?= htmlspecialchars($editGame['id']) ?>">
     <?php endif; ?>
 
     <div class="field game-search">
@@ -339,18 +415,31 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 
     <?php $formStoreIds = is_array($formGame) ? game_store_ids($formGame) : []; ?>
     <div class="field">
-      <label>Denden IDak (storeIds)</label>
+      <label>Denden IDak *</label>
       <div class="row">
         <?php foreach ($STORES as $store => [$name, $what, $example]): ?>
           <div class="field">
-            <label for="store-<?= $store ?>"><?= $name ?> <small>(<?= $what ?>)</small></label>
+            <div class="store-label">
+              <label for="store-<?= $store ?>"><?= $name ?></label>
+              <?php if (isset($STORE_HELP[$store])): [$helpTitle, $helpBody] = $STORE_HELP[$store]; ?>
+                <div class="help">
+                  <button type="button" class="help-btn" aria-label="<?= htmlspecialchars($helpTitle) ?>" aria-describedby="help-<?= $store ?>">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+                  </button>
+                  <div class="help-panel" id="help-<?= $store ?>">
+                    <p class="help-title"><?= htmlspecialchars($helpTitle) ?></p>
+                    <?= $helpBody ?>
+                  </div>
+                </div>
+              <?php endif; ?>
+            </div>
             <input type="text" id="store-<?= $store ?>" name="storeIds[<?= $store ?>]" class="mono store-id"
-                   value="<?= htmlspecialchars($formStoreIds[$store] ?? '') ?>" placeholder="<?= htmlspecialchars($example) ?>">
+                   value="<?= htmlspecialchars($formStoreIds[$store] ?? '') ?>">
             <p class="store-status" id="store-status-<?= $store ?>"></p>
           </div>
         <?php endforeach; ?>
       </div>
-      <p class="hint">Gutxienez bat. Deck-eko pluginak Steam-ekoa erabiltzen du. Automatikoki betetakoak egiaztatu gorde aurretik.</p>
+      <p class="hint">* Gutxienez bat beharrezkoa da.</p>
     </div>
 
     <div class="row">
@@ -367,20 +456,20 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
     <div class="field">
       <label>Ezaugarriak</label>
       <div class="check-group">
-        <label><input type="checkbox" name="official" <?= !empty($formGame['official']) ? 'checked' : '' ?>> Official</label>
-        <label><input type="checkbox" name="dlc"      <?= !empty($formGame['dlc'])      ? 'checked' : '' ?>> DLC</label>
-        <label><input type="checkbox" name="demo"     <?= !empty($formGame['demo'])     ? 'checked' : '' ?>> Demo</label>
+        <label><input type="checkbox" name="official" <?= !empty($formGame['official']) ? 'checked' : '' ?>> Itzulpen ofiziala</label>
+        <label><input type="checkbox" name="dlc"      <?= !empty($formGame['dlc'])      ? 'checked' : '' ?>> DLCa</label>
+        <label><input type="checkbox" name="demo"     <?= !empty($formGame['demo'])     ? 'checked' : '' ?>> Demoa</label>
       </div>
     </div>
 
     <div class="field">
-      <label>Argibideak (instructions)</label>
+      <label>Argibideak</label>
       <textarea name="instructions" rows="2"><?= htmlspecialchars($formGame['instructions'] ?? '') ?></textarea>
     </div>
 
     <!-- INSTALLERS -->
     <div class="field">
-      <label>Instalatzaileak (installers)</label>
+      <label>Instalatzaileak</label>
       <div id="installers-list"></div>
       <button type="button" class="btn btn-add btn-small" onclick="addInstaller()">+ Instalatzaile berria</button>
     </div>
@@ -419,17 +508,13 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
   <table>
     <thead>
       <tr>
-        <th>ID</th>
-        <th>Steam ID</th>
-        <th>Beste dendak</th>
         <th>Titulua</th>
+        <th>Dendak</th>
         <th>Egilea</th>
-        <th>Off.</th>
-        <th>DLC</th>
-        <th>Demo</th>
-        <th>Inst.</th>
+        <th>Ofi.</th>
         <th>Plataformak</th>
-        <th>Eguneratuta</th>
+        <th>Noiz eguner.</th>
+        <th title="Pluginak deskargatu dituen instalatzaileak, instalatzaile guztienak batera">Desk.</th>
         <th>Ekintzak</th>
       </tr>
     </thead>
@@ -445,29 +530,26 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
             empty($g['installers']) ? 'noinst' : '',
         ]);
         $gStoreIds = game_store_ids($g);
-        $otherStores = array_diff_key($gStoreIds, ['steam' => true]);
-        $search = implode(' ', array_merge([$g['id'] ?? '', $g['title'] ?? '', $g['author'] ?? ''], array_values($gStoreIds), array_keys($otherStores)));
+        // $STORES order first (Steam, GOG, Epic, itch.io), then stores the form doesn't know
+        $gStoreIds = array_merge(array_intersect_key(array_flip(array_keys($STORES)), $gStoreIds), $gStoreIds);
+        $search = implode(' ', array_merge([$g['id'] ?? '', $g['title'] ?? '', $g['author'] ?? ''], array_values($gStoreIds), array_keys($gStoreIds)));
     ?>
       <tr data-search="<?= htmlspecialchars($search) ?>"
           data-flags="<?= implode(' ', $flags) ?>"
           data-platforms="<?= implode(' ', $gPlatforms) ?>">
-        <td class="num"><?= $g['id'] ?></td>
-        <td class="mono"><?= htmlspecialchars($gStoreIds['steam'] ?? '') ?></td>
-        <td class="platforms"><?php foreach ($otherStores as $store => $sid): ?><span class="badge badge-platform" title="<?= htmlspecialchars($sid) ?>"><?= htmlspecialchars($STORES[$store][0] ?? $store) ?></span><?php endforeach; ?></td>
         <td><?= htmlspecialchars($g['title'] ?? '') ?></td>
+        <td class="platforms"><?php foreach ($gStoreIds as $store => $sid): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars($sid) ?>"><?= htmlspecialchars($STORES[$store][0] ?? $store) ?></span><?php endforeach; ?></td>
         <td><?= htmlspecialchars($g['author'] ?? '') ?></td>
         <td><?= !empty($g['official']) ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
-        <td><?= !empty($g['dlc'])      ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
-        <td><?= !empty($g['demo'])     ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
-        <td class="num"><?= count($g['installers'] ?? []) ?></td>
         <td class="platforms"><?php foreach ($gPlatforms as $pl): ?><span class="badge badge-platform"><?= $pl ?></span><?php endforeach; ?></td>
         <td class="mono"><?= htmlspecialchars($g['lastUpdated'] ?? '') ?></td>
+        <td class="num"><?= (int)($downloadCounts[$g['id'] ?? ''] ?? 0) ?></td>
         <td class="actions">
-          <a href="games.php?source=<?= $sourceIndex ?>&edit=<?= $g['id'] ?>" class="btn btn-secondary btn-icon" title="Editatu" aria-label="Editatu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+          <a href="games.php?source=<?= $sourceIndex ?>&edit=<?= urlencode($g['id'] ?? '') ?>" class="btn btn-secondary btn-icon" title="Editatu" aria-label="Editatu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
           <form method="POST" action="games.php" onsubmit="return confirm('Ziur zaude?')">
             <input type="hidden" name="action" value="delete">
             <input type="hidden" name="source" value="<?= $sourceIndex ?>">
-            <input type="hidden" name="id" value="<?= $g['id'] ?>">
+            <input type="hidden" name="id" value="<?= htmlspecialchars($g['id'] ?? '') ?>">
             <button type="submit" class="btn btn-danger btn-icon" title="Ezabatu" aria-label="Ezabatu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
           </form>
         </td>
@@ -512,20 +594,20 @@ function addInstaller(data) {
       <div class="installer-body" id="installer-body-${idx}">
         <div class="row">
           <div class="field">
-            <label>Mota (type)</label>
+            <label>Mota</label>
             <select name="installers[${idx}][type]">
               <option value="shell" ${(d.type||'shell')==='shell'?'selected':''}>shell</option>
               <option value="app" ${d.type==='app'?'selected':''}>app (exekutagarria, GUI)</option>
             </select>
           </div>
           <div class="field" style="flex:3">
-            <label>Etiketa (label)</label>
+            <label>Etiketa</label>
             <input type="text" name="installers[${idx}][label]" value="${escAttr(d.label||'')}"
                    oninput="updateInstallerLabel(${idx}, this.value)" placeholder="Instalatu gaztelania ordezkatuta">
           </div>
         </div>
         <div class="field platforms-field">
-          <label>Plataformak (platforms)</label>
+          <label>Plataformak</label>
           <div class="check-group">${platformChecks}
           </div>
           <p class="hint">Non exekuta daiteke instalatzailea? Markatu dagozkion guztiak; gailu horietan bakarrik agertuko da.<br>
@@ -535,23 +617,23 @@ function addInstaller(data) {
             Bash script hutsa bada, bi Linux aukerak markatu. Programa exekutagarri bat deskargatzen badu (adb. ItzulTool), markatu programa horren bertsioa duten plataformak bakarrik.</p>
         </div>
         <div class="field">
-          <label>Deskribapena (description)</label>
+          <label>Deskribapena</label>
           <input type="text" name="installers[${idx}][description]" value="${escAttr(d.description||'')}"
                  placeholder="Ordezkatu gaztelaniazko bertsioa">
         </div>
         <div class="field">
-          <label>URL</label>
+          <label>URLa</label>
           <input type="text" name="installers[${idx}][url]" value="${escAttr(d.url||'')}"
                  placeholder="https://ibaios.eus/itzulpenak/.../script.sh">
           <div class="checksum">SHA-256: ${d.checksum ? escHtml(d.checksum) : '(gordetzean kalkulatuko da)'}</div>
         </div>
         <div class="field">
-          <label>Komandoa (command)</label>
+          <label>Komandoa</label>
           <input type="text" name="installers[${idx}][command]" value="${escAttr(d.command||'')}"
                  placeholder="bash ./script.sh es \$(gamedir)/Data">
         </div>
         <div class="field">
-          <label>Instalatu ondorengo argibideak (postInstallInstructions)</label>
+          <label>Instalatu ondorengo argibideak</label>
           <textarea name="installers[${idx}][postInstallInstructions]" rows="3">${escHtml(d.postInstallInstructions||'')}</textarea>
         </div>
       </div>
@@ -814,6 +896,40 @@ INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));
     } catch {}
     [text, flag, platform].forEach(el => el.addEventListener('input', apply));
     apply();
+})();
+
+// Help panels ("?" next to each store's ID): open leftwards when there's
+// no room for them on the right. Escape closes a panel opened with the keyboard.
+document.querySelectorAll('.help').forEach(help => {
+    const place = () => {
+        const width = Math.min(380, window.innerWidth - 32);
+        help.classList.toggle('align-right', help.getBoundingClientRect().left + width > window.innerWidth - 16);
+    };
+    help.addEventListener('mouseenter', place);
+    help.addEventListener('focusin', place);
+    help.addEventListener('keydown', e => { if (e.key === 'Escape') document.activeElement.blur(); });
+});
+
+// Tooltip for [data-tip] (the store's id on each store label in the list).
+// Fixed position, so .table-wrap's scrolling box doesn't cut it off.
+(function () {
+    const tip = document.createElement('div');
+    tip.className = 'tooltip';
+    tip.hidden = true;
+    document.body.appendChild(tip);
+
+    document.addEventListener('mouseover', e => {
+        const el = e.target.closest('[data-tip]');
+        if (!el) { tip.hidden = true; return; }
+        tip.textContent = el.dataset.tip;
+        tip.hidden = false;
+        const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
+        const left = Math.min(Math.max(4, r.left + r.width / 2 - t.width / 2), window.innerWidth - t.width - 4);
+        const top = r.top - t.height - 6 >= 4 ? r.top - t.height - 6 : r.bottom + 6; // above, or below if no room
+        tip.style.left = left + 'px';
+        tip.style.top = top + 'px';
+    });
+    window.addEventListener('scroll', () => { tip.hidden = true; }, true);
 })();
 </script>
 

@@ -31,10 +31,10 @@
             }
         ],
         "lastUpdated": "2026-03-14",
-        "id": 1
+        "id": "steam:367520"
     },
     {
-        "id": 3,
+        "id": "steam:239030",
         "storeIds": {
             "steam": "239030",
             "gog": "1207659209"
@@ -72,7 +72,7 @@
             }
         ],
         "lastUpdated": "2026-01-30",
-        "id": 5
+        "id": "steam:314660"
     },
     {
         "storeIds": {
@@ -107,7 +107,7 @@
             }
         ],
         "lastUpdated": "2026-03-12",
-        "id": 6
+        "id": "steam:894020"
     },
     {
         "storeIds": {
@@ -142,7 +142,7 @@
             }
         ],
         "lastUpdated": "2026-03-15",
-        "id": 7
+        "id": "steam:257850"
     },
     {
         "storeIds": {
@@ -166,7 +166,7 @@
             }
         ],
         "lastUpdated": "2026-03-15",
-        "id": 8
+        "id": "steam:399820"
     },
     {
         "storeIds": {
@@ -200,7 +200,7 @@
             }
         ],
         "lastUpdated": "2026-03-11",
-        "id": 9
+        "id": "steam:653530"
     },
     {
         "storeIds": {
@@ -235,7 +235,7 @@
             }
         ],
         "lastUpdated": "2026-03-14",
-        "id": 10
+        "id": "steam:304430"
     },
     {
         "storeIds": {
@@ -286,7 +286,7 @@
             }
         ],
         "lastUpdated": "2026-03-11",
-        "id": 11
+        "id": "steam:1262350"
     },
     {
         "storeIds": {
@@ -340,7 +340,7 @@
             }
         ],
         "lastUpdated": "2026-03-11",
-        "id": 12
+        "id": "steam:553420"
     },
     {
         "storeIds": {
@@ -373,10 +373,10 @@
             }
         ],
         "lastUpdated": "2026-03-09",
-        "id": 13
+        "id": "steam:880940"
     },
     {
-        "id": 14,
+        "id": "steam:234900",
         "storeIds": {
             "steam": "234900",
             "gog": "1207659192",
@@ -414,7 +414,7 @@
             }
         ],
         "lastUpdated": "2026-03-12",
-        "id": 15
+        "id": "steam:1390350"
     },
     {
         "storeIds": {
@@ -449,10 +449,10 @@
             }
         ],
         "lastUpdated": "2026-03-11",
-        "id": 16
+        "id": "steam:837470"
     },
     {
-        "id": 17,
+        "id": "steam:1660960",
         "storeIds": {
             "steam": "1660960",
             "gog": "1811960732"
@@ -489,7 +489,7 @@
             }
         ],
         "lastUpdated": "2026-11-13",
-        "id": 18
+        "id": "steam:115800"
     },
     {
         "storeIds": {
@@ -515,7 +515,7 @@
             }
         ],
         "lastUpdated": "2026-07-17",
-        "id": 19
+        "id": "steam:1337010"
     },
     {
         "storeIds": {
@@ -542,6 +542,6 @@
             }
         ],
         "lastUpdated": "2026-10-30",
-        "id": 20
+        "id": "steam:1055540"
     }
 ]

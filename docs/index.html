@@ -299,7 +299,7 @@ bash ./hollow-knight-eu.sh
     <div class="chapter-head">
       <span class="chapter-num">3 / 7</span>
       <h2>APIa</h2>
-      <p>PHP fitxategi bakarra (<code>index.php</code>). Irakurtzeko bakarrik: <code>GET</code> eskaerak, JSON erantzunak.</p>
+      <p>PHP fitxategi bakarra (<code>index.php</code>). Irakurtzeko da: <code>GET</code> eskaerak, JSON erantzunak. Salbuespen bakarra deskargen kontaketa da (<code>POST</code>).</p>
     </div>
 
     <ul class="points">
@@ -318,7 +318,8 @@ bash ./hollow-knight-eu.sh
           <tr><td><span class="tag get">GET</span> <code>/api/files</code></td><td><code>data/</code> karpetako JSON fitxategiak.</td></tr>
           <tr><td><span class="tag get">GET</span> <code>/api/hub/:huba</code></td><td>Hub-aren iturri guztietako jokoak, batuta. <b>Pluginak hau erabiltzen du.</b></td></tr>
           <tr><td><span class="tag get">GET</span> <code>/api/data/:fitxategia</code></td><td>Fitxategi bateko joko guztiak.</td></tr>
-          <tr><td><span class="tag get">GET</span> <code>/api/data/:fitxategia/:id</code></td><td>Joko bakarra, <code>id</code> bidez.</td></tr>
+          <tr><td><span class="tag get">GET</span> <code>/api/data/:fitxategia/:id</code></td><td>Joko bakarra, <code>id</code> bidez (adib. <code>steam:367520</code>).</td></tr>
+          <tr><td><span class="tag post">POST</span> <code>/api/stats/download</code></td><td>Pluginak jokoaren instalatzaile bat deskargatu duela jakinarazten du. Formularioko eremuak: <code>id</code> eta <code>hub</code> (lehenetsia: <code>hub-ofiziala</code>). Hub-ean dauden jokoak bakarrik kontatzen dira, joko bakoitzeko kopuru bat, eta <code>stats/downloads.json</code> fitxategian gordetzen dira (ezin da webetik ikusi). games.php-ko <b>Desk.</b> zutabean agertzen dira.</td></tr>
         </tbody>
       </table>
     </div>
@@ -377,7 +378,7 @@ bash ./hollow-knight-eu.sh
       <table>
         <thead><tr><th>Eremua</th><th>Mota</th><th>Zertarako</th></tr></thead>
         <tbody>
-          <tr><td><code>id</code></td><td><span class="t">zenbakia</span></td><td>Identifikatzailea fitxategi barruan. Automatikoa.</td></tr>
+          <tr><td><code>id</code></td><td><span class="t">testua</span></td><td>Jokoaren identifikatzailea: <code>denda:IDa</code>, jokoa saltzen duen lehen dendarena, ordena honetan: steam, gog, epic, itchio (adib. <code>steam:367520</code>, edo Steam-en ez badago, <code>gog:1308320804</code>). games.php-k sortzen du jokoa gehitzean, eta ez da aldatzen, nahiz eta gero beste denda bat gehitu. IDa sortu zuen dendaren IDa aldatzen edo kentzen bada (oker zegoelako), berriz sortzen da, eta jokoaren deskargak zerotik kontatzen dira. Joko berak ID bera du hub guztietan.</td></tr>
           <tr><td><code>storeIds</code></td><td><span class="t">objektua</span></td><td>Jokoaren IDa saltzen duen denda bakoitzean: <code>steam</code> (App IDa), <code>gog</code> (produktuaren IDa), <code>epic</code> (Legendary-ren <i>app_name</i>-a, adib. Celeste-rena <code>Salt</code>) eta <code>itchio</code> (<code>itch:path</code> metadatuko <i>game</i> IDa). Denda batean ez badago, ez da gakoa jartzen. <b>Gakoa:</b> <code>steam</code>-ekin lotzen da jokoa Deck-eko liburutegiarekin; gainerakoak etorkizunerako dira.</td></tr>
           <tr><td><code>steamId</code></td><td><span class="t">testua</span></td><td><b>Zaharkitua.</b> Fitxategietan ez da gordetzen; APIak <code>storeIds.steam</code>-etik kopiatzen du, pluginaren bertsio zaharrek ere funtziona dezaten. <code>storeIds</code> gabeko sarrera zaharretan, <code>storeIds.steam</code> bihurtzen da.</td></tr>
           <tr><td><code>title</code></td><td><span class="t">testua</span></td><td>Jokoaren izena, jakinarazpenetan erakusteko.</td></tr>
@@ -409,7 +410,7 @@ bash ./hollow-knight-eu.sh
     </div>
 
 <pre class="code"><code>{
-  <span class="k">"id"</span>: 1,
+  <span class="k">"id"</span>: <span class="s">"steam:367520"</span>,
   <span class="k">"storeIds"</span>: { <span class="k">"steam"</span>: <span class="s">"367520"</span>, <span class="k">"gog"</span>: <span class="s">"1308320804"</span> },
   <span class="k">"title"</span>: <span class="s">"Hollow Knight"</span>,
   <span class="k">"official"</span>: false, <span class="k">"dlc"</span>: false, <span class="k">"demo"</span>: false,
@@ -449,7 +450,7 @@ bash ./hollow-knight-eu.sh
           <li><b>Instalatzaileak.</b> Nahi beste. Bakoitza tolestu, ireki edo ezabatu daiteke. Mota, etiketa, deskribapena, URLa, komandoa eta ondorengo argibideak.</li>
           <li><b>Checksum automatikoa.</b> Gordetzean, URL bakoitza deskargatu eta SHA-256a kalkulatzen da. Fitxategi handiak ere bai: zatika irakurtzen dira.</li>
           <li><b>Deskargak huts egiten badu, ez da gordetzen.</b> Errorea erakusten da eta formularioak idatzitakoa gordetzen du.</li>
-          <li><b>Zerrenda.</b> Jokoen taula: IDa, Steam IDa, ezaugarriak, instalatzaile kopurua, Editatu / Ezabatu.</li>
+          <li><b>Zerrenda.</b> Jokoen taula, izenaren arabera ordenatuta: izena, dendak (sagua gainean jarrita, jokoaren IDa denda horretan), egilea, ofiziala den, deskarga kopurua (<b>Desk.</b>, pluginak jakinarazitakoak, jokoaren instalatzaile guztienak batera), plataformak, data, Editatu / Ezabatu. DLCak, demoak eta instalatzailerik gabeko jokoak iragazkiarekin aurki daitezke.</li>
         </ul>
         <div class="callout">
           <span class="mark">!</span>

@@ -56,7 +56,9 @@ interface Installer {
 type StoreIds = Partial<Record<string, string>>;
 
 interface LocalizedGame {
-  id: number;
+  /** "<store>:<id in that store>" for the game's first store (steam, gog,
+   *  epic, itchio), e.g. "steam:367520". Set when the game is added. */
+  id: string;
   storeIds: StoreIds;
   title: string;
   official: boolean;
@@ -70,8 +72,9 @@ interface LocalizedGame {
 
 // Throughout this file, "steamId" is the game's app id in Steam's library:
 // a Steam App ID, or (Unifideck integration) a non-Steam shortcut's id.
+// Entries saved by older versions also have "id" (the game's id back then):
+// it was never read, and is left as it is.
 interface RegistryEntry {
-  id: number;
   steamId: string;
   lastUpdated: string;
   lastInstalled?: string;
@@ -194,11 +197,11 @@ interface UnifideckMatch { game: LocalizedGame; uf: UnifideckGame }
 // Shortcut app id -> translated game, for every Unifideck game (installed or not)
 let unifideckMatches = new Map<string, UnifideckMatch>();
 // Hub game ids owned in another store through Unifideck
-let unifideckOwnedIds = new Set<number>();
+let unifideckOwnedIds = new Set<string>();
 
 function rebuildUnifideckMatches(): void {
   const matches = new Map<string, UnifideckMatch>();
-  const owned = new Set<number>();
+  const owned = new Set<string>();
   guard("unifideck", "match", undefined, () => {
     const ufGames = getUnifideckGames();
     if (ufGames.size === 0 || allGames.length === 0) return;
@@ -231,8 +234,8 @@ function localizedForApp(appId: string): LocalizedGame | undefined {
 }
 
 /** Hub game ids owned through Unifideck (empty if the integration is off). */
-function getUnifideckOwnedIds(): Set<number> {
-  return guard("unifideck", "ownedIds", new Set<number>(), () => isUnifideckActive() ? unifideckOwnedIds : new Set<number>());
+function getUnifideckOwnedIds(): Set<string> {
+  return guard("unifideck", "ownedIds", new Set<string>(), () => isUnifideckActive() ? unifideckOwnedIds : new Set<string>());
 }
 
 /** Unifideck games, with a translation, installed through Unifideck. */
@@ -387,7 +390,7 @@ function updateRegistryFromData(silent = false): LibraryTarget[] {
   for (const { appId: steamId, game } of found.values()) {
     const existing = reg.get(steamId);
     if (!existing) {
-      reg.set(steamId, { id: game.id, steamId, lastUpdated: game.lastUpdated, state: 'discovered' });
+      reg.set(steamId, { steamId, lastUpdated: game.lastUpdated, state: 'discovered' });
       newTitles.push(game.title);
     } else if (existing.state === 'missing') {
       existing.lastUpdated = game.lastUpdated;
@@ -706,7 +709,18 @@ function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
   });
 }
 
-async function startInstaller(installer: Installer, steamId: string): Promise<void> {
+/** Tell the API one of the game's installers was downloaded (it counts
+ *  downloads per game). Best effort: never waited for, errors ignored.
+ *  Sent as a form, not JSON, so the browser needs no CORS preflight. */
+function reportDownload(gameId: string): void {
+  if (!gameId) return;
+  fetch(`${API_BASE}/stats/download`, {
+    method: "POST",
+    body: new URLSearchParams({ hub: "hub-ofiziala", id: gameId }),
+  }).catch(() => {});
+}
+
+async function startInstaller(installer: Installer, steamId: string, gameId: string): Promise<void> {
   const current = installProgress.get(steamId);
   if (current && current.phase !== 'done') return; // already in progress
 
@@ -769,6 +783,7 @@ async function startInstaller(installer: Installer, steamId: string): Promise<vo
       if (decision === 'cancel') { setInstallProgress(steamId, null); return; }
       // 'retry': loop and download again
     }
+    reportDownload(gameId);
 
     const cwd = localPath.substring(0, localPath.lastIndexOf('/'));
     const kind = installer.type === 'app' ? 'app' : 'shell';
@@ -1394,7 +1409,7 @@ function InstallPopup({ game, steamId, onClose }: {
                       <DialogButton
                         className="ez13-nav ez13-install-btn"
                         preferredFocus={idx === 0}
-                        onClick={() => startInstaller(installer, steamId)}
+                        onClick={() => startInstaller(installer, steamId, game.id)}
                         style={{ ...actionBtnStyle, marginTop: "auto", cursor: "pointer" }}
                       >
                         INSTALATU

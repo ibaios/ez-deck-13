@@ -1,7 +1,7 @@
 <?php
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET');
+header('Access-Control-Allow-Methods: GET, POST');
 
 $DATA_DIR = __DIR__ . '/data';
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
@@ -144,49 +144,15 @@ function apply_game_filters($data) {
     return $data;
 }
 
-// GET /
-if ($uri === '' || $uri === '/') {
-    json_response([
-        'message' => 'Welcome to the JSON REST API',
-        'endpoints' => [
-            'GET /api/files' => 'Get list of available JSON files',
-            'GET /api/hub/:hubname' => 'Get all games from a hub (merged from all sources)',
-            'GET /api/hub/:hubname?store=:store&storeId=:id' => 'Find game by its id in a store (steam, gog, epic, itchio) across hub',
-            'GET /api/hub/:hubname?steamId=:steamId' => 'Find game by Steam App ID across hub (same as store=steam&storeId=)',
-            'GET /api/hub/:hubname?store=:store' => 'Only games sold in that store',
-            'GET /api/hub/:hubname?official=true|false' => 'Filter hub games by official flag',
-            'GET /api/hub/:hubname?dlc=true|false' => 'Filter hub games by dlc flag',
-            'GET /api/hub/:hubname?demo=true|false' => 'Filter hub games by demo flag',
-            'GET /api/data/:filename' => 'Get all data from a specific file',
-            'GET /api/data/:filename?store=:store&storeId=:id' => 'Get specific item by its id in a store',
-            'GET /api/data/:filename?steamId=:steamId' => 'Get specific item by Steam App ID (same as store=steam&storeId=)',
-            'GET /api/data/:filename?store=:store' => 'Only items sold in that store',
-            'GET /api/data/:filename?official=true|false' => 'Filter by official flag',
-            'GET /api/data/:filename?dlc=true|false' => 'Filter by dlc flag',
-            'GET /api/data/:filename?demo=true|false' => 'Filter by demo flag',
-            'GET /api/data/:filename/:id' => 'Get specific item by ID from a file',
-        ]
-    ]);
-}
-
-// GET /api/files
-if ($uri === '/api/files') {
-    $files = glob($DATA_DIR . '/*.json');
-    $names = array_map('basename', $files);
-    json_response(['success' => true, 'files' => array_values($names)]);
-}
-
-// GET /api/hub/:hubname
-if (preg_match('#^/api/hub/([^/]+)$#', $uri, $m)) {
-    $hubname = $m[1];
+// All games of a hub (merged from its sources), normalized:
+// ['name' => …, 'games' => [...], 'errors' => [...]], or null if there's no such hub.
+function load_hub($hubname) {
     if (!str_ends_with($hubname, '.json')) {
         $hubname .= '.json';
     }
 
     $hub = read_json_file($hubname);
-    if ($hub === null || !isset($hub['sources'])) {
-        json_response(['success' => false, 'error' => "Hub $hubname not found"], 404);
-    }
+    if ($hub === null || !isset($hub['sources'])) return null;
 
     $allGames = [];
     $errors = [];
@@ -208,19 +174,131 @@ if (preg_match('#^/api/hub/([^/]+)$#', $uri, $m)) {
         $allGames = array_merge($allGames, $games);
     }
 
-    $result = apply_game_filters(normalize_games($allGames));
+    return ['name' => $hub['name'] ?? $hubname, 'games' => normalize_games($allGames), 'errors' => $errors];
+}
+
+// A game's "id" is "<store>:<id in that store>": its first store id in the
+// order steam, gog, epic, itchio (e.g. "steam:367520", "gog:1308320804").
+// admin/games.php sets it when the game is created.
+const GAME_ID_PATTERN = '[a-z0-9]{1,20}:[A-Za-z0-9._-]{1,100}';
+
+// Download counts per game id, outside data/ (which is served publicly):
+//   stats/downloads.json = {"steam:367520": 42, "gog:1308320804": 3, …}
+$STATS_FILE = __DIR__ . '/stats/downloads.json';
+
+// Adds one to $key's count. The file is locked while it's read and written,
+// so downloads reported at the same time aren't lost.
+function count_download($key) {
+    global $STATS_FILE;
+    $dir = dirname($STATS_FILE);
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) return false;
+    $fp = @fopen($STATS_FILE, 'c+');
+    if (!$fp) return false;
+    if (!flock($fp, LOCK_EX)) { fclose($fp); return false; }
+    $content = stream_get_contents($fp);
+    $counts = $content === '' ? [] : json_decode($content, true);
+    if (!is_array($counts)) { // unreadable: leave it as it is rather than start from zero
+        flock($fp, LOCK_UN);
+        fclose($fp);
+        return false;
+    }
+    $counts[$key] = (int)($counts[$key] ?? 0) + 1;
+    ftruncate($fp, 0);
+    rewind($fp);
+    $ok = fwrite($fp, json_encode($counts, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) !== false;
+    fflush($fp);
+    flock($fp, LOCK_UN);
+    fclose($fp);
+    return $ok;
+}
+
+// GET /
+if ($uri === '' || $uri === '/') {
+    json_response([
+        'message' => 'Welcome to the JSON REST API',
+        'endpoints' => [
+            'GET /api/files' => 'Get list of available JSON files',
+            'GET /api/hub/:hubname' => 'Get all games from a hub (merged from all sources)',
+            'GET /api/hub/:hubname?store=:store&storeId=:id' => 'Find game by its id in a store (steam, gog, epic, itchio) across hub',
+            'GET /api/hub/:hubname?steamId=:steamId' => 'Find game by Steam App ID across hub (same as store=steam&storeId=)',
+            'GET /api/hub/:hubname?store=:store' => 'Only games sold in that store',
+            'GET /api/hub/:hubname?official=true|false' => 'Filter hub games by official flag',
+            'GET /api/hub/:hubname?dlc=true|false' => 'Filter hub games by dlc flag',
+            'GET /api/hub/:hubname?demo=true|false' => 'Filter hub games by demo flag',
+            'GET /api/data/:filename' => 'Get all data from a specific file',
+            'GET /api/data/:filename?store=:store&storeId=:id' => 'Get specific item by its id in a store',
+            'GET /api/data/:filename?steamId=:steamId' => 'Get specific item by Steam App ID (same as store=steam&storeId=)',
+            'GET /api/data/:filename?store=:store' => 'Only items sold in that store',
+            'GET /api/data/:filename?official=true|false' => 'Filter by official flag',
+            'GET /api/data/:filename?dlc=true|false' => 'Filter by dlc flag',
+            'GET /api/data/:filename?demo=true|false' => 'Filter by demo flag',
+            'GET /api/data/:filename/:id' => 'Get specific item by ID from a file',
+            'POST /api/stats/download' => 'Count a download of a game (form fields: id, hub = hub-ofiziala)',
+        ]
+    ]);
+}
+
+// GET /api/files
+if ($uri === '/api/files') {
+    $files = glob($DATA_DIR . '/*.json');
+    $names = array_map('basename', $files);
+    json_response(['success' => true, 'files' => array_values($names)]);
+}
+
+// POST /api/stats/download  (id[, hub])
+// The plugin reports each installer it downloaded. Only games in the hub
+// are counted. Sent as a form (not JSON) so the browser needs no CORS preflight.
+if ($uri === '/api/stats/download') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        json_response(['success' => false, 'error' => 'Use POST'], 405);
+    }
+    $id      = $_POST['id'] ?? null;
+    $hubname = $_POST['hub'] ?? 'hub-ofiziala';
+    if (!is_string($id) || !preg_match('/^' . GAME_ID_PATTERN . '$/', $id)
+        || !is_string($hubname) || !preg_match('/^[A-Za-z0-9_-]{1,100}$/', $hubname)) {
+        json_response(['success' => false, 'error' => 'Invalid id or hub'], 400);
+    }
+
+    $hub = load_hub($hubname);
+    if ($hub === null) {
+        json_response(['success' => false, 'error' => "Hub $hubname not found"], 404);
+    }
+    $found = false;
+    foreach ($hub['games'] as $item) {
+        if ((string)($item['id'] ?? '') === $id) { $found = true; break; }
+    }
+    if (!$found) {
+        json_response(['success' => false, 'error' => "Item with id $id not found"], 404);
+    }
+
+    if (!count_download($id)) {
+        json_response(['success' => false, 'error' => 'Could not save the count'], 500);
+    }
+    json_response(['success' => true]);
+}
+
+// GET /api/hub/:hubname
+if (preg_match('#^/api/hub/([^/]+)$#', $uri, $m)) {
+    $hubname = $m[1];
+    $hub = load_hub($hubname);
+    if ($hub === null) {
+        $shown = str_ends_with($hubname, '.json') ? $hubname : "$hubname.json";
+        json_response(['success' => false, 'error' => "Hub $shown not found"], 404);
+    }
+
+    $result = apply_game_filters($hub['games']);
 
     if ($result === null) {
         json_response(['success' => false, 'error' => not_found_message()], 404);
     }
 
-    $response = ['success' => true, 'hub' => $hub['name'] ?? $hubname, 'data' => $result];
-    if (!empty($errors)) $response['errors'] = $errors;
+    $response = ['success' => true, 'hub' => $hub['name'], 'data' => $result];
+    if (!empty($hub['errors'])) $response['errors'] = $hub['errors'];
     json_response($response);
 }
 
-// GET /api/data/:filename or /api/data/:filename/:id
-if (preg_match('#^/api/data/([^/]+)(?:/(\d+))?$#', $uri, $m)) {
+// GET /api/data/:filename or /api/data/:filename/:id  (id: steam:367520, or steam%3A367520)
+if (preg_match('#^/api/data/([^/]+)(?:/([^/]+))?$#', $uri, $m)) {
     $filename = $m[1];
     if (!str_ends_with($filename, '.json')) {
         $filename .= '.json';
@@ -233,12 +311,12 @@ if (preg_match('#^/api/data/([^/]+)(?:/(\d+))?$#', $uri, $m)) {
 
     // /api/data/:filename/:id
     if (isset($m[2])) {
-        $id = (int)$m[2];
+        $id = rawurldecode($m[2]);
         if (!is_array($data)) {
             json_response(['success' => false, 'error' => 'Data is not an array'], 400);
         }
         foreach ($data as $item) {
-            if (isset($item['id']) && $item['id'] === $id) {
+            if (isset($item['id']) && (string)$item['id'] === $id) {
                 json_response(['success' => true, 'data' => normalize_game($item)]);
             }
         }

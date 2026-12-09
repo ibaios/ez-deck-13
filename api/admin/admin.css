@@ -289,6 +289,22 @@ code {
 .badge-yes { background: var(--green-soft); color: var(--green); }
 .badge-platform { margin: 1px 4px 1px 0; }
 td.platforms { white-space: nowrap; }
+[data-tip] { cursor: help; }
+
+/* Tooltip for [data-tip], placed by games.php's script */
+.tooltip {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  font-family: var(--f-mono);
+  font-size: 0.78rem;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--surface);
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+}
 
 /* ── Zerrendaren iragazkia (games.php) ────────────── */
 .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -526,6 +542,41 @@ td .hint { display: inline; margin-left: 4px; }
 .suggestions .s-dev { font-size: 0.8rem; color: var(--ink-soft); }
 .suggestions .s-id { font-family: var(--f-mono); font-size: 0.75rem; color: var(--ink-soft); }
 .suggestion-note { padding: 8px 10px; color: var(--ink-soft); font-size: 0.88rem; font-style: italic; }
+/* Store label + "?" help panel (games.php form) */
+.store-label { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+.store-label label { margin: 0; }
+.help { position: relative; display: inline-flex; }
+.help-btn {
+  display: inline-flex; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--ink-soft); cursor: help;
+}
+.help-btn:hover, .help-btn:focus-visible { color: var(--accent); }
+.help-btn .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.help-panel {
+  display: none;
+  position: absolute; top: 100%; left: -8px; z-index: 50;
+  width: min(380px, calc(100vw - 32px));
+  margin-top: 8px; padding: 14px 16px;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  font-size: 0.84rem; font-weight: 400; line-height: 1.5;
+}
+.help-panel::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; height: 9px; } /* keeps it open while the mouse moves into it */
+.help:hover .help-panel, .help:focus-within .help-panel { display: block; }
+.help.align-right .help-panel { left: auto; right: -8px; }
+.help-panel .help-title { font-family: var(--f-display); font-weight: 700; margin: 0 0 8px; }
+.help-panel p { margin: 0 0 8px; }
+.help-panel ol, .help-panel ul { margin: 0; padding-left: 20px; }
+.help-panel li + li { margin-top: 5px; }
+.help-panel code { overflow-wrap: anywhere; }
+.help-panel .help-note { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line); color: var(--ink-soft); }
+.help-panel kbd {
+  font-family: var(--f-mono); font-size: 0.78em;
+  padding: 0 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px;
+  background: var(--surface-2);
+}
+
 .store-status { font-size: 0.76rem; margin: 4px 0 0; color: var(--ink-soft); min-height: 1.2em; overflow-wrap: anywhere; }
 .store-status:empty { min-height: 0; margin: 0; }
 .store-status.is-found { color: var(--green); }

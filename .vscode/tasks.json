@@ -70,7 +70,7 @@
         {
             "label": "Build + Deploy + Restart",
             "dependsOrder": "sequence",
-            "dependsOn": ["Deploy Plugin", "SSH Restart Plugin Loader"],
+            "dependsOn": ["Build Plugin", "Deploy Plugin", "SSH Restart Plugin Loader"],
             "group": {
                 "kind": "build",
                 "isDefault": true

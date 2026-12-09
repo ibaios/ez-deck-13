@@ -1,2 +1,5 @@
 /.claude
 plugin/out
+
+# Download counts live only on the server (see api/stats/.htaccess)
+api/stats/*.json

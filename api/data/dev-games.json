@@ -1,0 +1,65 @@
+[
+    {
+        "storeIds": {
+            "steam": "2011780"
+        },
+        "title": "Yellow Taxi Goes Vroom",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "Argibideak",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta",
+                "description": "Gaztelaniazko bertsioa ordezkatuko du.",
+                "url": "https://ibaios.eus/itzulpenak/dev/ytgv/ytgv-eu.sh",
+                "command": "bash ./ytgv-eu.sh es $(gamedir)",
+                "postInstallInstructions": "Instalatu ondorengo argibideak"
+            }
+        ],
+        "lastUpdated": "2026-10-20",
+        "id": "steam:2011780"
+    },
+    {
+        "storeIds": {
+            "steam": "1030300",
+            "gog": "1558393671"
+        },
+        "title": "Hollow Knight: Silksong",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "ibaios",
+        "instructions": "Ez egin kasurik honi. Oraindik ez dago euskaraz, probak egiteko da.",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta",
+                "description": "Gaztelaniazko bertsioa ordezkatuko du.",
+                "url": "https://ibaios.eus/itzulpenak/silksong/hollow-knight-silksong-eu-linux-x64.sh",
+                "checksum": "39aeddb7582961140a29a43a057fd79ce4bc9945bdb60bbc39bfa2829e516fb1",
+                "command": "bash ./hollow-knight-silksong-eu-linux-x64.sh $(gamedir)",
+                "postInstallInstructions": "",
+                "platforms": [
+                    "linux-x64"
+                ]
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta (GOG)",
+                "description": "Gaztelaniazko bertsioa ordezkatuko du. GOG-erako bertsioa, karpeta egitura ezberdina duelako.",
+                "url": "https://ibaios.eus/itzulpenak/silksong/hollow-knight-silksong-eu-linux-x64.sh",
+                "checksum": "39aeddb7582961140a29a43a057fd79ce4bc9945bdb60bbc39bfa2829e516fb1",
+                "command": "bash ./hollow-knight-silksong-eu-linux-x64.sh $(gamedir)/game",
+                "postInstallInstructions": "GOG moduan instalatu da.",
+                "platforms": [
+                    "linux-x64"
+                ]
+            }
+        ],
+        "lastUpdated": "2026-12-08",
+        "id": "steam:1030300"
+    }
+]

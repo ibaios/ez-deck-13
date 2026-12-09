@@ -43,7 +43,7 @@ Returns all games with localization information.
   "success": true,
   "data": [
     {
-      "id": 1,
+      "id": "steam:367520",
       "storeIds": { "steam": "367520", "gog": "1308320804" },
       "title": "Hollow Knight",
       "installerUrl": "",
@@ -70,7 +70,7 @@ Returns a specific game by its ID.
 
 **Example:**
 ```
-GET /api/data/games/1
+GET /api/data/games/steam:367520
 ```
 
 **Response:**
@@ -78,7 +78,7 @@ GET /api/data/games/1
 {
   "success": true,
   "data": {
-    "id": 1,
+    "id": "steam:367520",
     "storeIds": { "steam": "367520", "gog": "1308320804" },
     "title": "Hollow Knight",
     "installerUrl": "",
@@ -88,11 +88,20 @@ GET /api/data/games/1
 }
 ```
 
+### Count a Download
+```
+POST /api/stats/download
+Content-Type: application/x-www-form-urlencoded
+
+id=steam:367520&hub=hub-ofiziala
+```
+The plugin calls this after downloading one of a game's installers. `hub` defaults to `hub-ofiziala`; only games in that hub are counted (404 otherwise). Counts are kept per game id in `stats/downloads.json`, which is not served (`stats/.htaccess`), and shown in the admin games list.
+
 ## Data Structure
 
 The `data/games.json` file contains an array of game objects with the following structure:
 
-- `id` (number): Unique identifier
+- `id` (string): `<store>:<id in that store>` for the first store that sells the game, in the order steam, gog, epic, itchio (e.g. `steam:367520`, or `gog:1308320804` if it isn't on Steam). The admin page sets it when the game is added and keeps it; it is only recomputed if that store's id is corrected or removed.
 - `storeIds` (object): the game's identifier in each store that sells it. Keys: `steam` (App ID), `gog` (product ID), `epic` (app name, as Legendary/Heroic call it: the `appId` in the game's catalog `releaseInfo`, e.g. `Salt` for Celeste), `itchio` (game ID from the page's `itch:path` meta). Stores that don't sell the game are left out.
 - `steamId` (string, deprecated): not stored; the API copies it from `storeIds.steam` for older plugin versions. Old entries with only `steamId` are served with it as `storeIds.steam`.
 - `title` (string): Game title
@@ -106,7 +115,7 @@ Edit the `data/games.json` file and add a new object with the required fields:
 
 ```json
 {
-  "id": 18,
+  "id": "steam:123456",
   "storeIds": { "steam": "123456" },
   "title": "New Game",
   "installerUrl": "https://example.com/installer.zip",
