@@ -85,9 +85,11 @@ $PLATFORMS = [
 ];
 
 // Platforms an installer declares. Old entries have none: the plugin treats
-// them as "linux-any", i.e. both Linux architectures.
+// them as "linux-any", i.e. both Linux architectures. Patches (console ROM
+// games) have none: the plugin applies them itself.
 function installer_platforms($inst) {
     global $PLATFORMS;
+    if (($inst['type'] ?? '') === 'patch') return [];
     $list = is_array($inst['platforms'] ?? null) ? $inst['platforms'] : [];
     if (!$list || in_array('linux-any', $list, true)) $list = array_merge($list, ['linux-x64', 'linux-arm64']);
     return array_values(array_intersect(array_keys($PLATFORMS), $list));
@@ -139,6 +141,68 @@ HTML],
 HTML],
 ];
 
+// Consoles a ROM game can be for: key => [name, short name]. The key is the
+// game id's prefix ("snes:<crc32>") and names the list in rom-dats/<key>.json
+// (tools/update-rom-dats.py). Keep in step with _ROM_SYSTEMS in plugin/main.py.
+$ROM_SYSTEMS = [
+    'nes'       => ['Nintendo (NES)',        'NES'],
+    'snes'      => ['Super Nintendo (SNES)', 'SNES'],
+    'gb'        => ['Game Boy',              'GB'],
+    'gbc'       => ['Game Boy Color',        'GBC'],
+    'gba'       => ['Game Boy Advance',      'GBA'],
+    'megadrive' => ['Mega Drive',            'MD'],
+    'n64'       => ['Nintendo 64',           'N64'],
+    'nds'       => ['Nintendo DS',           'NDS'],
+];
+
+// A console ROM game lists in "roms" the dumps its translation is made for:
+// [{"system": "snes", "name": "Super Mario World (USA)", "crc32": "b19ed489",
+//   "sha1": "6b47…", "size": 524288}]. The plugin recognises the ROM file by
+// its hashes. PC games have no "roms".
+function game_roms($g) {
+    return is_array($g['roms'] ?? null) ? array_values(array_filter($g['roms'], 'is_array')) : [];
+}
+
+function is_rom_game($g) {
+    return (bool)game_roms($g);
+}
+
+// The ROM from the form, as submitted (for re-rendering it after an error).
+function posted_rom() {
+    $raw = is_array($_POST['rom'] ?? null) ? $_POST['rom'] : [];
+    return [
+        'system' => trim((string)($raw['system'] ?? '')),
+        'name'   => trim((string)($raw['name'] ?? '')),
+        'crc32'  => strtolower(trim((string)($raw['crc32'] ?? ''))),
+        'sha1'   => strtolower(trim((string)($raw['sha1'] ?? ''))),
+        'size'   => trim((string)($raw['size'] ?? '')),
+    ];
+}
+
+// The form's ROM, checked: [rom, null] or [null, error message]. Only the
+// first dump is edited in the form; others (added by hand) are kept.
+function collect_rom() {
+    global $ROM_SYSTEMS;
+    $rom = posted_rom();
+    if (!isset($ROM_SYSTEMS[$rom['system']])) return [null, 'Aukeratu ROMaren plataforma.'];
+    if (!preg_match('/^[0-9a-f]{8}$/', $rom['crc32'])) return [null, 'ROMaren CRC32ak 8 karaktere hamaseitar izan behar ditu.'];
+    if ($rom['sha1'] !== '' && !preg_match('/^[0-9a-f]{40}$/', $rom['sha1'])) return [null, 'ROMaren SHA-1ak 40 karaktere hamaseitar izan behar ditu.'];
+    if ($rom['size'] !== '' && !ctype_digit($rom['size'])) return [null, 'ROMaren tamainak zenbaki bat izan behar du (byteak).'];
+    $out = ['system' => $rom['system'], 'name' => $rom['name'], 'crc32' => $rom['crc32']];
+    if ($rom['sha1'] !== '') $out['sha1'] = $rom['sha1'];
+    if ($rom['size'] !== '') $out['size'] = (int)$rom['size'];
+    return [$out, null];
+}
+
+// A ROM game's id: "<system>:<crc32>" of its first dump, e.g. "snes:b19ed489".
+// Like store ids, kept on update while that dump is still listed.
+function updated_rom_game_id($oldId, $roms) {
+    foreach ($roms as $r) {
+        if ($oldId !== null && ($r['system'] ?? '') . ':' . ($r['crc32'] ?? '') === $oldId) return $oldId;
+    }
+    return $roms ? $roms[0]['system'] . ':' . $roms[0]['crc32'] : null;
+}
+
 // The game's store identifiers. Old entries only have "steamId".
 function game_store_ids($g) {
     $ids = is_array($g['storeIds'] ?? null) ? $g['storeIds'] : [];
@@ -175,14 +239,6 @@ function game_with_id($games, $id, $exceptId = null) {
     return null;
 }
 
-// Download counts the plugin reports (see POST /api/stats/download in ../index.php):
-// {"steam:367520": 42, …}, keyed by game id.
-function load_download_counts() {
-    $content = @file_get_contents(__DIR__ . '/../stats/downloads.json');
-    $counts = $content !== false ? json_decode($content, true) : null;
-    return is_array($counts) ? $counts : [];
-}
-
 // Store identifiers from the form, in $STORES order. Identifiers of stores
 // the form doesn't know (added by hand to the JSON) are kept from $previous.
 function collect_store_ids($previous = []) {
@@ -202,7 +258,9 @@ function collect_store_ids($previous = []) {
 // URLs whose checksum could not be computed during this request.
 $checksumErrors = [];
 
-function collect_installers() {
+// Installer types: PC games run a script ("shell") or a program ("app");
+// console ROM games get a patch (IPS/BPS) the plugin applies to the ROM.
+function collect_installers($kind) {
     global $checksumErrors;
     $raw = $_POST['installers'] ?? [];
     if (!is_array($raw)) return [];
@@ -222,8 +280,20 @@ function collect_installers() {
                 $checksum = $cache[$url];
             }
         }
+        if ($kind === 'rom') {
+            $installers[] = [
+                'type'                   => 'patch',
+                'label'                  => trim($inst['label'] ?? ''),
+                'description'            => trim($inst['description'] ?? ''),
+                'url'                    => $url,
+                'checksum'               => $checksum,
+                'postInstallInstructions'=> trim($inst['postInstallInstructions'] ?? ''),
+            ];
+            continue;
+        }
+        $type = trim($inst['type'] ?? '');
         $installers[] = [
-            'type'                   => trim($inst['type'] ?? 'shell'),
+            'type'                   => $type === 'app' ? 'app' : 'shell',
             'label'                  => trim($inst['label'] ?? ''),
             'description'            => trim($inst['description'] ?? ''),
             'url'                    => $url,
@@ -254,36 +324,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'add' || $action === 'update') {
         @set_time_limit(0); // downloading installers to checksum them can take a while
         $previousIds = [];
+        $previousRoms = [];
         $updId = null;
         if ($action === 'update') {
             $updId = (string)($_POST['id'] ?? '');
-            foreach ($games as $g) if ((string)($g['id'] ?? '') === $updId) { $previousIds = game_store_ids($g); break; }
+            foreach ($games as $g) if ((string)($g['id'] ?? '') === $updId) { $previousIds = game_store_ids($g); $previousRoms = game_roms($g); break; }
         }
-        $storeIds = collect_store_ids($previousIds);
-        $game = [
-            'storeIds'    => $storeIds ?: new stdClass(),
+        // "pc": a PC game, identified by its store ids. "rom": a console ROM, by its hashes.
+        $kind = ($_POST['kind'] ?? '') === 'rom' ? 'rom' : 'pc';
+        $idError = null;
+        $roms = [];
+        if ($kind === 'rom') {
+            $storeIds = [];
+            [$rom, $idError] = collect_rom();
+            if ($rom) {
+                // The form edits the first dump; the others are kept
+                $roms = [$rom];
+                foreach (array_slice($previousRoms, 1) as $r) {
+                    if (($r['system'] ?? '') . ':' . ($r['crc32'] ?? '') !== $rom['system'] . ':' . $rom['crc32']) $roms[] = $r;
+                }
+            }
+            $gameId = $roms ? updated_rom_game_id($action === 'update' ? $updId : null, $roms) : null;
+        } else {
+            $storeIds = collect_store_ids($previousIds);
+            if (!$storeIds) $idError = "Gutxienez denda bateko IDa behar da (Steam, GOG…).";
+            $gameId = !$storeIds ? null : ($action === 'update' ? updated_game_id($updId, $storeIds) : game_id_for($storeIds));
+        }
+        $game = ['storeIds' => $storeIds ?: new stdClass()];
+        if ($kind === 'rom') $game['roms'] = $roms ?: [posted_rom()];
+        $game += [
             'title'       => trim($_POST['title'] ?? ''),
             'official'    => isset($_POST['official']),
             'dlc'         => isset($_POST['dlc']),
             'demo'        => isset($_POST['demo']),
             'author'      => trim($_POST['author'] ?? ''),
             'instructions'=> trim($_POST['instructions'] ?? ''),
-            'installers'  => collect_installers(),
+            'installers'  => collect_installers($kind),
             'lastUpdated' => trim($_POST['lastUpdated'] ?? date('Y-m-d')),
         ];
 
-        $gameId = !$storeIds ? null : ($action === 'update' ? updated_game_id($updId, $storeIds) : game_id_for($storeIds));
         $sameId = $gameId !== null ? game_with_id($games, $gameId, $updId) : null;
 
-        if (!$storeIds || $checksumErrors || $sameId) {
+        if ($idError || $checksumErrors || $sameId) {
             // Do not save: re-render the form with the submitted data and the error.
-            $error = !$storeIds
-                ? "Ez da gorde. Gutxienez denda bateko IDa behar da (Steam, GOG…)."
+            $error = $idError
+                ? "Ez da gorde. $idError"
                 : ($sameId
                     ? "Ez da gorde. Badago $gameId IDa duen beste joko bat fitxategi honetan: " . ($sameId['title'] ?? '') . "."
                     : "Ez da gorde. Ezin izan da fitxategia deskargatu checksum-a kalkulatzeko: "
                       . implode(', ', array_keys($checksumErrors)));
             $failedGame = $game;
+            $failedKind = $kind;
             if ($action === 'update') $failedGame['id'] = $updId;
             $failedIsUpdate = ($action === 'update');
         } elseif ($action === 'add') {
@@ -301,7 +392,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 : "Jokoa eguneratuta. IDa aldatu da ($updId → $gameId): deskargak zerotik kontatuko dira.";
         }
 
-        if ($storeIds && !$checksumErrors && !$sameId) {
+        if (!$idError && !$checksumErrors && !$sameId) {
             save_games($games);
             header('Location: games.php?source=' . $sourceIndex . '&msg=' . urlencode($success));
             exit;
@@ -311,7 +402,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $games = load_games();
 usort($games, fn($a, $b) => strnatcasecmp($a['title'] ?? '', $b['title'] ?? ''));
-$downloadCounts = load_download_counts();
 
 $editGame = null;
 if (isset($_GET['edit'])) {
@@ -327,6 +417,10 @@ if (isset($failedGame)) {
     $formGame = $failedGame;
     $editGame = $failedIsUpdate ? $failedGame : null;
 }
+// The form's kind: "pc", "rom", or "" (new game: the user chooses first).
+// A saved game keeps its kind (its id depends on it).
+$formKind = isset($failedKind) ? $failedKind : ($editGame ? (is_rom_game($editGame) ? 'rom' : 'pc') : '');
+$formRom = (is_array($formGame) ? game_roms($formGame) : [])[0] ?? [];
 
 $msg = htmlspecialchars($_GET['msg'] ?? '');
 $err = htmlspecialchars($error);
@@ -343,7 +437,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="admin.css?v=7">
+<link rel="stylesheet" href="admin.css?v=9">
 </head>
 <body>
 
@@ -355,6 +449,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
       <li><a href="hub.php">Hubak</a></li>
       <li><a href="instalazio-sortzailea.php">Script sortzailea</a></li>
       <li><a href="egitekoak.php">Egitekoak</a></li>
+      <li><a href="estatistikak.php">Estatistikak</a></li>
     </ul>
   </div>
 </nav>
@@ -395,26 +490,76 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <!-- ADD / EDIT FORM -->
 <details class="card form-card"<?= ($editGame || isset($failedGame)) ? ' open' : '' ?>>
   <summary><h2><?= $editGame ? 'Jokoa editatu (id: ' . htmlspecialchars($editGame['id']) . ')' : 'Joko berria gehitu' ?></h2></summary>
-  <form method="POST" action="games.php" id="game-form">
+  <form method="POST" action="games.php" id="game-form" data-kind="<?= $formKind ?>">
     <input type="hidden" name="action" value="<?= $editGame ? 'update' : 'add' ?>">
     <input type="hidden" name="source" value="<?= $sourceIndex ?>">
     <?php if ($editGame): ?>
       <input type="hidden" name="id" value="<?= htmlspecialchars($editGame['id']) ?>">
+      <input type="hidden" name="kind" value="<?= $formKind ?>">
     <?php endif; ?>
 
-    <div class="field game-search">
+    <div class="field kind-field">
+      <label>Zer gehitu nahi duzu?</label>
+      <div class="radio-group">
+        <label class="radio-option">
+          <input type="radio" name="kind" value="pc" required <?= $formKind === 'pc' ? 'checked' : '' ?> <?= $editGame ? 'disabled' : '' ?>>
+          Ordenagailurako jokoa
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="kind" value="rom" <?= $formKind === 'rom' ? 'checked' : '' ?> <?= $editGame ? 'disabled' : '' ?>>
+          Kontsolarako ROMa
+        </label>
+      </div>
+      <?php if ($editGame): ?><p class="hint">Gordetako joko baten mota ezin da aldatu.</p><?php endif; ?>
+    </div>
+
+    <div class="field rom-only needs-kind">
+      <label for="rom-system">Plataforma *</label>
+      <select id="rom-system" name="rom[system]">
+        <option value="">— Aukeratu plataforma —</option>
+        <?php foreach ($ROM_SYSTEMS as $key => [$sysName]): ?>
+          <option value="<?= $key ?>" <?= ($formRom['system'] ?? '') === $key ? 'selected' : '' ?>><?= htmlspecialchars($sysName) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+
+    <div class="field game-search needs-kind">
       <label for="game-title">Jokoaren izena</label>
       <div class="combo">
         <input type="text" id="game-title" name="title" value="<?= htmlspecialchars($formGame['title'] ?? '') ?>" required
                autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"
                aria-controls="game-suggestions" placeholder="Idatzi izena Steam-en bilatzeko…">
-        <ul id="game-suggestions" class="suggestions" role="listbox" aria-label="Steam-eko jokoak" hidden></ul>
+        <ul id="game-suggestions" class="suggestions" role="listbox" aria-label="Proposatutako jokoak" hidden></ul>
       </div>
-      <p class="hint" id="game-lookup-status" aria-live="polite">Idazten duzun bitartean Steam-eko jokoak proposatuko dira; bat aukeratuz gero, denden IDak bilatu eta beteko dira.</p>
+      <p class="hint" id="game-lookup-status" aria-live="polite"></p>
+    </div>
+
+    <div class="field rom-only needs-kind">
+      <label>ROMaren datuak *</label>
+      <div class="row">
+        <div class="field" style="flex: 3 1 260px">
+          <label for="rom-name">ROMaren izena (No-Intro)</label>
+          <input type="text" id="rom-name" name="rom[name]" value="<?= htmlspecialchars($formRom['name'] ?? '') ?>" placeholder="Super Mario World (USA)">
+        </div>
+        <div class="field">
+          <label for="rom-crc32">CRC32 *</label>
+          <input type="text" id="rom-crc32" name="rom[crc32]" class="mono" maxlength="8" value="<?= htmlspecialchars($formRom['crc32'] ?? '') ?>" placeholder="b19ed489">
+        </div>
+        <div class="field" style="flex: 2 1 300px">
+          <label for="rom-sha1">SHA-1</label>
+          <input type="text" id="rom-sha1" name="rom[sha1]" class="mono" maxlength="40" value="<?= htmlspecialchars($formRom['sha1'] ?? '') ?>">
+        </div>
+        <div class="field">
+          <label for="rom-size">Tamaina (byteak)</label>
+          <input type="text" id="rom-size" name="rom[size]" class="mono" inputmode="numeric" value="<?= htmlspecialchars((string)($formRom['size'] ?? '')) ?>">
+        </div>
+      </div>
+      <p class="store-status" id="rom-status"></p>
+      <p class="hint">Itzulpena ROMaren bertsio jakin baterako egiten da (adb. USA edo Europe), eta pluginak ROM fitxategiaren hashekin ezagutzen du bertsio hori. Aukeratu bertsioa izenaren proposamenetatik, edo idatzi CRC32a eta beste datuak bilatuko dira.</p>
     </div>
 
     <?php $formStoreIds = is_array($formGame) ? game_store_ids($formGame) : []; ?>
-    <div class="field">
+    <div class="field pc-only needs-kind">
       <label>Denden IDak *</label>
       <div class="row">
         <?php foreach ($STORES as $store => [$name, $what, $example]): ?>
@@ -442,6 +587,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
       <p class="hint">* Gutxienez bat beharrezkoa da.</p>
     </div>
 
+    <div class="needs-kind">
     <div class="row">
       <div class="field">
         <label>Egilea</label>
@@ -480,6 +626,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
         <a href="games.php?source=<?= $sourceIndex ?>" class="btn btn-secondary">Utzi</a>
       <?php endif; ?>
     </div>
+    </div>
   </form>
 </details>
 
@@ -487,7 +634,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <div class="card">
   <h2>Jokoen zerrenda <span class="count" id="games-count"><?= count($games) ?></span></h2>
   <div class="filter-bar">
-    <input type="search" id="filter-text" placeholder="Bilatu izena, dendako IDa, egilea…" aria-label="Bilatu">
+    <input type="search" id="filter-text" placeholder="Bilatu izena, dendako IDa, CRC32a, egilea…" aria-label="Bilatu">
     <select id="filter-flag" aria-label="Ezaugarria">
       <option value="">Ezaugarri guztiak</option>
       <option value="official">Ofizialak</option>
@@ -495,6 +642,8 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
       <option value="dlc">DLCak</option>
       <option value="demo">Demoak</option>
       <option value="noinst">Instalatzailerik gabe</option>
+      <option value="pc">Ordenagailurako jokoak</option>
+      <option value="rom">Kontsolarako ROMak</option>
     </select>
     <select id="filter-platform" aria-label="Plataforma">
       <option value="">Plataforma guztiak</option>
@@ -509,12 +658,11 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
     <thead>
       <tr>
         <th>Titulua</th>
-        <th>Dendak</th>
+        <th>Dendak / ROMa</th>
         <th>Egilea</th>
         <th>Ofi.</th>
         <th>Plataformak</th>
         <th>Noiz eguner.</th>
-        <th title="Pluginak deskargatu dituen instalatzaileak, instalatzaile guztienak batera">Desk.</th>
         <th>Ekintzak</th>
       </tr>
     </thead>
@@ -528,22 +676,25 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
             !empty($g['dlc']) ? 'dlc' : '',
             !empty($g['demo']) ? 'demo' : '',
             empty($g['installers']) ? 'noinst' : '',
+            is_rom_game($g) ? 'rom' : 'pc',
         ]);
         $gStoreIds = game_store_ids($g);
         // $STORES order first (Steam, GOG, Epic, itch.io), then stores the form doesn't know
         $gStoreIds = array_merge(array_intersect_key(array_flip(array_keys($STORES)), $gStoreIds), $gStoreIds);
-        $search = implode(' ', array_merge([$g['id'] ?? '', $g['title'] ?? '', $g['author'] ?? ''], array_values($gStoreIds), array_keys($gStoreIds)));
+        $gRoms = game_roms($g);
+        $romWords = [];
+        foreach ($gRoms as $r) $romWords = array_merge($romWords, [$r['system'] ?? '', $r['name'] ?? '', $r['crc32'] ?? '', $r['sha1'] ?? '']);
+        $search = implode(' ', array_merge([$g['id'] ?? '', $g['title'] ?? '', $g['author'] ?? ''], array_values($gStoreIds), array_keys($gStoreIds), $romWords));
     ?>
       <tr data-search="<?= htmlspecialchars($search) ?>"
           data-flags="<?= implode(' ', $flags) ?>"
           data-platforms="<?= implode(' ', $gPlatforms) ?>">
         <td><?= htmlspecialchars($g['title'] ?? '') ?></td>
-        <td class="platforms"><?php foreach ($gStoreIds as $store => $sid): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars($sid) ?>"><?= htmlspecialchars($STORES[$store][0] ?? $store) ?></span><?php endforeach; ?></td>
+        <td class="platforms"><?php foreach ($gStoreIds as $store => $sid): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars($sid) ?>"><?= htmlspecialchars($STORES[$store][0] ?? $store) ?></span><?php endforeach; ?><?php foreach ($gRoms as $r): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars(trim(($r['name'] ?? '') . ' · CRC32 ' . ($r['crc32'] ?? ''), ' ·')) ?>"><?= htmlspecialchars($ROM_SYSTEMS[$r['system'] ?? ''][1] ?? ($r['system'] ?? '?')) ?> ROMa</span><?php endforeach; ?></td>
         <td><?= htmlspecialchars($g['author'] ?? '') ?></td>
         <td><?= !empty($g['official']) ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
         <td class="platforms"><?php foreach ($gPlatforms as $pl): ?><span class="badge badge-platform"><?= $pl ?></span><?php endforeach; ?></td>
         <td class="mono"><?= htmlspecialchars($g['lastUpdated'] ?? '') ?></td>
-        <td class="num"><?= (int)($downloadCounts[$g['id'] ?? ''] ?? 0) ?></td>
         <td class="actions">
           <a href="games.php?source=<?= $sourceIndex ?>&edit=<?= urlencode($g['id'] ?? '') ?>" class="btn btn-secondary btn-icon" title="Editatu" aria-label="Editatu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
           <form method="POST" action="games.php" onsubmit="return confirm('Ziur zaude?')">
@@ -563,6 +714,9 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <script>
 const INITIAL_INSTALLERS = <?= $formInstallers ?>;
 const PLATFORMS = <?= json_encode($PLATFORMS, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+// "pc" or "rom": the form's kind (see the "Zer gehitu nahi duzu?" choice)
+const gameKind = () => document.getElementById('game-form').dataset.kind;
+const urlPlaceholder = () => gameKind() === 'rom' ? 'https://ibaios.eus/itzulpenak/.../itzulpena.ips' : 'https://ibaios.eus/itzulpenak/.../script.sh';
 let installerCount = 0;
 
 function installerLabel(inst) {
@@ -595,9 +749,10 @@ function addInstaller(data) {
         <div class="row">
           <div class="field">
             <label>Mota</label>
-            <select name="installers[${idx}][type]">
+            <select name="installers[${idx}][type]" class="installer-type">
               <option value="shell" ${(d.type||'shell')==='shell'?'selected':''}>shell</option>
               <option value="app" ${d.type==='app'?'selected':''}>app (exekutagarria, GUI)</option>
+              <option value="patch" ${d.type==='patch'?'selected':''}>patch (IPS/BPS adabakia)</option>
             </select>
           </div>
           <div class="field" style="flex:3">
@@ -606,7 +761,7 @@ function addInstaller(data) {
                    oninput="updateInstallerLabel(${idx}, this.value)" placeholder="Instalatu gaztelania ordezkatuta">
           </div>
         </div>
-        <div class="field platforms-field">
+        <div class="field platforms-field pc-only">
           <label>Plataformak</label>
           <div class="check-group">${platformChecks}
           </div>
@@ -624,13 +779,15 @@ function addInstaller(data) {
         <div class="field">
           <label>URLa</label>
           <input type="text" name="installers[${idx}][url]" value="${escAttr(d.url||'')}"
-                 placeholder="https://ibaios.eus/itzulpenak/.../script.sh">
+                 class="installer-url" placeholder="${urlPlaceholder()}">
+          <p class="hint rom-only">IPS edo BPS adabakia, edozein izenekin. RetroArch-ek abiaraztean aplika badezake, pluginak ROMaren ondoan jartzen du, ROMaren izena emanda; bestela, ROMari aplikatzen dio (baita .zip edo .7z barruan ere), jatorrizkoa gordeta desinstalatu ahal izateko.</p>
           <div class="checksum">SHA-256: ${d.checksum ? escHtml(d.checksum) : '(gordetzean kalkulatuko da)'}</div>
         </div>
-        <div class="field">
+        <div class="field pc-only">
           <label>Komandoa</label>
           <input type="text" name="installers[${idx}][command]" value="${escAttr(d.command||'')}"
-                 placeholder="bash ./script.sh es \$(gamedir)/Data">
+                 placeholder="bash ./script.sh es $(gamedir)/Data">
+          <p class="hint"><code>$(gamedir)</code>: jokoaren karpeta. Pluginak jokoaren benetako karpetarekin ordezkatzen du.</p>
         </div>
         <div class="field">
           <label>Instalatu ondorengo argibideak</label>
@@ -640,6 +797,21 @@ function addInstaller(data) {
     `;
 
     list.appendChild(block);
+    syncInstallerKind(block);
+}
+
+// Console ROM games: patches only. PC games: scripts and programs only.
+function syncInstallerKind(block) {
+    const rom = gameKind() === 'rom';
+    const select = block.querySelector('.installer-type');
+    for (const opt of select.options) {
+        const allowed = rom ? opt.value === 'patch' : opt.value !== 'patch';
+        opt.disabled = !allowed;
+        opt.hidden = !allowed;
+    }
+    if (rom) select.value = 'patch';
+    else if (select.value === 'patch') select.value = 'shell';
+    block.querySelector('.installer-url').placeholder = urlPlaceholder();
 }
 
 function removeInstaller(event, idx) {
@@ -670,8 +842,9 @@ function escAttr(str) {
     return String(str).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
-// Every installer must say where it runs
+// Every installer must say where it runs (patches: the plugin applies them)
 document.getElementById('game-form').addEventListener('submit', e => {
+    if (gameKind() === 'rom') return;
     for (const block of document.querySelectorAll('#installers-list .installer-block')) {
         if (!block.querySelector('.platforms-field input:checked')) {
             e.preventDefault();
@@ -687,7 +860,36 @@ document.getElementById('game-form').addEventListener('submit', e => {
 // Render existing installers on page load
 INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));
 
+// ── Kind of game: PC game (store ids) or console ROM (platform + hashes) ──
+(function () {
+    const form = document.getElementById('game-form');
+    const title = document.getElementById('game-title');
+    const status = document.getElementById('game-lookup-status');
+    const HINTS = {
+        pc: ['Idatzi izena Steam-en bilatzeko…',
+             'Idazten duzun bitartean Steam-eko jokoak proposatuko dira; bat aukeratuz gero, denden IDak bilatu eta beteko dira.'],
+        rom: ['Idatzi izena ROMa bilatzeko…',
+              'Idazten duzun bitartean plataformako ROMak proposatuko dira (No-Intro zerrenda); bat aukeratuz gero, ROMaren datuak beteko dira.'],
+    };
+    function apply() {
+        const kind = gameKind();
+        const hint = HINTS[kind];
+        if (hint) { title.placeholder = hint[0]; status.textContent = hint[1]; }
+        // Required only for the kind in use (hidden fields can't be required)
+        document.getElementById('rom-system').required = kind === 'rom';
+        document.getElementById('rom-crc32').required = kind === 'rom';
+        document.querySelectorAll('#installers-list .installer-block').forEach(syncInstallerKind);
+    }
+    form.querySelectorAll('input[name=kind]').forEach(r => r.addEventListener('change', () => {
+        form.dataset.kind = r.value;
+        apply();
+        title.focus();
+    }));
+    apply();
+})();
+
 // ── Game name: Steam suggestions, then the IDs in every store ──
+// (Console ROM: suggestions from the platform's No-Intro list, which fill the ROM's data.)
 // Store fields are only filled when empty or filled by an earlier choice
 // (data-auto); an ID typed by hand is never overwritten.
 (function () {
@@ -757,6 +959,7 @@ INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));
     }
 
     function render() {
+        if (gameKind() === 'rom') { renderRoms(); return; }
         if (!results.length) { note('Ez da jokorik aurkitu Steam-en.'); return; }
         list.innerHTML = results.map((r, i) => `
           <li id="suggestion-${i}" role="option" aria-selected="false" data-index="${i}">
@@ -780,8 +983,39 @@ INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));
         options[active].scrollIntoView({ block: 'nearest' });
     }
 
+    function renderRoms() {
+        if (!results.length) { note('Ez da ROMik aurkitu plataforma honetan.'); return; }
+        list.innerHTML = results.map((r, i) => `
+          <li id="suggestion-${i}" role="option" aria-selected="false" data-index="${i}">
+            <span class="s-text">
+              <span class="s-name">${escHtml(r.name)}</span>
+              <span class="s-dev">${escHtml(formatSize(r.size))}</span>
+            </span>
+            <span class="s-id">${escHtml(r.crc32)}</span>
+          </li>`).join('');
+        active = -1;
+        openList();
+    }
+
+    async function searchRoms(q) {
+        const system = document.getElementById('rom-system').value;
+        if (!system) { note('Aukeratu lehenengo plataforma.'); return; }
+        note('ROMak bilatzen…');
+        try {
+            const res = await fetch('rom-bilaketa.php?system=' + encodeURIComponent(system) + '&q=' + encodeURIComponent(q), { signal: searchCtrl.signal });
+            const data = await res.json();
+            if (input.value.trim() !== q) return;
+            if (!data.ok) throw new Error(data.error);
+            results = data.results || [];
+            render();
+        } catch (e) {
+            if (e.name !== 'AbortError') note('Ezin izan da ROMa bilatu' + (e.message ? ': ' + e.message : '.'));
+        }
+    }
+
     async function search(q) {
         if (searchCtrl) searchCtrl.abort();
+        if (gameKind() === 'rom') { searchCtrl = new AbortController(); return searchRoms(q); }
         searchCtrl = new AbortController();
         note('Steam-en bilatzen…');
         try {
@@ -832,6 +1066,7 @@ INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));
         clearTimeout(timer);
         if (searchCtrl) searchCtrl.abort();
         closeList();
+        if (gameKind() === 'rom') { chooseRom(r); return; }
         input.value = r.name;
         fillStore('steam', r.steam, 'Steam');
         OTHER_STORES.forEach(s => setStoreStatus(s, 'Bilatzen…', 'busy'));
@@ -862,7 +1097,70 @@ INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));
             status.textContent = 'Ezin izan dira beste dendetako IDak bilatu' + (e.message ? ': ' + e.message : '.');
         }
     }
+
+    // ── Console ROM: the chosen dump fills the ROM's data ──
+    const romField = name => document.getElementById('rom-' + name);
+    const romStatus = document.getElementById('rom-status');
+
+    function setRomStatus(text, kind) {
+        romStatus.textContent = text;
+        romStatus.className = 'store-status' + (kind ? ' is-' + kind : '');
+    }
+
+    function fillRom(r) {
+        romField('name').value = r.name;
+        romField('crc32').value = r.crc32;
+        romField('sha1').value = r.sha1 || '';
+        romField('size').value = r.size ? String(r.size) : '';
+    }
+
+    function chooseRom(r) {
+        input.value = romTitle(r.name);
+        fillRom(r);
+        setRomStatus('✓ No-Intro: ' + r.name, 'found');
+    }
+
+    // A CRC32 typed by hand: look the dump up to fill the rest
+    romField('crc32').addEventListener('change', async () => {
+        const crc = romField('crc32').value.trim().toLowerCase();
+        const system = romField('system').value;
+        if (!/^[0-9a-f]{8}$/.test(crc)) { setRomStatus(crc ? 'CRC32ak 8 karaktere hamaseitar ditu (0-9, a-f).' : '', crc ? 'conflict' : ''); return; }
+        if (!system) { setRomStatus('Aukeratu plataforma CRC32a bilatzeko.', ''); return; }
+        setRomStatus('Bilatzen…', 'busy');
+        try {
+            const res = await fetch('rom-bilaketa.php?system=' + encodeURIComponent(system) + '&crc=' + encodeURIComponent(crc));
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.error);
+            const r = (data.results || [])[0];
+            if (!r) { setRomStatus('Ez dago CRC32 hori duen ROMik plataforma honen No-Intro zerrendan. Egiaztatu datuak eskuz.', 'conflict'); return; }
+            fillRom(r);
+            if (!input.value.trim()) input.value = romTitle(r.name);
+            setRomStatus('✓ No-Intro: ' + r.name, 'found');
+        } catch (e) {
+            setRomStatus('Ezin izan da bilatu' + (e.message ? ': ' + e.message : '.'), 'conflict');
+        }
+    });
+    // Another platform: the dump chosen for the old one no longer applies
+    romField('system').addEventListener('change', () => { setRomStatus('', ''); closeList(); });
 })();
+
+// "Super Mario World (USA)" → "Super Mario World"; "Legend of Zelda, The - A Link
+// to the Past (USA)" → "The Legend of Zelda - A Link to the Past"
+function romTitle(name) {
+    let t = String(name);
+    let prev;
+    do { prev = t; t = t.replace(/\s*[\(\[][^\)\]]*[\)\]]\s*$/, ''); } while (t !== prev);
+    const parts = t.split(' - ');
+    const m = parts[0].match(/^(.*), (The|A|An|Die|Der|Das|Le|La|Les|L'|El|Los|Las|Il)$/);
+    if (m) parts[0] = m[2] + (m[2].endsWith("'") ? '' : ' ') + m[1];
+    return parts.join(' - ').trim() || String(name);
+}
+
+function formatSize(bytes) {
+    if (!bytes) return '';
+    if (bytes >= 1048576) return (bytes / 1048576).toFixed(bytes % 1048576 ? 1 : 0).replace('.', ',') + ' MiB';
+    return Math.round(bytes / 1024) + ' KiB';
+}
 
 // ── Games list filter (kept across reloads, e.g. after saving) ──
 (function () {

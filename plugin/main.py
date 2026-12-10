@@ -949,8 +949,648 @@ class Plugin:
             decky.logger.error(f"get_unifideck_library failed: {type(e).__name__}: {e}")
             return {"ok": False, "error": f"{type(e).__name__}: {e}"}
 
+    # --- EmuDeck integration ---
+    # EmuDeck runs console games (ROMs) in emulators. Its Steam ROM Manager
+    # (SRM) adds each ROM to Steam as a non-Steam shortcut, whose launch line
+    # (Exe + LaunchOptions in shortcuts.vdf) carries the ROM file's full path,
+    # always inside EmuDeck's "<Emulation>/roms/<system folder>/". The ROM may
+    # be packed in a .zip or .7z with one ROM inside. A ROM is recognised by
+    # the hashes of the ROM itself (No-Intro dumps), so the frontend gets each
+    # shortcut's app id, ROM path, CRC32 and SHA-1, and which emulator runs it.
+    #
+    # Translations are IPS/BPS patches, applied in one of two ways:
+    #  - soft: the patch goes next to the ROM (or its archive) with the same
+    #    name, and RetroArch applies it when loading. The ROM is not touched.
+    #  - hard: the ROM (inside its archive, if packed) is patched, after
+    #    keeping the original as "<ROM file>.ez13-orig".
+    # Uninstalling deletes the soft patch, or restores the original.
+
+    # Our system key -> (EmuDeck/ES-DE ROM folders, ROM file extensions).
+    # Keep the keys in step with $ROM_SYSTEMS in api/admin/games.php.
+    _ROM_SYSTEMS = {
+        "nes": (("nes", "famicom"), (".nes",)),
+        "snes": (("snes", "sfc", "snesna"), (".sfc", ".smc")),
+        "gb": (("gb",), (".gb",)),
+        "gbc": (("gbc",), (".gbc",)),
+        "gba": (("gba",), (".gba",)),
+        "megadrive": (("genesis", "megadrive"), (".md", ".gen", ".bin", ".smd")),
+        "n64": (("n64",), (".z64", ".n64", ".v64")),
+        "nds": (("nds",), (".nds",)),
+    }
+    _ROM_ARCHIVES = (".zip", ".7z")
+    _ROM_MAX_SIZE = 1 << 30  # biggest cartridge dumps are 512 MiB (NDS)
+    _ROM_HASH_CACHE = "rom-hashes.json"
+    _ROM_BACKUP_SUFFIX = ".ez13-orig"
+    _SOFTPATCH_EXTS = (".ips", ".bps", ".ups")
+    # RetroArch cores that load the ROM into memory, so RetroArch can apply a
+    # patch placed next to it (soft-patching). Others get the ROM patched.
+    # Tested: snes9x (also with a .7z ROM). Check the rest on a Deck.
+    _SOFTPATCH_CORES = {
+        "snes9x", "snes9x2010", "snes9x2005", "snes9x2005_plus", "snes9x2002",
+        "bsnes", "bsnes_hd_beta", "mesen-s", "mesen", "nestopia", "quicknes", "fceumm",
+        "gambatte", "sameboy", "gearboy", "tgbdual", "mgba", "vba_next", "vbam", "gpsp",
+    }
+    # 7-Zip (official static build), downloaded only when a .7z ROM needs it
+    _SEVENZIP = {
+        "x64": ("https://github.com/ip7z/7zip/releases/download/26.06/7z2606-linux-x64.tar.xz",
+                "2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e"),
+        "arm64": ("https://github.com/ip7z/7zip/releases/download/26.06/7z2606-linux-arm64.tar.xz",
+                  "edcc408aacce77da5223728f2eceb5e9f6dc713b8a9df934ad21e2a7f7560627"),
+    }
+
+    def _emudeck_present(self) -> bool:
+        home = self._user_home()
+        return os.path.isdir(os.path.join(home, ".config", "EmuDeck")) or \
+            os.path.isfile(os.path.join(home, "emudeck", "settings.sh"))
+
+    def _rom_system(self, path: str):
+        """The system of a ROM path ("…/roms/snes/Game.sfc", "…/roms/snes/x/Game.7z"
+        -> "snes"), or None. Archives are accepted in every system's folder."""
+        parts = path.split("/")
+        ext = os.path.splitext(path)[1].lower()
+        # The last "roms" folder of the path, followed by the system's folder
+        for i in range(len(parts) - 3, -1, -1):
+            if parts[i].lower() != "roms":
+                continue
+            folder = parts[i + 1].lower()
+            for system, (folders, exts) in self._ROM_SYSTEMS.items():
+                if folder in folders and (ext in exts or ext in self._ROM_ARCHIVES):
+                    return system
+            return None
+        return None
+
+    @staticmethod
+    def _archive_kind(path: str) -> str:
+        ext = os.path.splitext(path)[1].lower()
+        return ext[1:] if ext in (".zip", ".7z") else ""
+
+    def _launch_tokens(self, entry: dict) -> list:
+        """A shortcut's launch line (Exe + LaunchOptions) as tokens, quotes removed."""
+        home = self._user_home()
+        exe = str(entry.get("Exe") or entry.get("exe") or "")
+        options = str(entry.get("LaunchOptions") or entry.get("launchoptions") or "")
+        out = []
+        for text in (exe, options):
+            try:
+                tokens = shlex.split(text)
+            except ValueError:
+                tokens = text.split()
+            for tok in tokens:
+                # SRM may quote the path twice ("'/…/Game.sfc'"): drop one more layer
+                tok = tok.strip()
+                if len(tok) >= 2 and tok[0] == tok[-1] and tok[0] in "'\"":
+                    tok = tok[1:-1]
+                if tok.startswith("~/"):
+                    tok = home + tok[1:]
+                out.append(tok.replace("${HOME}", home).replace("$HOME", home))
+        return out
+
+    def _rom_in_launch(self, tokens: list):
+        """(system, path) of the ROM a shortcut launches, or None."""
+        for tok in tokens:
+            if not tok.startswith("/") or "roms" not in tok.lower():
+                continue
+            system = self._rom_system(tok)
+            if system and os.path.isfile(tok):
+                return system, tok
+        return None
+
+    def _emulator_of(self, tokens: list) -> dict:
+        """Which emulator a shortcut runs: {"emulator": "retroarch"|"", "core": "snes9x"|"",
+        "softpatch": RetroArch can apply a patch placed next to the ROM}."""
+        retroarch = any("retroarch" in os.path.basename(t).lower() for t in tokens)
+        core = ""
+        for i, t in enumerate(tokens):
+            value = None
+            if t in ("-L", "--libretro") and i + 1 < len(tokens):
+                value = tokens[i + 1]
+            elif t.startswith("--libretro="):
+                value = t.split("=", 1)[1]
+            if value:
+                core = re.sub(r"(_libretro)?(_android)?\.(so|dll|dylib)$", "", os.path.basename(value))
+                break
+        no_patch = any(t in ("--no-patch", "--no-patches") for t in tokens)
+        return {
+            "emulator": "retroarch" if retroarch else "",
+            "core": core,
+            "softpatch": retroarch and not no_patch and core in self._SOFTPATCH_CORES,
+        }
+
+    @staticmethod
+    def _shortcut_app_id(entry: dict):
+        """A shortcut's app id as the Steam UI shows it (unsigned), or None."""
+        appid = entry.get("appid")
+        if isinstance(appid, int) and appid != 0:
+            return str(appid & 0xFFFFFFFF)
+        # Old shortcuts.vdf without "appid": Steam derives it from exe + name
+        import zlib
+        exe = str(entry.get("Exe") or entry.get("exe") or "")
+        name = str(entry.get("AppName") or entry.get("appname") or "")
+        if not exe:
+            return None
+        return str(zlib.crc32((exe + name).encode("utf-8")) | 0x80000000)
+
+    def _plugin_data_dir(self) -> str:
+        return getattr(decky, "DECKY_PLUGIN_RUNTIME_DIR", "") or getattr(decky, "DECKY_PLUGIN_SETTINGS_DIR", "")
+
+    def _rom_hash_cache_path(self) -> str:
+        base = getattr(decky, "DECKY_PLUGIN_SETTINGS_DIR", "") or getattr(decky, "DECKY_PLUGIN_RUNTIME_DIR", "")
+        return os.path.join(base, self._ROM_HASH_CACHE) if base else ""
+
+    def _load_rom_hash_cache(self) -> dict:
+        if self._rom_hashes is not None:
+            return self._rom_hashes
+        import json
+        self._rom_hashes = {}
+        path = self._rom_hash_cache_path()
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                self._rom_hashes = {k: v for k, v in data.items() if isinstance(v, dict)}
+        except Exception:
+            pass
+        return self._rom_hashes
+
+    def _save_rom_hash_cache(self) -> None:
+        import json
+        path = self._rom_hash_cache_path()
+        if not path:
+            return
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            tmp = path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(self._rom_hashes or {}, f)
+            os.replace(tmp, path)
+        except Exception as e:
+            decky.logger.warning(f"EmuDeck: cannot save ROM hashes: {e}")
+
+    # --- 7-Zip ---
+
+    def _sevenzip_path(self) -> str:
+        base = self._plugin_data_dir()
+        return os.path.join(base, "bin", "7zzs") if base else ""
+
+    def _ensure_sevenzip(self) -> str:
+        """The 7-Zip program, downloaded (and checked) the first time it's needed."""
+        import hashlib
+        import tarfile
+        import urllib.request
+        path = self._sevenzip_path()
+        if not path:
+            raise RuntimeError("Ez dago pluginaren datu-karpetarik 7-Zip gordetzeko")
+        if os.path.isfile(path) and os.access(path, os.X_OK):
+            return path
+        machine = platform.machine().lower()
+        arch = {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64", "arm64": "arm64"}.get(machine)
+        if arch not in self._SEVENZIP:
+            raise RuntimeError(f"Ez dago 7-Zip-ik {machine} arkitekturarako")
+        url, expected = self._SEVENZIP[arch]
+        decky.logger.info(f"EmuDeck: downloading 7-Zip ({url})")
+        req = urllib.request.Request(url, headers={"User-Agent": "ez-deck-13"})
+        with urllib.request.urlopen(req, timeout=60, context=self._ssl_context()) as resp:
+            data = resp.read(64 << 20)
+        actual = hashlib.sha256(data).hexdigest()
+        if actual != expected:
+            raise RuntimeError(f"7-Zip-en checksum-a ez dator bat ({actual})")
+        import io
+        with tarfile.open(fileobj=io.BytesIO(data), mode="r:xz") as tar:
+            member = tar.getmember("7zzs")
+            binary = tar.extractfile(member).read()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "wb") as f:
+            f.write(binary)
+        os.chmod(tmp, 0o755)
+        os.replace(tmp, path)
+        return path
+
+    def _sevenzip(self, args: list, cwd: str = None, timeout: int = 600) -> bytes:
+        import subprocess
+        res = subprocess.run([self._ensure_sevenzip()] + args, cwd=cwd, capture_output=True, timeout=timeout)
+        if res.returncode != 0:
+            err = (res.stderr or res.stdout or b"").decode("utf-8", "replace").strip()
+            raise RuntimeError(f"7-Zip ({res.returncode}): {err[-500:]}")
+        return res.stdout
+
+    # --- ROMs inside archives ---
+
+    def _archive_rom_entry(self, path: str, system: str, kind: str = None):
+        """(name, size, crc32) of the one ROM inside an archive. Raises if there
+        is none, or several (the plugin wouldn't know which one the emulator loads)."""
+        exts = self._ROM_SYSTEMS[system][1]
+        found = []
+        if (kind or self._archive_kind(path)) == "zip":
+            import zipfile
+            with zipfile.ZipFile(path) as zf:
+                for info in zf.infolist():
+                    if not info.is_dir() and os.path.splitext(info.filename)[1].lower() in exts:
+                        found.append((info.filename, info.file_size, f"{info.CRC & 0xFFFFFFFF:08x}"))
+        else:
+            listing = self._sevenzip(["l", "-slt", "-ba", "-spd", "--", path]).decode("utf-8", "replace")
+            for block in re.split(r"\n\s*\n", listing):
+                fields = dict(re.findall(r"^(\w[\w ]*?) = (.*)$", block, re.M))
+                name = fields.get("Path", "")
+                if not name or "D" in fields.get("Attributes", "")[:1] or fields.get("Folder") == "+":
+                    continue
+                if os.path.splitext(name)[1].lower() in exts:
+                    found.append((name, int(fields.get("Size") or 0), (fields.get("CRC") or "").lower()))
+        if len(found) != 1:
+            raise ValueError(f"{len(found)} ROM {os.path.basename(path)} barruan")
+        return found[0]
+
+    def _read_rom_bytes(self, path: str, inner: str, kind: str = None) -> bytes:
+        """The ROM's bytes: the file itself, or the ROM `inner` inside the archive
+        `path` (`kind` "zip"/"7z"; by default from the file's extension)."""
+        if kind is None:
+            kind = self._archive_kind(path)
+        if not kind:
+            with open(path, "rb") as f:
+                return f.read()
+        if kind == "zip":
+            import zipfile
+            with zipfile.ZipFile(path) as zf:
+                return zf.read(inner)
+        return self._sevenzip(["e", "-so", "-spd", "--", path, inner])
+
+    @staticmethod
+    def _hashes(data: bytes):
+        import hashlib
+        import zlib
+        return f"{zlib.crc32(data) & 0xFFFFFFFF:08x}", hashlib.sha1(data).hexdigest()
+
+    def _rom_info(self, path: str, system: str, kind: str = None):
+        """{"inner", "crc32", "sha1"} of a ROM (file or archive; `kind` as in
+        _read_rom_bytes); cached by size + mtime.
+        Returns (info, changed): changed=True if the cache was updated."""
+        if kind is None:
+            kind = self._archive_kind(path)
+        st = os.stat(path)
+        if st.st_size > self._ROM_MAX_SIZE:
+            raise ValueError(f"ROM handiegia: {path}")
+        cache = self._load_rom_hash_cache()
+        hit = cache.get(path)
+        if hit and hit.get("size") == st.st_size and hit.get("mtime") == st.st_mtime_ns \
+                and isinstance(hit.get("crc32"), str) and isinstance(hit.get("sha1"), str):
+            return {"inner": str(hit.get("inner") or ""), "crc32": hit["crc32"], "sha1": hit["sha1"]}, False
+        inner = ""
+        if kind:
+            inner, size, _crc = self._archive_rom_entry(path, system, kind)
+            if size > self._ROM_MAX_SIZE:
+                raise ValueError(f"ROM handiegia: {path}")
+        crc32, sha1 = self._hashes(self._read_rom_bytes(path, inner, kind))
+        info = {"inner": inner, "crc32": crc32, "sha1": sha1}
+        cache[path] = {"size": st.st_size, "mtime": st.st_mtime_ns, **info}
+        return info, True
+
+    def _read_emudeck_library(self) -> dict:
+        """Blocking: the SRM shortcuts that launch a ROM, with the ROM's hashes."""
+        with self._rom_lock:
+            vdfs = self._shortcut_files()
+            roms: dict = {}
+            errors = []
+            changed = False
+            for path in vdfs:
+                try:
+                    with open(path, "rb") as f:
+                        root = self._parse_binary_vdf(f.read())
+                except Exception as e:  # e.g. another Steam user's file: skip it
+                    decky.logger.warning(f"EmuDeck: cannot read {path}: {type(e).__name__}: {e}")
+                    errors.append(f"{path}: {type(e).__name__}: {e}")
+                    continue
+                entries = root.get("shortcuts") or {}
+                for entry in entries.values() if isinstance(entries, dict) else []:
+                    if not isinstance(entry, dict):
+                        continue
+                    tokens = self._launch_tokens(entry)
+                    found = self._rom_in_launch(tokens)
+                    if not found:
+                        continue
+                    app_id = self._shortcut_app_id(entry)
+                    if not app_id:
+                        continue
+                    system, rom_path = found
+                    try:
+                        info, new = self._rom_info(rom_path, system)
+                    except Exception as e:
+                        decky.logger.warning(f"EmuDeck: cannot read {rom_path}: {type(e).__name__}: {e}")
+                        continue
+                    changed = changed or new
+                    base = os.path.splitext(rom_path)[0]
+                    # Patched by us: the original ROM is kept next to it
+                    backup = rom_path + self._ROM_BACKUP_SUFFIX
+                    original = None
+                    if os.path.isfile(backup):
+                        try:
+                            orig, new = self._rom_info(backup, system, self._archive_kind(rom_path))
+                            original = {"crc32": orig["crc32"], "sha1": orig["sha1"]}
+                            changed = changed or new
+                        except Exception as e:
+                            decky.logger.warning(f"EmuDeck: cannot read {backup}: {type(e).__name__}: {e}")
+                    roms[app_id] = {
+                        "appId": app_id,
+                        "system": system,
+                        "romPath": rom_path,
+                        "archive": self._archive_kind(rom_path),
+                        "inner": info["inner"],
+                        "crc32": info["crc32"],
+                        "sha1": info["sha1"],
+                        "title": str(entry.get("AppName") or entry.get("appname") or ""),
+                        **self._emulator_of(tokens),
+                        # Patches RetroArch would apply now (soft-patching)
+                        "patchFiles": [base + e for e in self._SOFTPATCH_EXTS if os.path.isfile(base + e)],
+                        # Hashes of the original ROM, if we patched it (null otherwise)
+                        "original": original,
+                    }
+            if errors and len(errors) == len(vdfs):
+                raise ValueError("; ".join(errors))
+            # Forget the hashes of ROMs no shortcut uses any more
+            cache = self._load_rom_hash_cache()
+            used = {r["romPath"] for r in roms.values()} | \
+                {r["romPath"] + self._ROM_BACKUP_SUFFIX for r in roms.values() if r["original"]}
+            for p in [p for p in cache if p not in used]:
+                del cache[p]
+                changed = True
+            if changed:
+                self._save_rom_hash_cache()
+            return {"ok": True, "present": True, "roms": list(roms.values())}
+
+    async def get_emudeck_library(self, scan: bool = True):
+        """EmuDeck's ROMs that have a Steam shortcut (added by Steam ROM Manager):
+        app id, system, ROM path and hashes, emulator. scan=False: only whether
+        EmuDeck is installed. Returns {"ok", "present", "roms": [...]} or
+        {"ok": false, "error"}. The first call can take a while: every ROM is
+        hashed once (then cached); a .7z ROM downloads 7-Zip the first time."""
+        try:
+            if not self._emudeck_present():
+                return {"ok": True, "present": False, "roms": []}
+            if not scan:
+                return {"ok": True, "present": True, "roms": []}
+            return await asyncio.to_thread(self._read_emudeck_library)
+        except Exception as e:
+            decky.logger.error(f"get_emudeck_library failed: {type(e).__name__}: {e}")
+            return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+
+    # --- Applying IPS / BPS patches ---
+
+    @staticmethod
+    def _apply_ips(src: bytes, patch: bytes) -> bytes:
+        if patch[:5] != b"PATCH":
+            raise ValueError("Ez da IPS adabaki bat")
+        out = bytearray(src)
+        pos = 5
+        while True:
+            if pos + 3 > len(patch):
+                raise ValueError("IPS adabakia osatu gabe dago")
+            if patch[pos:pos + 3] == b"EOF":
+                pos += 3
+                if pos + 3 <= len(patch):  # optional: truncate the result
+                    del out[int.from_bytes(patch[pos:pos + 3], "big"):]
+                return bytes(out)
+            offset = int.from_bytes(patch[pos:pos + 3], "big")
+            size = int.from_bytes(patch[pos + 3:pos + 5], "big")
+            pos += 5
+            if size == 0:  # run of one byte
+                size = int.from_bytes(patch[pos:pos + 2], "big")
+                data = patch[pos + 2:pos + 3] * size
+                pos += 3
+            else:
+                data = patch[pos:pos + size]
+                pos += size
+            if len(data) != size:
+                raise ValueError("IPS adabakia osatu gabe dago")
+            if offset + size > len(out):
+                out.extend(b"\0" * (offset + size - len(out)))
+            out[offset:offset + size] = data
+
+    @staticmethod
+    def _apply_bps(src: bytes, patch: bytes) -> bytes:
+        import zlib
+        if patch[:4] != b"BPS1" or len(patch) < 16:
+            raise ValueError("Ez da BPS adabaki bat")
+        n = len(patch)
+        src_crc, dst_crc, patch_crc = (int.from_bytes(patch[n - i:n - i + 4], "little") for i in (12, 8, 4))
+        if zlib.crc32(patch[:-4]) & 0xFFFFFFFF != patch_crc:
+            raise ValueError("BPS adabakia hondatuta dago")
+        if zlib.crc32(src) & 0xFFFFFFFF != src_crc:
+            raise ValueError("Adabakia ez dago ROM honetarako egina (jatorrizko ROMaren CRC32a ez dator bat)")
+        pos = 4
+
+        def number() -> int:
+            nonlocal pos
+            data, shift = 0, 1
+            while True:
+                x = patch[pos]
+                pos += 1
+                data += (x & 0x7F) * shift
+                if x & 0x80:
+                    return data
+                shift <<= 7
+                data += shift
+
+        src_size, dst_size, meta_size = number(), number(), number()
+        pos += meta_size
+        if len(src) != src_size:
+            raise ValueError("Adabakia ez dago ROM honetarako egina (tamaina ez dator bat)")
+        out = bytearray()
+        src_rel = dst_rel = 0
+        end = len(patch) - 12
+        while pos < end:
+            data = number()
+            cmd, length = data & 3, (data >> 2) + 1
+            if cmd == 0:  # SourceRead
+                out += src[len(out):len(out) + length]
+            elif cmd == 1:  # TargetRead
+                out += patch[pos:pos + length]
+                pos += length
+            elif cmd == 2:  # SourceCopy
+                d = number()
+                src_rel += -(d >> 1) if d & 1 else d >> 1
+                out += src[src_rel:src_rel + length]
+                src_rel += length
+            else:  # TargetCopy (may overlap what it writes)
+                d = number()
+                dst_rel += -(d >> 1) if d & 1 else d >> 1
+                if dst_rel + length <= len(out):
+                    out += out[dst_rel:dst_rel + length]
+                else:
+                    for i in range(length):
+                        out.append(out[dst_rel + i])
+                dst_rel += length
+        if len(out) != dst_size or zlib.crc32(out) & 0xFFFFFFFF != dst_crc:
+            raise ValueError("Adabakia aplikatu ondoren ROMa ez da espero zena")
+        return bytes(out)
+
+    @staticmethod
+    def _patch_format(patch: bytes) -> str:
+        if patch[:5] == b"PATCH":
+            return ".ips"
+        if patch[:4] == b"BPS1":
+            return ".bps"
+        raise ValueError("Adabaki formatu ezezaguna: IPS edo BPS izan behar du")
+
+    def _check_rom_path(self, rom_path: str) -> str:
+        if not isinstance(rom_path, str) or not os.path.isabs(rom_path) or not os.path.isfile(rom_path):
+            raise ValueError(f"ROMa ez da aurkitu: {rom_path}")
+        system = self._rom_system(rom_path)
+        if not system:
+            raise ValueError(f"Ez da ROM bat: {rom_path}")
+        return system
+
+    def _undo_rom_patch(self, rom_path: str, patch_file: str, log: list) -> bool:
+        """Remove our soft patch and/or restore the original ROM. True if anything was undone."""
+        done = False
+        base = os.path.splitext(rom_path)[0]
+        if patch_file and os.path.isfile(patch_file):
+            # Only a patch named after this ROM, next to it
+            if os.path.splitext(patch_file)[0] != base or os.path.splitext(patch_file)[1].lower() not in self._SOFTPATCH_EXTS:
+                raise ValueError(f"Ez da ROM honen adabakia: {patch_file}")
+            os.remove(patch_file)
+            log.append(f"Ezabatuta: {patch_file}")
+            done = True
+        backup = rom_path + self._ROM_BACKUP_SUFFIX
+        if os.path.isfile(backup):
+            os.replace(backup, rom_path)
+            log.append(f"Jatorrizko ROMa berreskuratuta: {rom_path}")
+            done = True
+        return done
+
+    def _hard_patch(self, rom_path: str, inner: str, patch: bytes, ext: str, log: list) -> bytes:
+        """Patch the ROM (inside its archive, if packed), keeping the original. Returns the patched ROM."""
+        import shutil
+        import tempfile
+        backup = rom_path + self._ROM_BACKUP_SUFFIX
+        tmp = backup + ".tmp"
+        shutil.copy2(rom_path, tmp)
+        os.replace(tmp, backup)
+        log.append(f"Jatorrizko ROMaren kopia: {backup}")
+        try:
+            return self._hard_patch_from(rom_path, backup, inner, patch, ext, log)
+        except Exception:
+            # Leave the original ROM in place, and no backup behind
+            if os.path.isfile(backup):
+                os.replace(backup, rom_path)
+            raise
+
+    def _hard_patch_from(self, rom_path: str, backup: str, inner: str, patch: bytes, ext: str, log: list) -> bytes:
+        import shutil
+        import tempfile
+        kind = self._archive_kind(rom_path)
+        src = self._read_rom_bytes(backup, inner, kind)
+        out = self._apply_ips(src, patch) if ext == ".ips" else self._apply_bps(src, patch)
+        folder = os.path.dirname(rom_path)
+        if not kind:
+            tmp = rom_path + ".ez13-tmp"
+            with open(tmp, "wb") as f:
+                f.write(out)
+            os.replace(tmp, rom_path)
+        elif kind == "zip":
+            import zipfile
+            tmp = rom_path + ".ez13-tmp"
+            with zipfile.ZipFile(backup) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
+                for info in zin.infolist():
+                    data = out if info.filename == inner else zin.read(info)
+                    zout.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
+            os.replace(tmp, rom_path)
+        else:
+            work = tempfile.mkdtemp(prefix=".ez13-", dir=folder)
+            try:
+                archive = os.path.join(work, "rom.7z")
+                shutil.copy2(backup, archive)
+                target = os.path.join(work, inner)
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                with open(target, "wb") as f:
+                    f.write(out)
+                self._sevenzip(["u", "-spd", "--", archive, inner], cwd=work)
+                os.replace(archive, rom_path)
+            finally:
+                shutil.rmtree(work, ignore_errors=True)
+        log.append(f"Adabakia aplikatuta: {rom_path}" + (f" ({inner})" if inner else ""))
+        return out
+
+    def _install_rom_patch(self, rom_path: str, patch_path: str, soft: bool, previous_patch_file: str, state: dict) -> dict:
+        with self._rom_lock:
+            system = self._check_rom_path(rom_path)
+            with open(patch_path, "rb") as f:
+                patch = f.read()
+            ext = self._patch_format(patch)
+            log = []
+            # A previous install of ours first goes away: always patch the original
+            state["undone"] = self._undo_rom_patch(rom_path, previous_patch_file, log)
+            base = os.path.splitext(rom_path)[0]
+            # Patches next to the ROM that aren't ours: RetroArch would apply them too
+            foreign = [base + e for e in self._SOFTPATCH_EXTS if os.path.isfile(base + e)]
+            inner = self._archive_rom_entry(rom_path, system)[0] if self._archive_kind(rom_path) else ""
+            if soft:
+                dest = base + ext
+                if foreign and foreign != [dest]:
+                    raise ValueError("Badago beste adabaki bat ROMaren ondoan: " + ", ".join(foreign) +
+                                     ". Ezabatu edo aldatu izena, eta saiatu berriro.")
+                if foreign == [dest]:
+                    with open(dest, "rb") as f:
+                        if f.read() != patch:
+                            raise ValueError(f"Badago beste adabaki bat ROMaren ondoan: {dest}. Ezabatu edo aldatu izena, eta saiatu berriro.")
+                    log.append(f"Adabakia lehendik zegoen: {dest}")
+                else:
+                    tmp = dest + ".ez13-tmp"
+                    with open(tmp, "wb") as f:
+                        f.write(patch)
+                    os.replace(tmp, dest)
+                    log.append(f"Adabakia ROMaren ondoan: {dest}")
+                log.append("RetroArch-ek jokoa abiaraztean aplikatuko du.")
+                info, changed = self._rom_info(rom_path, system)
+                if changed:
+                    self._save_rom_hash_cache()
+                return {"ok": True, "method": "soft", "patchFile": dest, "crc32": info["crc32"],
+                        "sha1": info["sha1"], "log": log}
+            if foreign:
+                raise ValueError("Badago beste adabaki bat ROMaren ondoan: " + ", ".join(foreign) +
+                                 ". Ezabatu edo aldatu izena, eta saiatu berriro.")
+            out = self._hard_patch(rom_path, inner, patch, ext, log)
+            crc32, sha1 = self._hashes(out)
+            st = os.stat(rom_path)
+            self._load_rom_hash_cache()[rom_path] = {"size": st.st_size, "mtime": st.st_mtime_ns,
+                                                     "inner": inner, "crc32": crc32, "sha1": sha1}
+            self._save_rom_hash_cache()
+            return {"ok": True, "method": "hard", "patchFile": "", "crc32": crc32, "sha1": sha1, "log": log}
+
+    async def install_rom_patch(self, rom_path: str, patch_path: str, soft: bool, previous_patch_file: str = ""):
+        """Install a translation patch (IPS/BPS) for a ROM: next to it if `soft`
+        (RetroArch applies it), else into the ROM itself (inside its archive),
+        keeping the original. A previous install of ours is undone first.
+        Returns {"ok", "method": "soft"|"hard", "patchFile", "crc32", "sha1", "log"}
+        (hashes of the ROM afterwards) or {"ok": false, "error", "undone"}
+        (undone: the previous translation was removed before the error)."""
+        state = {"undone": False}
+        try:
+            return await asyncio.to_thread(self._install_rom_patch, rom_path, patch_path, bool(soft),
+                                           previous_patch_file or "", state)
+        except Exception as e:
+            decky.logger.error(f"install_rom_patch failed: {type(e).__name__}: {e}")
+            return {"ok": False, "error": str(e), "undone": state["undone"]}
+
+    async def uninstall_rom_patch(self, rom_path: str, patch_file: str = ""):
+        """Undo a translation: delete our soft patch, or restore the original ROM.
+        Returns {"ok", "log"} or {"ok": false, "error"}."""
+        def run():
+            with self._rom_lock:
+                self._check_rom_path(rom_path)
+                log = []
+                if not self._undo_rom_patch(rom_path, patch_file or "", log):
+                    raise ValueError("Ez dago desinstalatzeko ezer: ez adabakirik, ez jatorrizko ROMaren kopiarik")
+                return {"ok": True, "log": log}
+        try:
+            return await asyncio.to_thread(run)
+        except Exception as e:
+            decky.logger.error(f"uninstall_rom_patch failed: {type(e).__name__}: {e}")
+            return {"ok": False, "error": str(e)}
+
     async def _main(self):
+        import threading
         self._jobs: dict = {}
+        self._rom_lock = threading.Lock()
+        self._rom_hashes = None
         self._unifideck_cache = None
         self._update_candidate = None
         self._remove_stale_updates()

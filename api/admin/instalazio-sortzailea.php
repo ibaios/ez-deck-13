@@ -19,6 +19,7 @@
           <li><a href="hub.php">Hubak</a></li>
           <li><a href="instalazio-sortzailea.php" aria-current="page">Script sortzailea</a></li>
           <li><a href="egitekoak.php">Egitekoak</a></li>
+          <li><a href="estatistikak.php">Estatistikak</a></li>
         </ul>
       </div>
     </nav>

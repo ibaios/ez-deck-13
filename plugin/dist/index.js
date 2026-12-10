@@ -255,11 +255,12 @@ const FEATURE_LABELS = {
     panel: "Alboko panela",
     core: "Hasieratzea",
     unifideck: "Unifideck-eko jokoekin integrazioa",
+    emudeck: "EmuDeck-eko jokoekin integrazioa",
 };
 const disabled = new Map();
-const listeners$2 = new Set();
-function notify$1() {
-    listeners$2.forEach(cb => { try {
+const listeners$3 = new Set();
+function notify$2() {
+    listeners$3.forEach(cb => { try {
         cb();
     }
     catch { } });
@@ -271,8 +272,8 @@ function getDisabledFeatures() {
     return Array.from(disabled.entries());
 }
 function onSafetyChange(cb) {
-    listeners$2.add(cb);
-    return () => { listeners$2.delete(cb); };
+    listeners$3.add(cb);
+    return () => { listeners$3.delete(cb); };
 }
 function reportError(feature, error, where) {
     try {
@@ -289,7 +290,7 @@ function reportError(feature, error, where) {
     disabled.set(feature, msg);
     // Deferred: we may be in the middle of a Steam render right now.
     setTimeout(() => {
-        notify$1();
+        notify$2();
         try {
             toaster.toast({
                 title: "Ez Deck 13: errore bat gertatu da",
@@ -302,7 +303,7 @@ function reportError(feature, error, where) {
 }
 function resetFeatures() {
     disabled.clear();
-    setTimeout(notify$1, 0);
+    setTimeout(notify$2, 0);
 }
 /**
  * Runs `fn` unless the feature is disabled. On error, disables the feature and
@@ -396,14 +397,14 @@ const INSTALL_TYPE_UPDATE = 2; // Decky's InstallType.UPDATE
 const PROMPT_EVENT = "loader/add_plugin_install_prompt";
 const VERSION_KEY = "ezdeck13_version";
 let state = { phase: "idle" };
-const listeners$1 = new Set();
+const listeners$2 = new Set();
 let running = null;
 let disposed = false;
 let nextCheckAt = 0;
 const toastedErrors = new Set();
 function setState(next) {
     state = next;
-    listeners$1.forEach(cb => { try {
+    listeners$2.forEach(cb => { try {
         cb();
     }
     catch { } });
@@ -412,8 +413,8 @@ function useUpdateState() {
     const [s, setS] = SP_REACT.useState(state);
     SP_REACT.useEffect(() => {
         const cb = () => setS(state);
-        listeners$1.add(cb);
-        return () => { listeners$1.delete(cb); };
+        listeners$2.add(cb);
+        return () => { listeners$2.delete(cb); };
     }, []);
     return s;
 }
@@ -562,7 +563,7 @@ function stopUpdater() {
         f();
     }
     catch { } });
-    listeners$1.clear();
+    listeners$2.clear();
 }
 /**
  * Once per load: learn the installed version. Resolves true if it changed
@@ -613,16 +614,16 @@ const STORE_LABELS = {
     epic: "Epic Games",
     itchio: "itch.io",
 };
-let isEnabledCb = () => false;
-let present = null; // null: not asked yet
+let isEnabledCb$1 = () => false;
+let present$1 = null; // null: not asked yet
 let shortcutCount = 0;
 let games = new Map();
-let snapshot = "";
-let loadPromise = null;
-let lastLoadAt = 0;
-const listeners = new Set();
-function notify() {
-    listeners.forEach(cb => { try {
+let snapshot$1 = "";
+let loadPromise$1 = null;
+let lastLoadAt$1 = 0;
+const listeners$1 = new Set();
+function notify$1() {
+    listeners$1.forEach(cb => { try {
         cb();
     }
     catch (e) {
@@ -631,16 +632,16 @@ function notify() {
 }
 /** `isEnabled`: the user's setting for the integration. */
 function configureUnifideck(opts) {
-    isEnabledCb = opts.isEnabled;
+    isEnabledCb$1 = opts.isEnabled;
 }
 /** Called when the integration's data (or its on/off state) changes. */
 function onUnifideckChange(cb) {
-    listeners.add(cb);
-    return () => { listeners.delete(cb); };
+    listeners$1.add(cb);
+    return () => { listeners$1.delete(cb); };
 }
 /** Is the Unifideck plugin installed? null until known. */
 function isUnifideckPresent() {
-    return present;
+    return present$1;
 }
 /** Unifideck games our API can match (stores it knows), installed or not */
 function getUnifideckShortcutCount() {
@@ -648,7 +649,7 @@ function getUnifideckShortcutCount() {
 }
 /** Integration in use: Unifideck installed, setting on, and no error so far. */
 function isUnifideckActive() {
-    return present === true && isEnabledCb() && !isDisabled("unifideck");
+    return present$1 === true && isEnabledCb$1() && !isDisabled("unifideck");
 }
 /** Unifideck's games by shortcut app id; empty when the integration is not active. */
 function getUnifideckGames() {
@@ -672,11 +673,11 @@ function isValidGame(g) {
 function loadUnifideck(maxAgeMs = 0) {
     if (isDisabled("unifideck"))
         return Promise.resolve();
-    if (loadPromise)
-        return loadPromise;
-    if (maxAgeMs > 0 && present !== null && Date.now() - lastLoadAt < maxAgeMs)
+    if (loadPromise$1)
+        return loadPromise$1;
+    if (maxAgeMs > 0 && present$1 !== null && Date.now() - lastLoadAt$1 < maxAgeMs)
         return Promise.resolve();
-    loadPromise = (async () => {
+    loadPromise$1 = (async () => {
         try {
             const res = await call("get_unifideck_library");
             if (!res?.ok)
@@ -684,17 +685,140 @@ function loadUnifideck(maxAgeMs = 0) {
             const nextPresent = res.present === true;
             const list = (Array.isArray(res.games) ? res.games : []).filter(isValidGame);
             const nextSnapshot = JSON.stringify([nextPresent, list]);
-            lastLoadAt = Date.now();
+            lastLoadAt$1 = Date.now();
             shortcutCount = typeof res.shortcuts === "number" ? res.shortcuts : list.length;
+            if (nextSnapshot === snapshot$1 && present$1 !== null)
+                return;
+            snapshot$1 = nextSnapshot;
+            present$1 = nextPresent;
+            games = new Map(list.map(g => [g.appId, g]));
+            notify$1();
+        }
+        catch (e) {
+            reportError("unifideck", e, "load");
+            notify$1(); // the integration just went off: drop its games everywhere
+        }
+        finally {
+            loadPromise$1 = null;
+        }
+    })();
+    return loadPromise$1;
+}
+/** The setting was switched on or off: reload and tell everyone. */
+function unifideckSettingChanged() {
+    if (isEnabledCb$1())
+        loadUnifideck(0).then(notify$1);
+    else
+        notify$1();
+}
+
+// Integration with EmuDeck: console games (ROMs) that Steam ROM Manager added
+// to Steam's library as non-Steam shortcuts, one per ROM.
+//
+// Kept apart from the rest of the plugin, like the Unifideck integration: it
+// has its own safety-net feature ("emudeck"). If anything here fails, only
+// the integration is switched off. Without EmuDeck installed, or with the
+// setting off, everything here reports "no ROMs".
+//
+// A ROM is recognised by the hashes of the ROM itself (No-Intro dumps), also
+// inside a .zip/.7z. A translation is an IPS/BPS patch: placed next to the ROM
+// when RetroArch can apply it (soft), or applied to the ROM keeping the
+// original next to it (hard), whose hashes then identify the game. What was
+// installed is remembered here (romInstalls), for uninstalling it.
+const SYSTEM_LABELS = {
+    nes: "NES",
+    snes: "SNES",
+    gb: "Game Boy",
+    gbc: "Game Boy Color",
+    gba: "Game Boy Advance",
+    megadrive: "Mega Drive",
+    n64: "Nintendo 64",
+    nds: "Nintendo DS",
+};
+let isEnabledCb = () => false;
+let present = null; // null: not asked yet
+let roms = new Map();
+let snapshot = "";
+let loadPromise = null;
+let lastLoadAt = 0;
+let freshPromise = null;
+let dataReadAt = 0;
+const listeners = new Set();
+function notify() {
+    listeners.forEach(cb => { try {
+        cb();
+    }
+    catch (e) {
+        reportError("emudeck", e, "listener");
+    } });
+}
+/** `isEnabled`: the user's setting for the integration. */
+function configureEmudeck(opts) {
+    isEnabledCb = opts.isEnabled;
+}
+/** Called when the integration's data (or its on/off state) changes. */
+function onEmudeckChange(cb) {
+    listeners.add(cb);
+    return () => { listeners.delete(cb); };
+}
+/** Is EmuDeck installed? null until known. */
+function isEmudeckPresent() {
+    return present;
+}
+/** Integration in use: EmuDeck installed, setting on, and no error so far. */
+function isEmudeckActive() {
+    return present === true && isEnabledCb() && !isDisabled("emudeck");
+}
+/** ROM shortcuts by app id; empty when the integration is not active. */
+function getEmudeckRoms() {
+    return isEmudeckActive() ? roms : new Map();
+}
+function isValidRom(r) {
+    const x = r;
+    return !!x && typeof x.appId === "string" && typeof x.system === "string" &&
+        typeof x.romPath === "string" && typeof x.crc32 === "string" && typeof x.sha1 === "string" &&
+        Array.isArray(x.patchFiles);
+}
+/**
+ * Read the ROM shortcuts again (through our backend), unless the last read is
+ * younger than `maxAgeMs`. With 0, the data is read after the call (a read
+ * already running may predate a change just made: one more is queued). The
+ * first read can be slow (every ROM is hashed once). Never rejects: a failure
+ * disables the integration through the safety net.
+ */
+function loadEmudeck(maxAgeMs = 0) {
+    if (isDisabled("emudeck"))
+        return Promise.resolve();
+    if (loadPromise) {
+        if (maxAgeMs > 0)
+            return loadPromise;
+        if (!freshPromise)
+            freshPromise = loadPromise.then(() => { freshPromise = null; return loadEmudeck(0); });
+        return freshPromise;
+    }
+    if (maxAgeMs > 0 && present !== null && Date.now() - lastLoadAt < maxAgeMs)
+        return Promise.resolve();
+    const startedAt = Date.now();
+    loadPromise = (async () => {
+        try {
+            // Setting off: only ask whether EmuDeck is installed (no ROM is hashed)
+            const res = await call("get_emudeck_library", isEnabledCb());
+            if (!res?.ok)
+                throw new Error(res?.error || "get_emudeck_library: erantzun okerra");
+            const nextPresent = res.present === true;
+            const list = (Array.isArray(res.roms) ? res.roms : []).filter(isValidRom);
+            const nextSnapshot = JSON.stringify([nextPresent, list]);
+            lastLoadAt = Date.now();
+            dataReadAt = startedAt;
             if (nextSnapshot === snapshot && present !== null)
                 return;
             snapshot = nextSnapshot;
             present = nextPresent;
-            games = new Map(list.map(g => [g.appId, g]));
+            roms = new Map(list.map(r => [r.appId, r]));
             notify();
         }
         catch (e) {
-            reportError("unifideck", e, "load");
+            reportError("emudeck", e, "load");
             notify(); // the integration just went off: drop its games everywhere
         }
         finally {
@@ -703,18 +827,73 @@ function loadUnifideck(maxAgeMs = 0) {
     })();
     return loadPromise;
 }
+/** When the current data started being read (ms): changes made later may be missing from it. */
+function emudeckDataReadAt() {
+    return dataReadAt;
+}
 /** The setting was switched on or off: reload and tell everyone. */
-function unifideckSettingChanged() {
+function emudeckSettingChanged() {
     if (isEnabledCb())
-        loadUnifideck(0).then(notify);
+        loadEmudeck(0).then(notify);
     else
         notify();
+}
+const ROM_INSTALLS_KEY = "ezdeck13_rom_installs";
+/** Installed translations by shortcut app id. */
+function loadRomInstalls() {
+    try {
+        const data = JSON.parse(localStorage.getItem(ROM_INSTALLS_KEY) || "{}");
+        return data && typeof data === "object" ? data : {};
+    }
+    catch {
+        return {};
+    }
+}
+function saveRomInstalls(all) {
+    try {
+        localStorage.setItem(ROM_INSTALLS_KEY, JSON.stringify(all));
+    }
+    catch { }
+}
+function saveRomInstall(appId, install) {
+    const all = loadRomInstalls();
+    all[appId] = install;
+    saveRomInstalls(all);
+}
+function forgetRomInstall(appId) {
+    const all = loadRomInstalls();
+    if (!(appId in all))
+        return;
+    delete all[appId];
+    saveRomInstalls(all);
+}
+/** Is our translation still there? (a soft patch can be deleted by hand,
+ *  a hard one undone by restoring the ROM). Script installs can't be checked. */
+function romInstallPresent(install, rom) {
+    if (install.method === "soft")
+        return rom.patchFiles.includes(install.patchFile);
+    if (install.method === "hard")
+        return rom.original !== null;
+    return true;
+}
+/** Can the plugin undo this translation? */
+function canUninstallRom(install, rom) {
+    if (rom.original)
+        return true; // we patched it: the original is kept
+    return !!install && install.method === "soft" && rom.patchFiles.includes(install.patchFile);
+}
+/** Forget every installed translation ("Garbitu datuak"). */
+function clearRomInstalls() {
+    try {
+        localStorage.removeItem(ROM_INSTALLS_KEY);
+    }
+    catch { }
 }
 
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
 const REGISTRY_KEY = 'ezdeck13_registry';
 const CONFIG_KEY = 'ezdeck13_config';
-const defaultConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true, unifideckIntegration: true };
+const defaultConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true, unifideckIntegration: true, emudeckIntegration: true };
 function loadConfig() {
     try {
         const raw = localStorage.getItem(CONFIG_KEY);
@@ -812,6 +991,7 @@ function setGamesData(data) {
         if (steamIdOf(game) !== "")
             localizedGamesMap.set(steamIdOf(game), game);
     rebuildUnifideckMatches();
+    rebuildEmudeckMatches();
 }
 // Shortcut app id -> translated game, for every Unifideck game (installed or not)
 let unifideckMatches = new Map();
@@ -848,9 +1028,69 @@ function unifideckMatchFor(appId) {
         return undefined;
     return guard("unifideck", "matchFor", undefined, () => isUnifideckActive() ? unifideckMatches.get(appId) : undefined);
 }
-/** The translated game for an app of Steam's library (Steam game or Unifideck shortcut). */
+// Shortcut app id -> translated game, for every ROM shortcut with a translation
+let emudeckMatches = new Map();
+function rebuildEmudeckMatches() {
+    const matches = new Map();
+    guard("emudeck", "match", undefined, () => {
+        const roms = getEmudeckRoms();
+        if (roms.size === 0 || allGames.length === 0)
+            return;
+        const byCrc = new Map();
+        const byId = new Map();
+        for (const game of allGames) {
+            byId.set(game.id, game);
+            for (const dump of Array.isArray(game.roms) ? game.roms : []) {
+                const crc = String(dump?.crc32 ?? "").trim().toLowerCase();
+                if (!crc)
+                    continue;
+                if (!byCrc.has(crc))
+                    byCrc.set(crc, []);
+                byCrc.get(crc).push({ game, dump });
+            }
+        }
+        const installs = loadRomInstalls();
+        for (const rom of roms.values()) {
+            // The original ROM: a dump the translation is made for
+            const orig = rom.original ?? rom;
+            const hit = (byCrc.get(orig.crc32) ?? []).find(c => !c.dump.sha1 || String(c.dump.sha1).toLowerCase() === orig.sha1);
+            if (hit) {
+                matches.set(rom.appId, { game: hit.game, rom });
+                continue;
+            }
+            // Translated by a script: the ROM has the hashes it had right after the install
+            const rec = installs[rom.appId];
+            const game = rec && rec.romPath === rom.romPath && rec.crc32 === rom.crc32 && rec.sha1 === rom.sha1
+                ? byId.get(rec.gameId) : undefined;
+            if (game)
+                matches.set(rom.appId, { game, rom });
+        }
+    });
+    emudeckMatches = matches;
+}
+/** The EmuDeck ROM behind this app id, if it has a translation and the integration is active. */
+function emudeckMatchFor(appId) {
+    if (!isShortcutAppId(appId))
+        return undefined;
+    return guard("emudeck", "matchFor", undefined, () => isEmudeckActive() ? emudeckMatches.get(appId) : undefined);
+}
+/** ROM shortcuts with a translation (empty if the integration is off). */
+function emudeckMatchList() {
+    return guard("emudeck", "matchList", [], () => isEmudeckActive() ? Array.from(emudeckMatches.values()) : []);
+}
+/** The integration (safety feature) a non-Steam shortcut belongs to. */
+function shortcutFeature(appId) {
+    if (guard("emudeck", "owner", false, () => isEmudeckActive() && getEmudeckRoms().has(appId)))
+        return "emudeck";
+    if (guard("unifideck", "owner", false, () => isUnifideckActive() && getUnifideckGames().has(appId)))
+        return "unifideck";
+    // Not known (yet): the integration that can still claim it
+    const ufUsable = pluginConfig.unifideckIntegration && isUnifideckPresent() !== false && !isDisabled("unifideck");
+    return ufUsable ? "unifideck" : "emudeck";
+}
+/** The translated game for an app of Steam's library (Steam game, Unifideck or EmuDeck shortcut). */
 function localizedForApp(appId) {
-    return localizedGamesMap.get(appId) ?? unifideckMatchFor(appId)?.game;
+    return localizedGamesMap.get(appId) ?? unifideckMatchFor(appId)?.game ?? emudeckMatchFor(appId)?.game;
 }
 /** Hub game ids owned through Unifideck (empty if the integration is off). */
 function getUnifideckOwnedIds() {
@@ -985,14 +1225,39 @@ function updateRegistryFromData(silent = false) {
     }
     // Unifideck: its shortcuts always look installed to Steam; Unifideck says which really are
     const ufActive = guard("unifideck", "registryActive", false, isUnifideckActive);
+    const ufKnown = new Set();
     const ufInstalled = new Set();
     if (ufActive) {
         guard("unifideck", "registry", undefined, () => {
-            for (const uf of getUnifideckGames().values())
+            for (const uf of getUnifideckGames().values()) {
+                ufKnown.add(uf.appId);
                 if (uf.installed)
                     ufInstalled.add(uf.appId);
+            }
             for (const m of installedUnifideckMatches())
                 found.set(m.uf.appId, { appId: m.uf.appId, game: m.game, store: m.uf.store });
+        });
+    }
+    // EmuDeck: a ROM shortcut is installed while the ROM file it launches is there
+    const edActive = guard("emudeck", "registryActive", false, isEmudeckActive);
+    const edRoms = new Set();
+    // Translations removed outside the plugin (patch file deleted, ROM restored)
+    const edRemoved = new Set();
+    if (edActive) {
+        guard("emudeck", "registry", undefined, () => {
+            for (const rom of getEmudeckRoms().values())
+                edRoms.add(rom.appId);
+            const installs = loadRomInstalls();
+            const readAt = emudeckDataReadAt();
+            for (const m of emudeckMatchList()) {
+                found.set(m.rom.appId, { appId: m.rom.appId, game: m.game, system: m.rom.system });
+                const rec = installs[m.rom.appId];
+                // Only data read after the install can tell
+                if (rec && readAt > (rec.at ?? 0) && !installProgress.has(m.rom.appId) && !romInstallPresent(rec, m.rom)) {
+                    forgetRomInstall(m.rom.appId);
+                    edRemoved.add(m.rom.appId);
+                }
+            }
         });
     }
     const reg = loadRegistry();
@@ -1024,12 +1289,30 @@ function updateRegistryFromData(silent = false) {
             updatedTitles.push(game.title);
         }
     }
+    for (const steamId of edRemoved) {
+        const entry = reg.get(steamId);
+        if (entry && entry.lastInstalled) {
+            entry.state = 'discovered';
+            delete entry.lastInstalled;
+        }
+    }
     for (const [steamId, entry] of reg) {
-        const shortcut = isShortcutAppId(steamId);
-        // Integration off, or failed: keep its records as they are for next time
-        if (shortcut && !ufActive)
-            continue;
-        const installed = shortcut ? ufInstalled.has(steamId) : installedIds.has(steamId);
+        let installed;
+        if (!isShortcutAppId(steamId))
+            installed = installedIds.has(steamId);
+        else if (edRoms.has(steamId))
+            installed = true;
+        else if (ufKnown.has(steamId))
+            installed = ufInstalled.has(steamId);
+        else {
+            // A shortcut no integration knows now. An integration that is off or
+            // failed may still own it: keep its records as they are for next time.
+            const ufSettled = ufActive || isUnifideckPresent() === false;
+            const edSettled = edActive || isEmudeckPresent() === false;
+            if (!ufSettled || !edSettled)
+                continue;
+            installed = false;
+        }
         if (!installed) {
             reg.delete(steamId);
             continue;
@@ -1064,10 +1347,48 @@ function clearPluginData() {
     }
     localizedGamesMap.clear();
     allGames = [];
+    clearRomInstalls();
     rebuildUnifideckMatches();
+    rebuildEmudeckMatches();
     initPromise = null;
     notifyRegistryUpdate(); // sidebar list, badges, popup
     notifyConfigUpdate(); // library "Euskaraz" tab
+}
+// The translation was installed: the registry says so (badge, popup, list)
+function markTranslationInstalled(steamId) {
+    const reg = loadRegistry();
+    const entry = reg.get(steamId);
+    if (!entry)
+        return;
+    entry.state = 'installed';
+    entry.lastInstalled = new Date().toISOString().split('T')[0];
+    saveRegistry(reg);
+    notifyRegistryUpdate();
+}
+// Uninstall an EmuDeck game's translation: our backend deletes the patch we
+// placed next to the ROM, or restores the original ROM we kept.
+// Returns an error message, or null when done.
+async function uninstallRomTranslation(steamId) {
+    try {
+        await loadEmudeck(0);
+        const ed = emudeckMatchFor(steamId);
+        if (!ed)
+            return "ROMa ez da aurkitu.";
+        const rec = loadRomInstalls()[steamId];
+        const patchFile = rec?.method === 'soft' ? rec.patchFile : '';
+        const res = await withTimeout(call("uninstall_rom_patch", ed.rom.romPath, patchFile), 600000, "DESINSTALAZIOA backend (main.py)");
+        if (!res?.ok)
+            return res?.error || "Errore ezezaguna";
+        forgetRomInstall(steamId);
+        uninstallTranslation(steamId); // registry: no longer installed
+        return null;
+    }
+    catch (e) {
+        return String(e);
+    }
+    finally {
+        loadEmudeck(0); // its change rematches the games (onEmudeckData)
+    }
 }
 // "Uninstall" a translation: ask Steam to verify the game's files (which
 // restores the original ones) and forget that the translation was installed.
@@ -1101,6 +1422,9 @@ function initPlugin() {
     if (!initPromise) {
         initPromise = (async () => {
             try {
+                // Not awaited: the first read hashes every ROM. Its data syncs the
+                // registry when it arrives (onEmudeckData).
+                loadEmudeck(0); // never rejects
                 const resp = await fetch(`${API_BASE}/hub/hub-ofiziala`, { cache: 'no-store' });
                 if (!resp.ok)
                     return;
@@ -1138,7 +1462,25 @@ function onUnifideckData() {
         notifyRegistryUpdate();
     notifyConfigUpdate(); // library tabs
 }
+// EmuDeck's data changed (ROMs read for the first time, ROM added, removed or
+// patched, setting toggled, integration failed): rematch, resync the registry,
+// redraw the library. The first sync after startup shows the usual toast for
+// ROM games found (the ROMs are usually read after the games list).
+let emudeckSyncedOnce = false;
+function onEmudeckData() {
+    rebuildEmudeckMatches();
+    if (allGames.length > 0 && registrySyncHold === 0) {
+        updateRegistryFromData(emudeckSyncedOnce);
+        emudeckSyncedOnce = true;
+    }
+    else
+        notifyRegistryUpdate();
+    notifyConfigUpdate(); // library tabs
+}
 function isGameInstalled(steamId) {
+    // EmuDeck: the shortcut's ROM file is there
+    if (emudeckMatchFor(steamId))
+        return true;
     const uf = unifideckMatchFor(steamId);
     if (uf)
         return uf.uf.installed;
@@ -1170,7 +1512,7 @@ function InstallModal({ game, steamId, closeModal }) {
         openModalHandle = null;
         closeModal?.();
     };
-    return (SP_JSX.jsx(DFL.ModalRoot, { closeModal: close, onCancel: close, bAllowFullSize: true, children: SP_JSX.jsx(SafeBoundary, { feature: isShortcutAppId(steamId) ? "unifideck" : "popup", children: SP_JSX.jsx(InstallPopup, { game: game, steamId: steamId, onClose: close }) }) }));
+    return (SP_JSX.jsx(DFL.ModalRoot, { closeModal: close, onCancel: close, bAllowFullSize: true, children: SP_JSX.jsx(SafeBoundary, { feature: isShortcutAppId(steamId) ? shortcutFeature(steamId) : "popup", children: SP_JSX.jsx(InstallPopup, { game: game, steamId: steamId, onClose: close }) }) }));
 }
 // Gamepad direction values (GamepadButton enum in @decky/ui)
 const DIR_UP = 9, DIR_DOWN = 10, DIR_LEFT = 11, DIR_RIGHT = 12;
@@ -1334,6 +1676,47 @@ function reportDownload(gameId) {
         body: new URLSearchParams({ hub: "hub-ofiziala", id: gameId }),
     }).catch(() => { });
 }
+/** "patch" installer: apply the downloaded IPS/BPS to the EmuDeck game's ROM.
+ *  Our backend places it next to the ROM, named after it, when RetroArch
+ *  applies it at launch (soft patching), or else patches the ROM keeping the
+ *  original (also inside a .zip/.7z). */
+async function installRomPatch(steamId, gameId, installer, patchPath) {
+    await loadEmudeck(0); // the ROM as it is now
+    if (checkCancelled(steamId))
+        return;
+    const ed = emudeckMatchFor(steamId);
+    if (!ed) {
+        setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Ez da jokoaren ROMa aurkitu. Adabakiak EmuDeck-eko ROMetan bakarrik instala daitezke.` } });
+        return;
+    }
+    setInstallProgress(steamId, { phase: 'running', liveOutput: '' });
+    const prev = loadRomInstalls()[steamId];
+    let res;
+    try {
+        res = await withTimeout(call("install_rom_patch", ed.rom.romPath, patchPath, ed.rom.softpatch, prev?.method === 'soft' ? prev.patchFile : ''), 600000, "ADABAKIA backend (main.py)");
+    }
+    finally {
+        loadEmudeck(0); // its change rematches the games (onEmudeckData)
+    }
+    // Too late to cancel: the ROM is already changed, record what happened
+    if (cancelFlags.get(steamId))
+        cancelFlags.delete(steamId);
+    const log = res?.log ?? '';
+    if (!res?.ok) {
+        if (res?.undone) {
+            // The previous translation was removed before the new one failed
+            forgetRomInstall(steamId);
+            uninstallTranslation(steamId);
+        }
+        setInstallProgress(steamId, { phase: 'done', liveOutput: log, result: { success: false,
+                errorMsg: `[ADABAKIA] ${res?.error || 'Errore ezezaguna'}${res?.undone ? '\nAurreko itzulpena kendu da.' : ''}\nROMa: ${ed.rom.romPath}${log ? `\n\n${log}` : ''}` } });
+        return;
+    }
+    saveRomInstall(steamId, { gameId, romPath: ed.rom.romPath, method: res.method === 'hard' ? 'hard' : 'soft',
+        patchFile: res.patchFile ?? '', crc32: res.crc32 ?? '', sha1: res.sha1 ?? '', at: Date.now() });
+    markTranslationInstalled(steamId);
+    setInstallProgress(steamId, { phase: 'done', liveOutput: log, result: { success: true, postInstallInstructions: installer.postInstallInstructions } });
+}
 async function startInstaller(installer, steamId, gameId) {
     const current = installProgress.get(steamId);
     if (current && current.phase !== 'done')
@@ -1407,13 +1790,32 @@ async function startInstaller(installer, steamId, gameId) {
             // 'retry': loop and download again
         }
         reportDownload(gameId);
+        if (installer.type === 'patch') {
+            await installRomPatch(steamId, gameId, installer, localPath);
+            return;
+        }
         const cwd = localPath.substring(0, localPath.lastIndexOf('/'));
         const kind = installer.type === 'app' ? 'app' : 'shell';
         let command;
+        // EmuDeck game: the ROM file the translation patches (its new hashes are saved after the install)
+        let patchedRomPath = null;
         if (kind === 'shell') {
-            let gamePath;
+            let gamePath = null;
+            let romPath = null;
             let gameRef = `steamId: ${steamId}`;
-            if (isShortcutAppId(steamId)) {
+            if (isShortcutAppId(steamId) && shortcutFeature(steamId) === "emudeck") {
+                // EmuDeck game: the ROM file its shortcut launches (read it fresh)
+                await loadEmudeck(0);
+                const ed = emudeckMatchFor(steamId);
+                romPath = ed?.rom.romPath ?? null;
+                if (ed)
+                    gameRef = `${SYSTEM_LABELS[ed.rom.system] ?? ed.rom.system} ROMa, EmuDeck`;
+                if (ed?.rom.archive && installer.command.includes('$(rompath)')) {
+                    setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] ROMa ${ed.rom.archive} fitxategi baten barruan dago (${romPath}). Script-ek ezin dute aldatu: erabili adabaki motako instalatzailea.` } });
+                    return;
+                }
+            }
+            else if (isShortcutAppId(steamId)) {
                 // Unifideck game: its install folder comes from Unifideck (read it fresh)
                 await loadUnifideck(0);
                 const uf = unifideckMatchFor(steamId)?.uf;
@@ -1427,11 +1829,20 @@ async function startInstaller(installer, steamId, gameId) {
             if (checkCancelled(steamId))
                 return;
             if (installer.command.includes('$(gamedir)') && !gamePath) {
-                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Jokoaren karpeta ez da aurkitu (${gameRef})` } });
+                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: romPath
+                            ? `[BIDEA] Instalatzaileak $(gamedir) erabiltzen du, baina emulatutako jokoetan $(rompath) erabili behar da (ROM fitxategia).`
+                            : `[BIDEA] Jokoaren karpeta ez da aurkitu (${gameRef})` } });
                 return;
             }
-            const safeGamePath = (gamePath ?? '').replace(/([^a-zA-Z0-9_./-])/g, '\\$1');
-            command = installer.command.replace(/\$\(gamedir\)/g, safeGamePath);
+            if (installer.command.includes('$(rompath)') && !romPath) {
+                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] ROM fitxategia ez da aurkitu (${gameRef}). $(rompath) emulatutako jokoetan bakarrik erabil daiteke.` } });
+                return;
+            }
+            const shellEscape = (p) => p.replace(/([^a-zA-Z0-9_./-])/g, '\\$1');
+            command = installer.command
+                .replace(/\$\(gamedir\)/g, shellEscape(gamePath ?? ''))
+                .replace(/\$\(rompath\)/g, shellEscape(romPath ?? ''));
+            patchedRomPath = romPath;
         }
         else {
             // "app": the command field is ignored, the downloaded file itself is run
@@ -1532,13 +1943,16 @@ async function startInstaller(installer, steamId, gameId) {
             call("cleanup_job", jobId).catch(() => { });
             const returnCode = status.returncode ?? -1;
             if (returnCode === 0) {
-                const reg = loadRegistry();
-                const entry = reg.get(steamId);
-                if (entry) {
-                    entry.state = 'installed';
-                    entry.lastInstalled = new Date().toISOString().split('T')[0];
-                    saveRegistry(reg);
-                    notifyRegistryUpdate();
+                markTranslationInstalled(steamId);
+                if (patchedRomPath) {
+                    // The script may have changed the ROM's hashes: remember the new
+                    // ones, or the game would no longer be recognised
+                    await loadEmudeck(0);
+                    const rom = getEmudeckRoms().get(steamId);
+                    if (rom && rom.romPath === patchedRomPath) {
+                        saveRomInstall(steamId, { gameId, romPath: rom.romPath, method: 'script', patchFile: '', crc32: rom.crc32, sha1: rom.sha1, at: Date.now() });
+                        attempt("emudeck", "onData", undefined, onEmudeckData);
+                    }
                 }
             }
             setInstallProgress(steamId, {
@@ -1612,11 +2026,19 @@ function InstallPopup({ game, steamId, onClose }) {
     const navRootRef = SP_REACT.useRef(null);
     const [registryEntry, setRegistryEntry] = SP_REACT.useState(() => loadRegistry().get(steamId));
     const installed = isGameInstalled(steamId);
-    // Unifideck game: Steam can't restore its files, so no uninstall option
+    // Unifideck game: Steam can't restore its files, so no uninstall option.
+    // EmuDeck game: our backend undoes its patch.
     const nonSteam = isShortcutAppId(steamId);
+    const edMatch = nonSteam ? emudeckMatchFor(steamId) : undefined;
     const [platform, setPlatform] = SP_REACT.useState(hostPlatform);
     SP_REACT.useEffect(() => { loadHostPlatform().then(setPlatform); }, []);
-    const installers = game.installers.filter(i => installerFits(i, platform));
+    // Patches are for EmuDeck games only (and their platforms don't matter)
+    const installers = game.installers.filter(i => i.type === 'patch'
+        ? !!edMatch
+        : installerFits(i, platform) && !(edMatch && i.type === 'app'));
+    const canUninstall = edMatch
+        ? guard("emudeck", "canUninstall", false, () => canUninstallRom(loadRomInstalls()[steamId], edMatch.rom))
+        : !nonSteam && (registryEntry?.state === 'installed' || registryEntry?.state === 'updateAvailable');
     // Sync with module-level install progress
     SP_REACT.useEffect(() => {
         return subscribeInstall(steamId, () => {
@@ -1750,14 +2172,28 @@ function InstallPopup({ game, steamId, onClose }) {
                                             color: "#f44336",
                                             whiteSpace: "pre-wrap",
                                             wordBreak: "break-all",
-                                        }, children: result.errorMsg })), SP_JSX.jsx("div", { style: { marginTop: "12px", display: "flex", justifyContent: "flex-end" }, children: SP_JSX.jsx(DFL.DialogButton, { ref: closeBtnRef, className: "ez13-nav ez13-small-btn", preferredFocus: true, onClick: onClose, style: smallBtnStyle, children: "Itxi" }) })] })), phase === 'idle' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [registryEntry?.state !== 'installed' && registryEntry?.state !== 'updateAvailable' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px" }, children: "Instalatu itzulpena jokoa euskaraz erabili ahal izateko." }), SP_JSX.jsx("p", { style: { margin: "0 0 16px", opacity: 0.8, fontSize: "0.9em" }, children: "Itzulpena automatikoki instala dezakezu ondorengo instalazio aukeren bitartez." })] })), SP_JSX.jsx("style", { children: actionBtnCss }), !nonSteam && (registryEntry?.state === 'installed' || registryEntry?.state === 'updateAvailable') && (SP_JSX.jsx("div", { style: { display: "flex", justifyContent: "center", marginBottom: "16px" }, children: SP_JSX.jsxs("div", { style: {
+                                        }, children: result.errorMsg })), SP_JSX.jsx("div", { style: { marginTop: "12px", display: "flex", justifyContent: "flex-end" }, children: SP_JSX.jsx(DFL.DialogButton, { ref: closeBtnRef, className: "ez13-nav ez13-small-btn", preferredFocus: true, onClick: onClose, style: smallBtnStyle, children: "Itxi" }) })] })), phase === 'idle' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [registryEntry?.state !== 'installed' && registryEntry?.state !== 'updateAvailable' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px" }, children: "Instalatu itzulpena jokoa euskaraz erabili ahal izateko." }), SP_JSX.jsx("p", { style: { margin: "0 0 16px", opacity: 0.8, fontSize: "0.9em" }, children: "Itzulpena automatikoki instala dezakezu ondorengo instalazio aukeren bitartez." })] })), SP_JSX.jsx("style", { children: actionBtnCss }), canUninstall && (SP_JSX.jsx("div", { style: { display: "flex", justifyContent: "center", marginBottom: "16px" }, children: SP_JSX.jsxs("div", { style: {
                                                 ...optionBoxStyle,
                                                 borderTop: `1px solid ${redBorder}`,
                                                 boxShadow: "0 2px 12px rgba(244, 67, 54, 0.12)",
                                                 background: redFaint,
-                                            }, children: [SP_JSX.jsx("p", { style: { margin: 0, color: redAccent, fontWeight: "bold", fontSize: "0.95em" }, children: "Desinstalatu euskarazko itzulpena" }), !confirmUninstall ? (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.85em" }, children: "Jokoaren fitxategiak leheneratuko dira, eta ezingo da euskaraz erabili." }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-uninstall-btn", onClick: () => setConfirmUninstall(true), style: { ...actionBtnStyle, marginTop: "auto" }, children: "DESINSTALATU" })] })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.85em" }, children: "Steam-ek jokoaren fitxategiak egiaztatu eta jatorrizkoak berreskuratuko ditu. Baliteke zerbait deskargatu behar izatea. Jarraitu nahi duzu?" }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "row", style: { display: "flex", gap: "10px", marginTop: "auto" }, children: [SP_JSX.jsx(DFL.DialogButton, { ref: uninstallConfirmRef, className: "ez13-nav ez13-uninstall-btn", onClick: () => {
-                                                                        const verifying = uninstallTranslation(steamId);
+                                            }, children: [SP_JSX.jsx("p", { style: { margin: 0, color: redAccent, fontWeight: "bold", fontSize: "0.95em" }, children: "Desinstalatu euskarazko itzulpena" }), !confirmUninstall ? (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.85em" }, children: "Jokoaren fitxategiak leheneratuko dira, eta ezingo da euskaraz erabili." }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-uninstall-btn", onClick: () => setConfirmUninstall(true), style: { ...actionBtnStyle, marginTop: "auto" }, children: "DESINSTALATU" })] })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.85em" }, children: edMatch
+                                                                ? "Itzulpena kendu eta jatorrizko ROMa berreskuratuko da. Jarraitu nahi duzu?"
+                                                                : "Steam-ek jokoaren fitxategiak egiaztatu eta jatorrizkoak berreskuratuko ditu. Baliteke zerbait deskargatu behar izatea. Jarraitu nahi duzu?" }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "row", style: { display: "flex", gap: "10px", marginTop: "auto" }, children: [SP_JSX.jsx(DFL.DialogButton, { ref: uninstallConfirmRef, className: "ez13-nav ez13-uninstall-btn", onClick: () => {
                                                                         setConfirmUninstall(false);
+                                                                        if (edMatch) {
+                                                                            onClose();
+                                                                            uninstallRomTranslation(steamId).then(error => {
+                                                                                try {
+                                                                                    toaster.toast(error
+                                                                                        ? { title: "Ezin izan da itzulpena desinstalatu", body: `${game.title}: ${error}`, duration: 10000 }
+                                                                                        : { title: "Itzulpena desinstalatuta", body: `${game.title}: jatorrizko ROMa berreskuratu da`, duration: 7000 });
+                                                                                }
+                                                                                catch { }
+                                                                            });
+                                                                            return;
+                                                                        }
+                                                                        const verifying = uninstallTranslation(steamId);
                                                                         onClose();
                                                                         try {
                                                                             toaster.toast({
@@ -1781,19 +2217,25 @@ function InlineGameBadge({ steamId }) {
     const [ready, setReady] = SP_REACT.useState(false);
     const [regEntry, setRegEntry] = SP_REACT.useState(undefined);
     const [badgeOnRight, setBadgeOnRight] = SP_REACT.useState(() => pluginConfig.badgeOnRight);
-    // Unifideck game (non-Steam shortcut): its data comes from Unifideck
+    // Non-Steam shortcut: a Unifideck or EmuDeck game, its data comes from there
     const nonSteam = isShortcutAppId(steamId);
     const [, setUfVersion] = SP_REACT.useState(0);
     SP_REACT.useEffect(() => {
-        Promise.all([initPlugin(), nonSteam ? loadUnifideck(5000) : undefined]).then(() => {
+        Promise.all([
+            initPlugin(),
+            nonSteam ? loadUnifideck(5000) : undefined,
+            nonSteam ? loadEmudeck(60000) : undefined,
+        ]).then(() => {
             setRegEntry(loadRegistry().get(steamId));
             setReady(true);
-        }).catch(e => reportError(nonSteam ? "unifideck" : "badge", e, "init"));
+        }).catch(e => reportError(nonSteam ? shortcutFeature(steamId) : "badge", e, "init"));
     }, [steamId]);
     SP_REACT.useEffect(() => {
         if (!nonSteam)
             return;
-        return onUnifideckChange(() => setUfVersion(v => v + 1));
+        const offUf = onUnifideckChange(() => setUfVersion(v => v + 1));
+        const offEd = onEmudeckChange(() => setUfVersion(v => v + 1));
+        return () => { offUf(); offEd(); };
     }, [steamId]);
     SP_REACT.useEffect(() => {
         const refresh = () => setRegEntry(loadRegistry().get(steamId));
@@ -1807,15 +2249,19 @@ function InlineGameBadge({ steamId }) {
     SP_REACT.useEffect(() => {
         if (!ready)
             return;
-        const check = () => attempt(nonSteam ? "unifideck" : "badge", "installWatch", undefined, () => {
+        const check = () => attempt(nonSteam ? shortcutFeature(steamId) : "badge", "installWatch", undefined, () => {
             // No translation for this game: nothing to follow (its install state
             // never matches the registry, which would resync on every tick)
             if (!localizedForApp(steamId))
                 return;
-            // Installed/uninstalled through Unifideck: its data must be read again
-            // (a change resyncs the registry through onUnifideckData)
-            if (nonSteam)
+            // Installed/uninstalled through Unifideck, ROM removed: their data must
+            // be read again (a change resyncs the registry through onUnifideckData /
+            // onEmudeckData). Not while a translation patches a ROM.
+            if (nonSteam) {
                 loadUnifideck(5000);
+                if (!isInstallBusy())
+                    loadEmudeck(30000);
+            }
             const installed = isGameInstalled(steamId);
             const known = loadRegistry().has(steamId);
             if (installed === known || allGames.length === 0)
@@ -1910,14 +2356,16 @@ function patchGameDetailsRoute() {
             if (!Array.isArray(container.props.children)) {
                 container.props.children = [container.props.children];
             }
-            // Non-Steam game: only Unifideck's are ours, and only with the integration on
+            // Non-Steam game: only Unifideck's and EmuDeck's are ours, and only with an integration on
             const nonSteam = isShortcutAppId(steamIdStr);
-            if (nonSteam && (!pluginConfig.unifideckIntegration || isUnifideckPresent() === false || isDisabled("unifideck")))
+            const ufUsable = pluginConfig.unifideckIntegration && isUnifideckPresent() !== false && !isDisabled("unifideck");
+            const edUsable = pluginConfig.emudeckIntegration && isEmudeckPresent() !== false && !isDisabled("emudeck");
+            if (nonSteam && !ufUsable && !edUsable)
                 return ret;
             const key = `ezdeck13-badge-${steamIdStr}`;
             const alreadyHas = container.props.children.some((c) => c?.key === key);
             if (!alreadyHas) {
-                container.props.children.splice(0, 0, SP_JSX.jsx(SafeBoundary, { feature: nonSteam ? "unifideck" : "badge", children: SP_JSX.jsx(InlineGameBadge, { steamId: steamIdStr }) }, key));
+                container.props.children.splice(0, 0, SP_JSX.jsx(SafeBoundary, { feature: nonSteam ? shortcutFeature(steamIdStr) : "badge", children: SP_JSX.jsx(InlineGameBadge, { steamId: steamIdStr }) }, key));
             }
             return ret;
         }));
@@ -1940,6 +2388,8 @@ function getInstalledFromCache() {
         .map(g => ({ appId: steamIdOf(g), game: g }));
     for (const m of installedUnifideckMatches())
         targets.push({ appId: m.uf.appId, game: m.game, store: m.uf.store });
+    for (const m of emudeckMatchList())
+        targets.push({ appId: m.rom.appId, game: m.game, system: m.rom.system });
     return targets;
 }
 function updateStatusText(u) {
@@ -1965,13 +2415,30 @@ function UpdateSection({ cfg, updateCfg }) {
 function IntegrationsSection({ cfg, updateCfg }) {
     const [present, setPresent] = SP_REACT.useState(isUnifideckPresent);
     const [failed, setFailed] = SP_REACT.useState(() => isDisabled("unifideck"));
+    const [edPresent, setEdPresent] = SP_REACT.useState(isEmudeckPresent);
+    const [edFailed, setEdFailed] = SP_REACT.useState(() => isDisabled("emudeck"));
+    const [edLoading, setEdLoading] = SP_REACT.useState(false);
     const [, setVersion] = SP_REACT.useState(0);
     SP_REACT.useEffect(() => {
-        const refresh = () => { setPresent(isUnifideckPresent()); setFailed(isDisabled("unifideck")); setVersion(v => v + 1); };
+        let alive = true;
+        const refresh = () => {
+            if (!alive)
+                return;
+            setPresent(isUnifideckPresent());
+            setFailed(isDisabled("unifideck"));
+            setEdPresent(isEmudeckPresent());
+            setEdFailed(isDisabled("emudeck"));
+            setVersion(v => v + 1);
+        };
         const offData = onUnifideckChange(refresh);
+        const offEdData = onEmudeckChange(refresh);
         const offSafety = onSafetyChange(refresh);
         loadUnifideck(5000).then(refresh); // is Unifideck (still) installed?
-        return () => { offData(); offSafety(); };
+        // Is EmuDeck (still) installed? The first read of its ROMs can be slow
+        setEdLoading(true);
+        loadEmudeck(60000).then(() => { if (alive)
+            setEdLoading(false); refresh(); });
+        return () => { alive = false; offData(); offEdData(); offSafety(); };
     }, []);
     let description;
     if (present === false)
@@ -1983,10 +2450,29 @@ function IntegrationsSection({ cfg, updateCfg }) {
         const translated = unifideckMatches.size;
         description = `Unifideck-en ${total} joko aurkitu dira, eta horietatik ${translated}k dute euskarazko bertsioa (Epic Games, GOG eta itch.io).`;
     }
-    return (SP_JSX.jsx(DFL.PanelSection, { title: "Integrazioak", children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Unifideck-eko jokoekin integrazioa", description: description, checked: cfg.unifideckIntegration && present !== false, disabled: present !== true, onChange: (v) => {
-                    updateCfg({ unifideckIntegration: v });
-                    attempt("unifideck", "settingChanged", undefined, unifideckSettingChanged);
-                } }) }) }));
+    let edDescription;
+    if (edPresent === false)
+        edDescription = "EmuDeck ez dago instalatuta.";
+    else if (edFailed)
+        edDescription = "Errore bat gertatu da eta desgaituta dago (ikus 'Erroreak' atala).";
+    else if (cfg.emudeckIntegration && (edPresent === null || edLoading))
+        edDescription = "ROMak aztertzen...";
+    else if (edPresent && cfg.emudeckIntegration) {
+        const total = getEmudeckRoms().size;
+        const translated = emudeckMatches.size;
+        edDescription = `Steam ROM Manager-ek gehitutako ${total} ROM-lasterbide aurkitu dira, eta horietatik ${translated}k dute euskarazko bertsioa.`;
+    }
+    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Integrazioak", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Unifideck-eko jokoekin integrazioa", description: description, checked: cfg.unifideckIntegration && present !== false, disabled: present !== true, onChange: (v) => {
+                        updateCfg({ unifideckIntegration: v });
+                        attempt("unifideck", "settingChanged", undefined, unifideckSettingChanged);
+                    } }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "EmuDeck-eko jokoekin integrazioa", description: edDescription, checked: cfg.emudeckIntegration && edPresent !== false, disabled: edPresent !== true, onChange: (v) => {
+                        updateCfg({ emudeckIntegration: v });
+                        attempt("emudeck", "settingChanged", undefined, emudeckSettingChanged);
+                        if (v) {
+                            setEdLoading(true);
+                            loadEmudeck(0).then(() => setEdLoading(false));
+                        }
+                    } }) })] }));
 }
 function ConfigView({ onClose }) {
     const [cfg, setCfg] = SP_REACT.useState(loadConfig);
@@ -2033,7 +2519,8 @@ function Content() {
             const json = await resp.json();
             if (!json.success)
                 throw new Error("APIak errore bat itzuli du");
-            await withRegistrySyncHeld(() => loadUnifideck(0)); // never rejects
+            // Never reject. EmuDeck's first read can be slow (every ROM is hashed once).
+            await withRegistrySyncHeld(() => Promise.all([loadUnifideck(0), loadEmudeck(0)]));
             setGamesData(json.data);
             // Force re-run on next startup so fresh data is used next time
             initPromise = null;
@@ -2049,10 +2536,10 @@ function Content() {
     if (showConfig) {
         return SP_JSX.jsx(ConfigView, { onClose: () => setShowConfig(false) });
     }
-    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px" }, "flow-children": "horizontal", children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0 }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: analyzeGames, disabled: loading, style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }, children: loading ? (SP_JSX.jsx("span", { children: "Aztertzen..." })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [localizedGames !== null ? SP_JSX.jsx(FaSync, {}) : SP_JSX.jsx(FaEye, {}), SP_JSX.jsx("span", { children: localizedGames !== null ? "Berritu zerrenda" : "Aztertu jokoak" })] })) }) }), SP_JSX.jsx("div", { style: { flexShrink: 0, display: "flex" }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: () => setShowConfig(true), style: { minWidth: "unset", padding: "8px 12px", height: "100%" }, children: SP_JSX.jsx(FaCog, {}) }) })] })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), localizedGames !== null && localizedGames.length === 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Ez da euskarazko itzulpenik aurkitu instalatuta dituzun jokoentzako." }) })), localizedGames !== null && localizedGames.length > 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: [localizedGames.length, " jokok dute euskarazko itzulpena erabilgarri:"] }) })), localizedGames?.map(({ appId, game, store }) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => {
+    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px" }, "flow-children": "horizontal", children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0 }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: analyzeGames, disabled: loading, style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }, children: loading ? (SP_JSX.jsx("span", { children: "Aztertzen..." })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [localizedGames !== null ? SP_JSX.jsx(FaSync, {}) : SP_JSX.jsx(FaEye, {}), SP_JSX.jsx("span", { children: localizedGames !== null ? "Berritu zerrenda" : "Aztertu jokoak" })] })) }) }), SP_JSX.jsx("div", { style: { flexShrink: 0, display: "flex" }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: () => setShowConfig(true), style: { minWidth: "unset", padding: "8px 12px", height: "100%" }, children: SP_JSX.jsx(FaCog, {}) }) })] })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), localizedGames !== null && localizedGames.length === 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Ez da euskarazko itzulpenik aurkitu instalatuta dituzun jokoentzako." }) })), localizedGames !== null && localizedGames.length > 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: [localizedGames.length, " jokok dute euskarazko itzulpena erabilgarri:"] }) })), localizedGames?.map(({ appId, game, store, system }) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => {
                         DFL.Navigation.CloseSideMenus();
                         openInstallPopup(game, appId);
-                    }, children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: game.title }), SP_JSX.jsxs("span", { style: { fontSize: "0.75em", opacity: 0.6 }, children: [store && SP_JSX.jsxs(SP_JSX.Fragment, { children: [STORE_LABELS[store] ?? store, " \u00B7 "] }), "Azken eguneratzea: ", game.lastUpdated] })] }) }) }, appId)))] }));
+                    }, children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: game.title }), SP_JSX.jsxs("span", { style: { fontSize: "0.75em", opacity: 0.6 }, children: [store && SP_JSX.jsxs(SP_JSX.Fragment, { children: [STORE_LABELS[store] ?? store, " \u00B7 "] }), system && SP_JSX.jsxs(SP_JSX.Fragment, { children: [SYSTEM_LABELS[system] ?? system, " \u00B7 "] }), "Azken eguneratzea: ", game.lastUpdated] })] }) }) }, appId)))] }));
 }
 // --- Library section: "Euskaraz" tab ---
 let cachedTabAppGrid = undefined;
@@ -2076,6 +2563,16 @@ function unifideckLibraryApps() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return allApps.filter((app) => unifideckMatches.has(String(app?.appid)));
 }
+// Steam's overviews of EmuDeck's ROM shortcuts that have a translation
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function emudeckLibraryApps() {
+    if (!isEmudeckActive() || emudeckMatches.size === 0)
+        return [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const allApps = window.appStore?.allApps ?? [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return allApps.filter((app) => emudeckMatches.has(String(app?.appid)));
+}
 function buildEuskarazCollection() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const cs = window.collectionStore;
@@ -2087,6 +2584,8 @@ function buildEuskarazCollection() {
     let filteredApps = allApps.filter((app) => localizedGamesMap.has(String(app.appid)));
     // Unifideck's games (non-Steam shortcuts) go in the same grid: Steam draws them like any other
     filteredApps = filteredApps.concat(guard("unifideck", "collection", [], unifideckLibraryApps));
+    // EmuDeck's ROMs too (also non-Steam shortcuts)
+    filteredApps = filteredApps.concat(guard("emudeck", "collection", [], emudeckLibraryApps));
     const ownedCount = filteredApps.length; // before hiding games without the translation installed
     if (!pluginConfig.euskarazShowNotInstalled) {
         const reg = loadRegistry();
@@ -2212,15 +2711,17 @@ function appIdFromImg(img) {
     return null;
 }
 // Labels for a translated game you own: INSTALATU GABE (the game isn't
-// installed in Steam, or in Unifideck for its games), OFIZIALA (official
-// translation). Both can show.
+// installed in Steam, or in Unifideck for its games; EmuDeck's ROMs always
+// are), OFIZIALA (official translation). Both can show.
 function tileLabelsFor(steamId, installed) {
     const game = localizedForApp(steamId);
     if (!game)
         return [];
-    const uf = unifideckMatchFor(steamId);
+    const ed = emudeckMatchFor(steamId);
+    const uf = ed ? undefined : unifideckMatchFor(steamId);
+    const notInstalled = ed ? false : uf ? !uf.uf.installed : !installed.has(steamId);
     const labels = [];
-    if (uf ? !uf.uf.installed : !installed.has(steamId))
+    if (notInstalled)
         labels.push({ text: "Instalatu gabe", color: LABEL_GRAY });
     if (game.official)
         labels.push({ text: "Ofiziala", color: LABEL_GREEN });
@@ -2602,6 +3103,24 @@ var index = definePlugin(() => {
         if (pluginConfig.unifideckIntegration && initTriggered)
             loadUnifideck(0);
     }, 60000);
+    // EmuDeck integration: its own safety feature, nothing else depends on it
+    configureEmudeck({ isEnabled: () => pluginConfig.emudeckIntegration });
+    const offEmudeck = onEmudeckChange(() => attempt("emudeck", "onData", undefined, onEmudeckData));
+    // After "Berriro gaitu" the integration starts again from fresh data
+    let edWasDisabled = isDisabled("emudeck");
+    const offEdSafety = onSafetyChange(() => {
+        const nowDisabled = isDisabled("emudeck");
+        if (edWasDisabled && !nowDisabled)
+            loadEmudeck(0).then(() => attempt("emudeck", "onData", undefined, onEmudeckData));
+        edWasDisabled = nowDisabled;
+    });
+    // ROMs added (Steam ROM Manager), removed or patched while Steam runs (the
+    // backend only hashes new or changed files). Not while a translation is
+    // being installed: it may be patching a ROM right now.
+    const edInterval = setInterval(() => {
+        if (pluginConfig.emudeckIntegration && initTriggered && !isInstallBusy())
+            loadEmudeck(0);
+    }, 60000);
     let initTriggered = false;
     const interval = setInterval(() => {
         attempt("core", "initInterval", undefined, () => {
@@ -2635,6 +3154,15 @@ var index = definePlugin(() => {
             try {
                 offUnifideck();
                 offUfSafety();
+            }
+            catch { }
+            try {
+                clearInterval(edInterval);
+            }
+            catch { }
+            try {
+                offEmudeck();
+                offEdSafety();
             }
             catch { }
             try {

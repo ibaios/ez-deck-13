@@ -8,7 +8,7 @@
 import { Component, ErrorInfo, ReactNode } from "react";
 import { toaster } from "@decky/api";
 
-export type Feature = "badge" | "library" | "popup" | "panel" | "core" | "unifideck";
+export type Feature = "badge" | "library" | "popup" | "panel" | "core" | "unifideck" | "emudeck";
 
 export const FEATURE_LABELS: Record<Feature, string> = {
   badge: "Jokoaren orriko burbuila",
@@ -17,6 +17,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   panel: "Alboko panela",
   core: "Hasieratzea",
   unifideck: "Unifideck-eko jokoekin integrazioa",
+  emudeck: "EmuDeck-eko jokoekin integrazioa",
 };
 
 const disabled = new Map<Feature, string>();

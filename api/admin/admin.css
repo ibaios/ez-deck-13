@@ -587,3 +587,113 @@ td .hint { display: inline; margin-left: 4px; }
   .suggestions img, .suggestions .no-img { width: 80px; height: 30px; }
   .suggestions .s-id { display: none; }
 }
+
+/* games.php: game kind (PC game / console ROM). Until a kind is chosen, only
+   the choice shows; then only the fields of that kind. */
+#game-form[data-kind=""] .needs-kind { display: none; }
+#game-form[data-kind="pc"] .rom-only { display: none; }
+#game-form[data-kind="rom"] .pc-only { display: none; }
+/* A saved game's kind can't change: its choice is shown, not offered */
+.radio-option:has(input:disabled) { cursor: default; }
+.radio-option:has(input:disabled:not(:checked)) { opacity: 0.45; }
+.radio-option:has(input:disabled:not(:checked)):hover { border-color: var(--line); }
+
+/* ── Estatistikak (estatistikak.php) ──────────────── */
+.stats-intro { margin: 10px 0 0; max-width: 70ch; color: var(--ink-soft); }
+.stats-filters { margin-bottom: 0; align-items: center; }
+.filter-check { display: flex; align-items: center; gap: 7px; margin: 0; font-weight: 500; font-size: 0.88rem; white-space: nowrap; }
+.stats-filters + .hint:empty { display: none; }
+
+.stat-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.stat-tile {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  min-width: 0;
+}
+.stat-label {
+  margin: 0 0 6px;
+  font-family: var(--f-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.stat-value {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-stretch: 110%;
+  font-size: 2.2rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.stat-value-title { font-size: 1.25rem; line-height: 1.25; overflow-wrap: anywhere; }
+.stat-sub { margin: 4px 0 0; font-size: 0.82rem; color: var(--ink-soft); }
+.stat-tile-top { border-top: 3px solid var(--accent); }
+
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.card-head h2 { margin: 0; }
+.sort-field { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.82rem; color: var(--ink-soft); }
+.sort-field select { width: auto; padding: 4px 8px; font-size: 0.85rem; }
+
+/* Ranking: one row per game, a bar from the same baseline for its downloads */
+.rank-list, .bar-list { list-style: none; margin: 0; padding: 0; }
+.rank-row {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1.3fr) minmax(120px, 1fr) 5.5rem;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.rank-row:last-child { border-bottom: 0; }
+.rank-row:hover { background: color-mix(in srgb, var(--surface-2) 45%, transparent); }
+.rank-pos {
+  justify-self: center;
+  min-width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  font-family: var(--f-mono);
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.rank-row.is-podium .rank-pos { background: var(--accent-soft); color: var(--accent); font-size: 0.95rem; }
+.rank-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rank-title { color: var(--ink); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.rank-title:hover { color: var(--accent); text-decoration: underline; }
+.rank-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.rank-author { font-size: 0.8rem; color: var(--ink-soft); margin-left: 4px; }
+.rank-bar { display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--surface-2); overflow: hidden; }
+.rank-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+.rank-value { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.rank-value b { font-family: var(--f-mono); font-size: 0.95rem; }
+.rank-value small { font-family: var(--f-mono); font-size: 0.74rem; color: var(--ink-soft); }
+.rank-more { display: flex; justify-content: center; padding-top: 12px; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.bar-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(80px, 1fr) 4.5rem;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+.bar-label { font-weight: 500; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-list .bar-empty { display: block; color: var(--ink-soft); font-style: italic; }
+
+@media (max-width: 900px) {
+  .stat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .rank-row { grid-template-columns: 2.2rem minmax(0, 1fr) 4.5rem; }
+  .rank-row .rank-bar { grid-column: 2 / 4; grid-row: 2; }
+  .stat-value { font-size: 1.8rem; }
+}

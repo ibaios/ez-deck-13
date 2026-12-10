@@ -150,6 +150,7 @@ $f = $formTask ?? ['title' => '', 'description' => '', 'priority' => 'medium', '
       <li><a href="hub.php">Hubak</a></li>
       <li><a href="instalazio-sortzailea.php">Script sortzailea</a></li>
       <li><a href="egitekoak.php" aria-current="page">Egitekoak</a></li>
+      <li><a href="estatistikak.php">Estatistikak</a></li>
     </ul>
   </div>
 </nav>

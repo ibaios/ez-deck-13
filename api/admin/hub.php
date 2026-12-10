@@ -125,6 +125,7 @@ $msg = htmlspecialchars($_GET['msg'] ?? '');
       <li><a href="hub.php" aria-current="page">Hubak</a></li>
       <li><a href="instalazio-sortzailea.php">Script sortzailea</a></li>
       <li><a href="egitekoak.php">Egitekoak</a></li>
+      <li><a href="estatistikak.php">Estatistikak</a></li>
     </ul>
   </div>
 </nav>

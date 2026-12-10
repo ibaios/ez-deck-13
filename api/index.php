@@ -100,6 +100,16 @@ function store_lookup() {
     return null;
 }
 
+// Console ROM games list the dumps their translation is for in "roms":
+// [{"system": "snes", "name": "Super Mario World (USA)", "crc32": "b19ed489", "sha1": "…", "size": 524288}].
+// Does the game have a ROM for $system?
+function has_rom_system($item, $system) {
+    foreach ((is_array($item['roms'] ?? null) ? $item['roms'] : []) as $rom) {
+        if (is_array($rom) && ($rom['system'] ?? null) === $system) return true;
+    }
+    return false;
+}
+
 function not_found_message() {
     [$store, $id] = store_lookup();
     return "Item with $store id $id not found";
@@ -121,6 +131,12 @@ function apply_game_filters($data) {
     if (is_string($_GET['store'] ?? null) && $_GET['store'] !== '') {
         $store = $_GET['store'];
         $data = array_values(array_filter($data, fn($item) => store_id($item, $store) !== null));
+    }
+
+    // ?system=snes: only console ROM games for that platform
+    if (is_string($_GET['system'] ?? null) && $_GET['system'] !== '') {
+        $system = $_GET['system'];
+        $data = array_values(array_filter($data, fn($item) => has_rom_system($item, $system)));
     }
 
     $filters = [];
@@ -179,6 +195,7 @@ function load_hub($hubname) {
 
 // A game's "id" is "<store>:<id in that store>": its first store id in the
 // order steam, gog, epic, itchio (e.g. "steam:367520", "gog:1308320804").
+// Console ROM games: "<system>:<crc32>" of their first ROM (e.g. "snes:b19ed489").
 // admin/games.php sets it when the game is created.
 const GAME_ID_PATTERN = '[a-z0-9]{1,20}:[A-Za-z0-9._-]{1,100}';
 
@@ -222,6 +239,7 @@ if ($uri === '' || $uri === '/') {
             'GET /api/hub/:hubname?store=:store&storeId=:id' => 'Find game by its id in a store (steam, gog, epic, itchio) across hub',
             'GET /api/hub/:hubname?steamId=:steamId' => 'Find game by Steam App ID across hub (same as store=steam&storeId=)',
             'GET /api/hub/:hubname?store=:store' => 'Only games sold in that store',
+            'GET /api/hub/:hubname?system=:system' => 'Only console ROM games for that platform (nes, snes, gb, gbc, gba, megadrive, n64, nds)',
             'GET /api/hub/:hubname?official=true|false' => 'Filter hub games by official flag',
             'GET /api/hub/:hubname?dlc=true|false' => 'Filter hub games by dlc flag',
             'GET /api/hub/:hubname?demo=true|false' => 'Filter hub games by demo flag',
@@ -229,6 +247,7 @@ if ($uri === '' || $uri === '/') {
             'GET /api/data/:filename?store=:store&storeId=:id' => 'Get specific item by its id in a store',
             'GET /api/data/:filename?steamId=:steamId' => 'Get specific item by Steam App ID (same as store=steam&storeId=)',
             'GET /api/data/:filename?store=:store' => 'Only items sold in that store',
+            'GET /api/data/:filename?system=:system' => 'Only console ROM items for that platform',
             'GET /api/data/:filename?official=true|false' => 'Filter by official flag',
             'GET /api/data/:filename?dlc=true|false' => 'Filter by dlc flag',
             'GET /api/data/:filename?demo=true|false' => 'Filter by demo flag',

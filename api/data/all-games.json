@@ -2397,5 +2397,35 @@
         ],
         "lastUpdated": "2026-12-08",
         "id": "steam:218740"
+    },
+    {
+        "storeIds": {},
+        "roms": [
+            {
+                "system": "snes",
+                "name": "Super Mario World (USA)",
+                "crc32": "b19ed489",
+                "sha1": "6b47bb75d16514b6a476aa0c73a683a2a4c18765",
+                "size": 524288
+            }
+        ],
+        "title": "Super Mario World",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "Lander Unzueta",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "patch",
+                "label": "Aplikatu itzulpena",
+                "description": "Aplikatu BPS adabakia.",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/smw/smw-eu.bps",
+                "checksum": "c92b978924b0c9cb30eb616e9993e8ab57973108054445f1f772ed78826513c2",
+                "postInstallInstructions": "Instalatu da. Gozatu!"
+            }
+        ],
+        "lastUpdated": "2026-12-10",
+        "id": "snes:b19ed489"
     }
 ]
