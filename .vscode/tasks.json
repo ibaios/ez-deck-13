@@ -32,9 +32,12 @@
             },
         },
         {
-            "label": "Deploy Plugin",
-            "command": "sshpass -p${input:pwd} scp plugin/dist/index.js deck@steamdeck.local:~/homebrew/plugins/ez-deck-13/dist/ && sshpass -p${input:pwd} scp plugin/main.py deck@steamdeck.local:~/homebrew/plugins/ez-deck-13/",
+            "label": "Deploy + Restart Plugin",
+            "command": "DECK_PWD='${input:pwd}' bash ./deploy.sh deck",
             "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/plugin"
+            },
             "presentation": {
                 "close": true,
                 "focus": true
@@ -50,9 +53,12 @@
             },
         },
         {
-            "label": "Local Deploy Plugin",
-            "command": "echo '${input:pwd}' | sudo cp plugin/dist/index.js ~/homebrew/plugins/ez-deck-13/dist/ && echo '${input:pwd}' | sudo cp plugin/main.py ~/homebrew/plugins/ez-deck-13/",
+            "label": "Local Deploy + Restart Plugin",
+            "command": "DECK_PWD='${input:pwd}' bash ./deploy.sh local",
             "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/plugin"
+            },
             "presentation": {
                 "close": true,
                 "focus": true
@@ -70,7 +76,7 @@
         {
             "label": "Build + Deploy + Restart",
             "dependsOrder": "sequence",
-            "dependsOn": ["Build Plugin", "Deploy Plugin", "SSH Restart Plugin Loader"],
+            "dependsOn": ["Build Plugin", "Deploy + Restart Plugin"],
             "group": {
                 "kind": "build",
                 "isDefault": true
@@ -81,9 +87,9 @@
             },
         },
         {
-            "label": "Local Deploy + Restart",
+            "label": "Local Build + Deploy + Restart",
             "dependsOrder": "sequence",
-            "dependsOn": ["Local Deploy Plugin", "Local Restart Plugin Loader"],
+            "dependsOn": ["Build Plugin", "Local Deploy + Restart Plugin"],
             "group": {
                 "kind": "build",
                 "isDefault": true

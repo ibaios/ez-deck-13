@@ -9,17 +9,10 @@ cd "$(dirname "$0")"
 name=$(python3 -c 'import json; print(json.load(open("package.json"))["name"])')
 version=$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')
 
-if [[ ! -f dist/index.js ]]; then
-    echo "dist/index.js ez dago: exekutatu lehenago 'Build Plugin'." >&2
-    exit 1
-fi
-
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 
-mkdir -p "$stage/$name/dist"
-cp package.json plugin.json main.py "$stage/$name/"
-cp dist/index.js "$stage/$name/dist/"
+bash ./stage.sh "$stage"
 
 mkdir -p out
 zipfile="$PWD/out/$name-$version.zip"
