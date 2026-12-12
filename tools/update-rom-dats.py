@@ -14,7 +14,7 @@ Source: No-Intro DATs (clrmamepro format) as libretro-database publishes them
 - SNES: No-Intro lists headerless dumps only; the plugin ignores a 512-byte
   copier header.
 - N64: one row per byte order (".z64" big-endian, ".v64" byte-swapped), each
-  labelled in its name: a patch only fits one of them.
+  labelled in its name, "(z64)" or "(v64 / n64)": a patch only fits one of them.
 
 Usage:
   python3 -I tools/update-rom-dats.py <folder with the .dat files>
@@ -166,7 +166,7 @@ def convert(system: str, dat_path: str, nes20db: dict = None) -> list:
                 for ext, (crc, size) in forms.items():
                     entries[(name, crc)] = [name, crc, size]
     else:
-        labels = {".z64": " (z64)", ".v64": " (v64)", ".n64": " (n64)"} if system == "n64" else {}
+        labels = {".z64": " (z64)", ".v64": " (v64 / n64)", ".n64": " (v64 / n64)"} if system == "n64" else {}
         for name, ext, crc, size in read_dat(dat_path):
             label = name + labels.get(ext, "")
             entries.setdefault((label, crc), [label, crc, size])

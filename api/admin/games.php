@@ -458,7 +458,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="admin.css?v=10">
+<link rel="stylesheet" href="admin.css?v=11">
 </head>
 <body>
 
@@ -613,7 +613,8 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
       </div>
       <div class="field">
         <label>Azken eguneratzea</label>
-        <input type="date" name="lastUpdated" value="<?= htmlspecialchars($formGame['lastUpdated'] ?? date('Y-m-d')) ?>">
+        <?php // Adding or editing a game updates it today; after a failed save, keep what was submitted ?>
+        <input type="date" id="game-last-updated" name="lastUpdated" value="<?= htmlspecialchars(isset($failedGame) ? ($formGame['lastUpdated'] ?? date('Y-m-d')) : date('Y-m-d')) ?>"<?= isset($failedGame) ? ' data-keep' : '' ?>>
       </div>
     </div>
 
@@ -704,11 +705,11 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
     <thead>
       <tr>
         <th>Titulua</th>
-        <th>Dendak / ROMa</th>
+        <th class="col-stores">Dendak / ROM-ak</th>
         <th class="col-opt">Egilea</th>
         <th class="col-opt">Ofi.</th>
         <th class="col-opt">Inst.</th>
-        <th>Noiz eguner.</th>
+        <th class="col-date">Noiz eguner.</th>
         <th>Ekintzak</th>
       </tr>
     </thead>
@@ -749,11 +750,11 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
           data-flags="<?= implode(' ', $flags) ?>"
           data-platforms="<?= implode(' ', $gPlatforms) ?>">
         <td><?= htmlspecialchars($g['title'] ?? '') ?></td>
-        <td class="platforms"><?php foreach ($gStoreIds as $store => $sid): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars($sid) ?>"><?= htmlspecialchars($STORES[$store][0] ?? $store) ?></span><?php endforeach; ?><?php foreach ($gRoms as $r): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars(trim(($r['name'] ?? '') . ' · CRC32 ' . ($r['crc32'] ?? ''), ' ·')) ?>"><?= htmlspecialchars($ROM_SYSTEMS[$r['system'] ?? ''][1] ?? ($r['system'] ?? '?')) ?> ROMa</span><?php endforeach; ?></td>
+        <td class="platforms col-stores"><?php foreach ($gStoreIds as $store => $sid): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars($sid) ?>"><?= htmlspecialchars($STORES[$store][0] ?? $store) ?></span><?php endforeach; ?><?php foreach ($gRoms as $r): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars(trim(($r['name'] ?? '') . ' · CRC32 ' . ($r['crc32'] ?? ''), ' ·')) ?>"><?= htmlspecialchars($ROM_SYSTEMS[$r['system'] ?? ''][1] ?? ($r['system'] ?? '?')) ?> ROMa</span><?php endforeach; ?></td>
         <td class="col-opt"><?= htmlspecialchars($g['author'] ?? '') ?></td>
         <td class="col-opt"><?= !empty($g['official']) ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
         <td class="col-opt inst-counts"><?php foreach ($instCounts as [$ico, $name, $n]): ?><span class="inst-count" data-tip="<?= htmlspecialchars($name) ?>: <?= $n ?> instalatzaile"><svg class="inst-icon" aria-hidden="true"><use href="#ico-<?= $ico ?>"/></svg><?= $n ?></span><?php endforeach; ?></td>
-        <td class="mono"><?= htmlspecialchars($g['lastUpdated'] ?? '') ?></td>
+        <td class="mono col-date"><?= htmlspecialchars($g['lastUpdated'] ?? '') ?></td>
         <td class="actions">
           <a href="games.php?source=<?= $sourceIndex ?>&edit=<?= urlencode($g['id'] ?? '') ?>" class="btn btn-secondary btn-icon" title="Editatu" aria-label="Editatu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
           <form method="POST" action="games.php" onsubmit="return confirm('Ziur zaude?')">
@@ -923,6 +924,23 @@ document.getElementById('game-form').addEventListener('submit', e => {
         }
     }
 });
+
+// "Azken eguneratzea": today in the browser's time zone (the server's may differ)
+// whenever the form is opened, until the date is changed by hand. Not after a
+// failed save (data-keep): the submitted date stays.
+(function () {
+    const date = document.getElementById('game-last-updated');
+    if (date.hasAttribute('data-keep')) return;
+    let touched = false;
+    date.addEventListener('input', () => { touched = true; });
+    function setToday() {
+        if (touched) return;
+        const d = new Date();
+        date.value = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+    }
+    setToday();
+    date.closest('details').addEventListener('toggle', e => { if (e.target.open) setToday(); });
+})();
 
 // Render existing installers on page load
 INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));

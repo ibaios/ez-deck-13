@@ -49,8 +49,9 @@ $found = [];
 foreach ($list as $e) {
     $name = mb_strtolower($e[0]);
     foreach ($words as $w) if (mb_strpos($name, $w) === false) continue 2;
-    // Names that start with the query first, then the shortest (fewest tags)
-    $found[] = [mb_strpos($name, $words[0]) === 0 ? 0 : 1, mb_strlen($name), $e];
+    // Names that start with the query first, then in alphabetical order (so a
+    // game's regions and N64 byte orders stay together)
+    $found[] = [mb_strpos($name, $words[0]) === 0 ? 0 : 1, $name, $e];
 }
 usort($found, fn($a, $b) => [$a[0], $a[1], $a[2][0]] <=> [$b[0], $b[1], $b[2][0]]);
 answer(['ok' => true, 'results' => array_map(fn($f) => $result($f[2]), array_slice($found, 0, 40))]);

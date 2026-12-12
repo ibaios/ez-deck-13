@@ -296,10 +296,17 @@ td.inst-counts { white-space: nowrap; }
 .inst-count:last-child { margin-right: 0; }
 .inst-icon { width: 16px; height: 16px; flex: none; color: var(--ink); }
 
-/* Leiho estuetan, garrantzi txikiko zutabeak ezkutatu */
+/* Leiho estuetan, garrantzi txikiko zutabeak ezkutatu, mailaka */
 @media (max-width: 900px) {
   .games-table .col-opt { display: none; }
 }
+@media (max-width: 640px) {
+  .games-table .col-date { display: none; }
+}
+@media (max-width: 480px) {
+  .games-table .col-stores { display: none; }
+}
+
 [data-tip] { cursor: help; }
 
 /* Tooltip for [data-tip], placed by games.php's script */
