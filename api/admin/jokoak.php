@@ -84,6 +84,13 @@ $PLATFORMS = [
     'windows-x64' => 'Windows',
 ];
 
+// The games list's platform filter: names of the $PLATFORMS keys
+const FILTER_PLATFORMS = [
+    'linux-x64'   => 'GNU/Linux + Steam Deck',
+    'linux-arm64' => 'Gailu mugikorrak',
+    'windows-x64' => 'Windows',
+];
+
 // Platforms an installer declares. Old entries have none: the plugin treats
 // them as "linux-any", i.e. both Linux architectures. Patches (console ROM
 // games) have none: the plugin applies them itself.
@@ -675,13 +682,23 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
       <option value="dlc">DLCak</option>
       <option value="demo">Demoak</option>
       <option value="noinst">Instalatzailerik gabe</option>
-      <option value="pc">Ordenagailurako jokoak</option>
-      <option value="rom">Kontsolarako ROMak</option>
     </select>
+    <?php // Two levels: the kind of game ("pc", "rom"), then "<kind>:<what>:<key>": a PC game's
+          // store ("pc:store:steam") or installer platform ("pc:platform:linux-x64"), a ROM's console
+          // ("rom:system:snes"). The line between stores and platforms is a disabled option. ?>
     <select id="filter-platform" aria-label="Plataforma">
       <option value="">Plataforma guztiak</option>
-      <?php foreach ($PLATFORMS as $key => $name): ?>
-        <option value="<?= $key ?>"><?= $key ?> (<?= htmlspecialchars($name) ?>)</option>
+      <option value="pc">Ordenagailurako jokoak</option>
+      <?php foreach ($STORES as $key => [$storeName]): ?>
+        <option value="pc:store:<?= $key ?>">&nbsp;&nbsp;&nbsp;&nbsp;<?= htmlspecialchars($storeName) ?></option>
+      <?php endforeach; ?>
+      <option disabled>&nbsp;&nbsp;&nbsp;&nbsp;──────────────</option>
+      <?php foreach (FILTER_PLATFORMS as $key => $name): ?>
+        <option value="pc:platform:<?= $key ?>">&nbsp;&nbsp;&nbsp;&nbsp;<?= htmlspecialchars($name) ?></option>
+      <?php endforeach; ?>
+      <option value="rom">Kontsoletarako ROMak</option>
+      <?php foreach ($ROM_SYSTEMS as $key => [$sysName]): ?>
+        <option value="rom:system:<?= $key ?>">&nbsp;&nbsp;&nbsp;&nbsp;<?= htmlspecialchars($sysName) ?></option>
       <?php endforeach; ?>
     </select>
   </div>
@@ -750,7 +767,6 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
             !empty($g['dlc']) ? 'dlc' : '',
             !empty($g['demo']) ? 'demo' : '',
             empty($g['installers']) ? 'noinst' : '',
-            is_rom_game($g) ? 'rom' : 'pc',
         ]);
         $gStoreIds = game_store_ids($g);
         // $STORES order first (Steam, GOG, Epic, itch.io), then stores the form doesn't know
@@ -762,7 +778,10 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
     ?>
       <tr data-search="<?= htmlspecialchars($search) ?>"
           data-flags="<?= implode(' ', $flags) ?>"
-          data-platforms="<?= implode(' ', $gPlatforms) ?>">
+          data-kind="<?= is_rom_game($g) ? 'rom' : 'pc' ?>"
+          data-stores="<?= htmlspecialchars(implode(' ', array_keys($gStoreIds))) ?>"
+          data-platforms="<?= implode(' ', $gPlatforms) ?>"
+          data-systems="<?= htmlspecialchars(implode(' ', array_unique(array_map(fn($r) => (string)($r['system'] ?? ''), $gRoms)))) ?>">
         <td><?= htmlspecialchars($g['title'] ?? '') ?></td>
         <td class="platforms col-stores"><?php foreach ($gStoreIds as $store => $sid): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars($sid) ?>"><?= htmlspecialchars($STORES[$store][0] ?? $store) ?></span><?php endforeach; ?><?php foreach ($gRoms as $r): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars(trim(($r['name'] ?? '') . ' · CRC32 ' . ($r['crc32'] ?? ''), ' ·')) ?>"><?= htmlspecialchars($ROM_SYSTEMS[$r['system'] ?? ''][1] ?? ($r['system'] ?? '?')) ?> ROMa</span><?php endforeach; ?></td>
         <td class="col-opt"><?= htmlspecialchars($g['author'] ?? '') ?></td>
@@ -1327,9 +1346,14 @@ function formatSize(bytes) {
         const words = text.value.toLowerCase().split(/\s+/).filter(Boolean);
         let shown = 0;
         for (const row of rows) {
+            // Platform filter: "pc"/"rom" (the kind of game), or "<kind>:<what>:<key>":
+            // "pc:store:steam", "pc:platform:linux-x64", "rom:system:snes"
+            const [kind, what, key] = platform.value.split(':');
+            const list = { store: 'stores', platform: 'platforms', system: 'systems' }[what];
             const ok = words.every(w => row.dataset.search.includes(w))
                 && (!flag.value || row.dataset.flags.split(' ').includes(flag.value))
-                && (!platform.value || row.dataset.platforms.split(' ').includes(platform.value));
+                && (!kind || row.dataset.kind === kind)
+                && (!list || row.dataset[list].split(' ').includes(key));
             row.hidden = !ok;
             if (ok) shown++;
         }
@@ -1340,7 +1364,9 @@ function formatSize(bytes) {
 
     try {
         const saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
-        if (saved) { text.value = saved.t || ''; flag.value = saved.f || ''; platform.value = saved.p || ''; }
+        // An option that no longer exists (saved by an older version of the page): all
+        const choose = (select, value) => { select.value = [...select.options].some(o => o.value === value && !o.disabled) ? value : ''; };
+        if (saved) { text.value = saved.t || ''; choose(flag, saved.f || ''); choose(platform, saved.p || ''); }
     } catch {}
     [text, flag, platform].forEach(el => el.addEventListener('input', apply));
     apply();
