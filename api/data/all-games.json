@@ -577,13 +577,28 @@
         "instructions": "Argibideak",
         "installers": [
             {
-                "type": "app",
+                "type": "shell",
                 "label": "Instalatu",
                 "description": "Instalazio arrunta.",
                 "url": "https://github.com/josuigoa/itzulpenak/raw/refs/heads/main/a_short_hike/instalatzailea/a_short_hike_euskaraz_linux",
-                "checksum": "05f605c909cc7af7a758d1f668e417273b1ebcd4d4cf7341b35d62c9a7ff0423",
-                "command": "a_short_hike_euskaraz_linux",
-                "postInstallInstructions": "Instalatu da. Gozatu!"
+                "checksum": "7f8a04e0c91138284d210e0b28cacd3b836058d89c3b5d6559aaec9bf496fc0b",
+                "command": "./a_short_hike_euskaraz_linux $(gamedir)",
+                "postInstallInstructions": "Instalatu da. Gozatu!",
+                "platforms": [
+                    "linux-x64"
+                ]
+            },
+            {
+                "type": "shell",
+                "label": "Instalatu",
+                "description": "Instalazio arrunta.",
+                "url": "https://github.com/josuigoa/itzulpenak/raw/refs/heads/main/a_short_hike/instalatzailea/a_short_hike_euskaraz_arm_linux",
+                "checksum": "90764f664e2046d2072d55f0b6d80e7ec564aaa85f65f8de5b85030ecf6e1b9e",
+                "command": "./a_short_hike_euskaraz_arm_linux $(gamedir)",
+                "postInstallInstructions": "Instalatu da. Gozatu!",
+                "platforms": [
+                    "linux-arm64"
+                ]
             }
         ],
         "lastUpdated": "2026-10-30",
@@ -2399,13 +2414,12 @@
         "id": "steam:218740"
     },
     {
-        "storeIds": {},
+        "storeIds": [],
         "roms": [
             {
                 "system": "snes",
                 "name": "Super Mario World (USA)",
                 "crc32": "b19ed489",
-                "sha1": "6b47bb75d16514b6a476aa0c73a683a2a4c18765",
                 "size": 524288
             }
         ],
@@ -2419,13 +2433,216 @@
             {
                 "type": "patch",
                 "label": "Aplikatu itzulpena",
-                "description": "Aplikatu BPS adabakia.",
-                "url": "https://ibaios.eus/itzulpenak/besteenak/smw/smw-eu.bps",
-                "checksum": "c92b978924b0c9cb30eb616e9993e8ab57973108054445f1f772ed78826513c2",
+                "description": "Aplikatu IPS adabakia.",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/smw/smw-eu.ips",
+                "checksum": "f43b074399fa38748efba58a9fe119a4934c2aefcfd2d2ae00f49a20f369e925",
                 "postInstallInstructions": "Instalatu da. Gozatu!"
             }
         ],
         "lastUpdated": "2026-12-10",
         "id": "snes:b19ed489"
+    },
+    {
+        "storeIds": [],
+        "roms": [
+            {
+                "system": "nes",
+                "name": "Super Mario Bros. (Europe)",
+                "crc32": "9a2db086",
+                "size": 40960
+            }
+        ],
+        "title": "Super Mario Bros.",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "Game Erauntsia / FoRTu",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "patch",
+                "label": "Aplikatu Game Erauntsiaren itzulpena",
+                "description": "Aplikatu Game Erauntsiako talde motorrak egindako IPS adabakia.",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/smb/smb-eu-game-erauntsia.ips",
+                "checksum": "3e035a0557d63c9ec3020c602d403770a7ae179a7dd9ab881c9bd4683ec75b5b",
+                "postInstallInstructions": ""
+            },
+            {
+                "type": "patch",
+                "label": "Aplikatu FoRTuren itzulpena",
+                "description": "Aplikatu FoRTuk egindako IPS adabakia.",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/smb/smb-eu-fortu.ips",
+                "checksum": "cd2fcb7d1ea503b0381032569f2a9e86d01e886c571b11d0e9fd5aa676a5a681",
+                "postInstallInstructions": ""
+            }
+        ],
+        "lastUpdated": "2026-12-10",
+        "id": "nes:9a2db086"
+    },
+    {
+        "storeIds": [],
+        "roms": [
+            {
+                "system": "nes",
+                "name": "Legend of Zelda, The (USA) (Rev 1)",
+                "crc32": "eaf7ed72",
+                "size": 131072
+            }
+        ],
+        "title": "The Legend of Zelda",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "I. Iñaki Lantxo",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "patch",
+                "label": "Aplikatu itzulpena",
+                "description": "Aplikatu IPS adabakia.",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/zelda/zelda-eu.ips",
+                "checksum": "42cddd9b097be1b01737e4d8a33b25d86f7db98391cef39186062a07217d9c9c",
+                "postInstallInstructions": ""
+            }
+        ],
+        "lastUpdated": "2026-12-10",
+        "id": "nes:eaf7ed72"
+    },
+    {
+        "storeIds": [],
+        "roms": [
+            {
+                "system": "nes",
+                "name": "Super Mario Bros. 2 (USA) (Rev 1)",
+                "crc32": "ca594ace",
+                "size": 262144
+            }
+        ],
+        "title": "Super Mario Bros. 2",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "FoRTu",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "patch",
+                "label": "Aplikatu itzulpena",
+                "description": "Aplikatu IPS adabakia.",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/smb2/smb2-eu.ips",
+                "checksum": "86f62fe9199600db6f35ec2af1eca635c60763d5114757e6b44d3dc39824ce83",
+                "postInstallInstructions": ""
+            }
+        ],
+        "lastUpdated": "2026-12-11",
+        "id": "nes:ca594ace"
+    },
+    {
+        "storeIds": [],
+        "roms": [
+            {
+                "system": "nes",
+                "name": "Super Mario Bros. 3 (USA)",
+                "crc32": "a0b0b742",
+                "size": 393216
+            }
+        ],
+        "title": "Super Mario Bros. 3",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "Joxeba, Lander Unzueta",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "patch",
+                "label": "Aplikatu itzulpena",
+                "description": "Aplikatu IPS adabakia.",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/smb3/smb3-eu.ips",
+                "checksum": "2fd793f4b4758da7e60b875dcab232e3a58b9262366b970314c3b6cd4d7c968e",
+                "postInstallInstructions": ""
+            }
+        ],
+        "lastUpdated": "2026-12-11",
+        "id": "nes:a0b0b742"
+    },
+    {
+        "storeIds": [],
+        "roms": [
+            {
+                "system": "n64",
+                "name": "Legend of Zelda, The - Ocarina of Time (USA) (Rev 2)",
+                "crc32": "32120c23",
+                "size": 33554432
+            }
+        ],
+        "title": "The Legend of Zelda - Ocarina of Time",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "Lander Unzueta",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "patch",
+                "label": "Aplikatu itzulpena",
+                "description": "Aplikatu BPS adabakia.",
+                "url": "https://gamerauntsia.eus/media/itzulpen_fitxategiak/Denboraren_okarina.bps",
+                "checksum": "4ea888565a79b4587af6431d5919ff297a39003ee4df719a01109b14f63eabd6",
+                "postInstallInstructions": "Itzulpena instalatu da. Gozatu!",
+                "byteOrder": "z64"
+            }
+        ],
+        "lastUpdated": "2026-12-12",
+        "id": "n64:32120c23"
+    },
+    {
+        "storeIds": [],
+        "roms": [
+            {
+                "system": "n64",
+                "name": "Super Mario 64 (USA)",
+                "crc32": "3ce60709",
+                "size": 8388608
+            }
+        ],
+        "title": "Super Mario 64",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "Lander Unzueta",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-12",
+        "id": "n64:3ce60709"
+    },
+    {
+        "storeIds": {},
+        "roms": [
+            {
+                "system": "gba",
+                "name": "Metroid - Zero Mission (USA, Australia)",
+                "crc32": "5c61a844",
+                "size": 8388608
+            }
+        ],
+        "title": "Metroid - Zero Mission",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "Ander Intxaurrondo",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "patch",
+                "label": "Aplikatu itzulpena",
+                "description": "Aplikatu IPS adabakia.",
+                "url": "https://gamerauntsia.eus/media/ips/Metroid-Zero-Mission-Euskaraz_RN03LbE.ips",
+                "checksum": "bd5b89a787de0fe2307915673b6d3d6d0e6843d9e3b7ced03f45618516924825",
+                "postInstallInstructions": "Itzulpena instalatu da. Gozatu!"
+            }
+        ],
+        "lastUpdated": "2026-12-12",
+        "id": "gba:5c61a844"
     }
 ]
