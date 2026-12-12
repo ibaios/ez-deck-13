@@ -971,7 +971,7 @@ class Plugin:
     # converted to it, patched and converted back (always hard-patched).
 
     # Our system key -> (EmuDeck/ES-DE ROM folders, ROM file extensions).
-    # Keep the keys in step with $ROM_SYSTEMS in api/admin/games.php.
+    # Keep the keys in step with $ROM_SYSTEMS in api/admin/jokoak.php.
     _ROM_SYSTEMS = {
         "nes": (("nes", "famicom"), (".nes",)),
         "snes": (("snes", "sfc", "snesna"), (".sfc", ".smc")),

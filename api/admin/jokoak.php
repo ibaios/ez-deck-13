@@ -350,7 +350,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id = (string)($_POST['id'] ?? '');
         $games = array_filter($games, fn($g) => (string)($g['id'] ?? '') !== $id);
         save_games($games);
-        header('Location: games.php?source=' . $sourceIndex . '&msg=' . urlencode("Jokoa ezabatuta."));
+        header('Location: jokoak.php?source=' . $sourceIndex . '&msg=' . urlencode("Jokoa ezabatuta."));
         exit;
 
     } elseif ($action === 'add' || $action === 'update') {
@@ -429,7 +429,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (!$idError && !$checksumErrors && !$sameId) {
             save_games($games);
-            header('Location: games.php?source=' . $sourceIndex . '&msg=' . urlencode($success));
+            header('Location: jokoak.php?source=' . $sourceIndex . '&msg=' . urlencode($success));
             exit;
         }
     }
@@ -478,9 +478,9 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 
 <nav class="topnav" aria-label="Administrazioa">
   <div class="wrap">
-    <a class="brand" href="games.php">Ez Deck <span>13</span><small>admin</small></a>
+    <a class="brand" href="jokoak.php">Ez Deck <span>13</span><small>admin</small></a>
     <ul>
-      <li><a href="games.php" aria-current="page">Jokoak</a></li>
+      <li><a href="jokoak.php" aria-current="page">Jokoak</a></li>
       <li><a href="hub.php">Hubak</a></li>
       <li><a href="instalazio-sortzailea.php">Script sortzailea</a></li>
       <li><a href="egitekoak.php">Egitekoak</a></li>
@@ -506,7 +506,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
   <?php if ($sources): ?>
     <div class="field" style="max-width: 640px; margin-bottom: 0;">
       <label>Iturria (hub-ofiziala.json)</label>
-      <select onchange="window.location.href = 'games.php?source=' + this.value">
+      <select onchange="window.location.href = 'jokoak.php?source=' + this.value">
         <?php foreach ($sources as $i => $src): ?>
           <option value="<?= $i ?>" <?= $i === $sourceIndex ? 'selected' : '' ?>>
             <?= htmlspecialchars(source_filename($src) ?: $src) ?>
@@ -525,7 +525,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <!-- ADD / EDIT FORM -->
 <details class="card form-card"<?= ($editGame || isset($failedGame)) ? ' open' : '' ?>>
   <summary><h2><?= $editGame ? 'Jokoa editatu (id: ' . htmlspecialchars($editGame['id']) . ')' : 'Joko berria gehitu' ?></h2></summary>
-  <form method="POST" action="games.php" id="game-form" data-kind="<?= $formKind ?>">
+  <form method="POST" action="jokoak.php" id="game-form" data-kind="<?= $formKind ?>">
     <input type="hidden" name="action" value="<?= $editGame ? 'update' : 'add' ?>">
     <input type="hidden" name="source" value="<?= $sourceIndex ?>">
     <?php if ($editGame): ?>
@@ -656,7 +656,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
     <div class="form-actions">
       <button type="submit" class="btn btn-primary"><?= $editGame ? 'Eguneratu' : 'Gehitu' ?></button>
       <?php if ($editGame): ?>
-        <a href="games.php?source=<?= $sourceIndex ?>" class="btn btn-secondary">Utzi</a>
+        <a href="jokoak.php?source=<?= $sourceIndex ?>" class="btn btn-secondary">Utzi</a>
       <?php endif; ?>
     </div>
     </div>
@@ -770,8 +770,8 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
         <td class="col-opt inst-counts"><?php foreach ($instCounts as [$ico, $name, $n]): ?><span class="inst-count" data-tip="<?= htmlspecialchars($name) ?>: <?= $n ?> instalatzaile"><svg class="inst-icon" aria-hidden="true"><use href="#ico-<?= $ico ?>"/></svg><?= $n ?></span><?php endforeach; ?></td>
         <td class="mono col-date"><?= htmlspecialchars($g['lastUpdated'] ?? '') ?></td>
         <td class="actions">
-          <a href="games.php?source=<?= $sourceIndex ?>&edit=<?= urlencode($g['id'] ?? '') ?>" class="btn btn-secondary btn-icon" title="Editatu" aria-label="Editatu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
-          <form method="POST" action="games.php" onsubmit="return confirm('Ziur zaude?')">
+          <a href="jokoak.php?source=<?= $sourceIndex ?>&edit=<?= urlencode($g['id'] ?? '') ?>" class="btn btn-secondary btn-icon" title="Editatu" aria-label="Editatu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+          <form method="POST" action="jokoak.php" onsubmit="return confirm('Ziur zaude?')">
             <input type="hidden" name="action" value="delete">
             <input type="hidden" name="source" value="<?= $sourceIndex ?>">
             <input type="hidden" name="id" value="<?= htmlspecialchars($g['id'] ?? '') ?>">

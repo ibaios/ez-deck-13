@@ -244,7 +244,7 @@ bash ./hollow-knight-eu.sh
       <div class="node">
         <span class="who">Itzultzaileak</span>
         <span class="name">Administrazioa</span>
-        <div class="items"><span>games.php</span><span>hub.php</span><span>instalazio-sortzailea.php</span></div>
+        <div class="items"><span>jokoak.php</span><span>hub.php</span><span>instalazio-sortzailea.php</span></div>
         <span class="note">Jokoak, hubak eta scriptak sortu eta editatu.</span>
       </div>
       <div class="arrow"><svg viewBox="0 0 28 14"><path d="M1 7h24M19 2l6 5-6 5"/></svg>idatzi</div>
@@ -285,7 +285,7 @@ bash ./hollow-knight-eu.sh
     <h3>Bidaia osoa, itzulpenetik jokalariraino</h3>
     <ol class="steps">
       <li><div><b>Itzultzaileak scripta sortzen du</b><span>Instalazio scripten sortzailearekin edo bere kabuz, eta bere zerbitzarira igotzen du.</span></div></li>
-      <li><div><b>Jokoa gehitzen du games.php-n</b><span>Jokoaren izena idatzi eta Steam-eko proposamen bat aukeratu (denden IDak automatikoki betetzen dira); gero instalatzailearen URLa eta komandoa. Checksum-a automatikoki kalkulatzen da.</span></div></li>
+      <li><div><b>Jokoa gehitzen du jokoak.php-n</b><span>Jokoaren izena idatzi eta Steam-eko proposamen bat aukeratu (denden IDak automatikoki betetzen dira); gero instalatzailearen URLa eta komandoa. Checksum-a automatikoki kalkulatzen da.</span></div></li>
       <li><div><b>APIak hub-aren bidez zerbitzatzen du</b><span>Iturri guztiak batuta, <code>/api/hub/hub-ofiziala</code> helbidean.</span></div></li>
       <li><div><b>Plugina konturatzen da</b><span>Jokoa Deck-ean instalatuta badago, jakinarazpena eta burbuila agertzen dira.</span></div></li>
       <li><div><b>Jokalariak "Instalatu" sakatzen du</b><span>Pluginak deskargatu, egiaztatu eta exekutatzen du. Terminalik ez.</span></div></li>
@@ -319,7 +319,7 @@ bash ./hollow-knight-eu.sh
           <tr><td><span class="tag get">GET</span> <code>/api/hub/:huba</code></td><td>Hub-aren iturri guztietako jokoak, batuta. <b>Pluginak hau erabiltzen du.</b></td></tr>
           <tr><td><span class="tag get">GET</span> <code>/api/data/:fitxategia</code></td><td>Fitxategi bateko joko guztiak.</td></tr>
           <tr><td><span class="tag get">GET</span> <code>/api/data/:fitxategia/:id</code></td><td>Joko bakarra, <code>id</code> bidez (adib. <code>steam:367520</code>).</td></tr>
-          <tr><td><span class="tag post">POST</span> <code>/api/stats/download</code></td><td>Pluginak jokoaren instalatzaile bat deskargatu duela jakinarazten du. Formularioko eremuak: <code>id</code> eta <code>hub</code> (lehenetsia: <code>hub-ofiziala</code>). Hub-ean dauden jokoak bakarrik kontatzen dira, joko bakoitzeko kopuru bat, eta <code>stats/downloads.json</code> fitxategian gordetzen dira (ezin da webetik ikusi). games.php-ko <b>Desk.</b> zutabean agertzen dira.</td></tr>
+          <tr><td><span class="tag post">POST</span> <code>/api/stats/download</code></td><td>Pluginak jokoaren instalatzaile bat deskargatu duela jakinarazten du. Formularioko eremuak: <code>id</code> eta <code>hub</code> (lehenetsia: <code>hub-ofiziala</code>). Hub-ean dauden jokoak bakarrik kontatzen dira, joko bakoitzeko kopuru bat, eta <code>stats/downloads.json</code> fitxategian gordetzen dira (ezin da webetik ikusi). jokoak.php-ko <b>Desk.</b> zutabean agertzen dira.</td></tr>
         </tbody>
       </table>
     </div>
@@ -378,7 +378,7 @@ bash ./hollow-knight-eu.sh
       <table>
         <thead><tr><th>Eremua</th><th>Mota</th><th>Zertarako</th></tr></thead>
         <tbody>
-          <tr><td><code>id</code></td><td><span class="t">testua</span></td><td>Jokoaren identifikatzailea: <code>denda:IDa</code>, jokoa saltzen duen lehen dendarena, ordena honetan: steam, gog, epic, itchio (adib. <code>steam:367520</code>, edo Steam-en ez badago, <code>gog:1308320804</code>). games.php-k sortzen du jokoa gehitzean, eta ez da aldatzen, nahiz eta gero beste denda bat gehitu. IDa sortu zuen dendaren IDa aldatzen edo kentzen bada (oker zegoelako), berriz sortzen da, eta jokoaren deskargak zerotik kontatzen dira. Joko berak ID bera du hub guztietan.</td></tr>
+          <tr><td><code>id</code></td><td><span class="t">testua</span></td><td>Jokoaren identifikatzailea: <code>denda:IDa</code>, jokoa saltzen duen lehen dendarena, ordena honetan: steam, gog, epic, itchio (adib. <code>steam:367520</code>, edo Steam-en ez badago, <code>gog:1308320804</code>). jokoak.php-k sortzen du jokoa gehitzean, eta ez da aldatzen, nahiz eta gero beste denda bat gehitu. IDa sortu zuen dendaren IDa aldatzen edo kentzen bada (oker zegoelako), berriz sortzen da, eta jokoaren deskargak zerotik kontatzen dira. Joko berak ID bera du hub guztietan.</td></tr>
           <tr><td><code>storeIds</code></td><td><span class="t">objektua</span></td><td>Jokoaren IDa saltzen duen denda bakoitzean: <code>steam</code> (App IDa), <code>gog</code> (produktuaren IDa), <code>epic</code> (Legendary-ren <i>app_name</i>-a, adib. Celeste-rena <code>Salt</code>) eta <code>itchio</code> (<code>itch:path</code> metadatuko <i>game</i> IDa). Denda batean ez badago, ez da gakoa jartzen. <b>Gakoa:</b> <code>steam</code>-ekin lotzen da jokoa Deck-eko liburutegiarekin; gainerakoak etorkizunerako dira.</td></tr>
           <tr><td><code>steamId</code></td><td><span class="t">testua</span></td><td><b>Zaharkitua.</b> Fitxategietan ez da gordetzen; APIak <code>storeIds.steam</code>-etik kopiatzen du, pluginaren bertsio zaharrek ere funtziona dezaten. <code>storeIds</code> gabeko sarrera zaharretan, <code>storeIds.steam</code> bihurtzen da.</td></tr>
           <tr><td><code>title</code></td><td><span class="t">testua</span></td><td>Jokoaren izena, jakinarazpenetan erakusteko.</td></tr>
@@ -401,7 +401,7 @@ bash ./hollow-knight-eu.sh
           <tr><td><code>label</code></td><td>Botoiaren testua. Adb. "Instalatu gaztelania ordezkatuta".</td></tr>
           <tr><td><code>description</code></td><td>Azalpen laburra, botoiaren azpian.</td></tr>
           <tr><td><code>url</code></td><td>Deskargatu beharreko fitxategia (<code>.sh</code>, exekutagarria, <code>.exe</code>…).</td></tr>
-          <tr><td><code>checksum</code></td><td>Fitxategiaren SHA-256a. games.php-k kalkulatzen du gordetzean.</td></tr>
+          <tr><td><code>checksum</code></td><td>Fitxategiaren SHA-256a. jokoak.php-k kalkulatzen du gordetzean.</td></tr>
           <tr><td><code>command</code></td><td>Exekutatu beharreko komandoa. <code>$(gamedir)</code> jokoaren karpetarekin ordezkatzen da.</td></tr>
           <tr><td><code>postInstallInstructions</code></td><td>Ondo amaitzean erakusten den mezua.</td></tr>
           <tr><td><code>platforms</code></td><td>Instalatzailea non exekuta daitekeen: <code>linux-x64</code> (GNU/Linux eta Steam Deck), <code>linux-arm64</code> (gailu mugikorrak, adb. DroidDeck) edo <code>windows-x64</code>. Pluginak gailuarekin bat datozenak bakarrik erakusten ditu. Ez badago, <code>linux-any</code> dela ulertzen da (Linux, edozein arkitektura). Pluginaren bertsio zaharrek ez dute kontuan hartzen, eta instalatzaile guztiak erakusten dituzte.</td></tr>
@@ -441,7 +441,7 @@ bash ./hollow-knight-eu.sh
       <p>Lau PHP orri, <code>api/admin/</code> karpetan. Ez dago JSONa eskuz editatu beharrik.</p>
     </div>
 
-    <h3>games.php · Jokoen kudeaketa <a class="h3-esteka" href="https://ibaios.eus/ez-deck-13/admin/games.php" target="_blank" rel="noopener">ibaios.eus/ez-deck-13/admin/games.php</a></h3>
+    <h3>jokoak.php · Jokoen kudeaketa <a class="h3-esteka" href="https://ibaios.eus/ez-deck-13/admin/jokoak.php" target="_blank" rel="noopener">ibaios.eus/ez-deck-13/admin/jokoak.php</a></h3>
     <div class="grid two">
       <div>
         <ul class="points">
@@ -462,8 +462,8 @@ bash ./hollow-knight-eu.sh
       </div>
 
       <figure class="shot">
-        <img class="screen" src="jokoen-kudeaketa.png" width="1176" height="740" loading="lazy" alt="games.php orria: iturria hautatzeko zerrenda (games.json), Joko berria gehitu formulario tolestua, eta jokoen zerrenda taula 18 jokorekin, bakoitza Editatu eta Ezabatu botoiekin.">
-        <figcaption>games.php: hautatu iturria eta kudeatu bertako jokoen zerrenda.</figcaption>
+        <img class="screen" src="jokoen-kudeaketa.png" width="1176" height="740" loading="lazy" alt="jokoak.php orria: iturria hautatzeko zerrenda (games.json), Joko berria gehitu formulario tolestua, eta jokoen zerrenda taula 18 jokorekin, bakoitza Editatu eta Ezabatu botoiekin.">
+        <figcaption>jokoak.php: hautatu iturria eta kudeatu bertako jokoen zerrenda.</figcaption>
       </figure>
     </div>
 

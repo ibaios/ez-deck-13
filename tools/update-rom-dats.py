@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the ROM lists games.php suggests from (api/admin/rom-dats/<system>.json).
+"""Build the ROM lists jokoak.php suggests from (api/admin/rom-dats/<system>.json).
 
 Source: No-Intro DATs (clrmamepro format) as libretro-database publishes them
 (metadat/no-intro/). How the plugin recognises a ROM file decides what is kept:
@@ -39,7 +39,7 @@ import sys
 import zlib
 
 # Our system key -> DAT file name (keep in step with $ROM_SYSTEMS in
-# api/admin/games.php and _ROM_SYSTEMS in plugin/main.py)
+# api/admin/jokoak.php and _ROM_SYSTEMS in plugin/main.py)
 SYSTEMS = {
     "nes": "Nintendo - Nintendo Entertainment System.dat",
     "snes": "Nintendo - Super Nintendo Entertainment System.dat",

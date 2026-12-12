@@ -7,7 +7,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate');
 $HUB_FILE = __DIR__ . '/../data/hub-ofiziala.json';
 $STATS_FILE = __DIR__ . '/../stats/downloads.json';
 
-// Labels (keep in step with $STORES and $ROM_SYSTEMS in games.php)
+// Labels (keep in step with $STORES and $ROM_SYSTEMS in jokoak.php)
 $STORE_LABELS = ['steam' => 'Steam', 'gog' => 'GOG', 'epic' => 'Epic', 'itchio' => 'itch.io'];
 $SYSTEM_LABELS = [
     'nes' => 'NES', 'snes' => 'SNES', 'gb' => 'Game Boy', 'gbc' => 'Game Boy Color',
@@ -19,7 +19,7 @@ function read_json($path) {
     return $content !== false ? json_decode($content, true) : null;
 }
 
-// The hub's games, from its sources that are local .json files (as games.php
+// The hub's games, from its sources that are local .json files (as jokoak.php
 // edits them). The same game (same id) in several sources is listed once.
 function load_hub_games() {
     global $HUB_FILE;
@@ -54,7 +54,7 @@ foreach (load_hub_games() as $id => $g) {
     }
     $rows[] = [
         'id'          => $id,
-        'source'      => (int)($g['_source'] ?? 0), // for the edit link (games.php?source=)
+        'source'      => (int)($g['_source'] ?? 0), // for the edit link (jokoak.php?source=)
         'title'       => (string)($g['title'] ?? $id),
         'kind'        => $systems ? 'rom' : 'pc',
         'sources'     => $systems ? array_values(array_unique($systems)) : array_keys(array_filter($storeIds, fn($v) => $v !== '' && $v !== null)),
@@ -93,9 +93,9 @@ $JSON = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HE
 
 <nav class="topnav" aria-label="Administrazioa">
   <div class="wrap">
-    <a class="brand" href="games.php">Ez Deck <span>13</span><small>admin</small></a>
+    <a class="brand" href="jokoak.php">Ez Deck <span>13</span><small>admin</small></a>
     <ul>
-      <li><a href="games.php">Jokoak</a></li>
+      <li><a href="jokoak.php">Jokoak</a></li>
       <li><a href="hub.php">Hubak</a></li>
       <li><a href="instalazio-sortzailea.php">Script sortzailea</a></li>
       <li><a href="egitekoak.php">Egitekoak</a></li>
@@ -309,7 +309,7 @@ function renderRanking(list) {
         return `<li class="rank-row${r <= 3 && g.downloads ? ' is-podium' : ''}" data-tip="${escHtml(tip)}">
           <span class="rank-pos">${g.downloads ? r : '–'}</span>
           <span class="rank-main">
-            <a class="rank-title" href="games.php?source=${g.source}&edit=${encodeURIComponent(g.id)}">${escHtml(g.title)}</a>
+            <a class="rank-title" href="jokoak.php?source=${g.source}&edit=${encodeURIComponent(g.id)}">${escHtml(g.title)}</a>
             <span class="rank-meta">${sourceBadges(g)}${g.author ? `<span class="rank-author">${escHtml(g.author)}</span>` : ''}</span>
           </span>
           <span class="rank-bar" aria-hidden="true"><span style="width:${w}%"></span></span>

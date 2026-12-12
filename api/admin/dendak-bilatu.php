@@ -1,5 +1,5 @@
 <?php
-// Store lookups for the games.php form, answered as JSON.
+// Store lookups for the jokoak.php form, answered as JSON.
 //
 //   dendak-bilatu.php?q=<text>      Steam games whose name matches, with thumbnail and developers.
 //   dendak-bilatu.php?steam=<appid> The Steam game's details and its IDs in the other stores:

@@ -196,7 +196,7 @@ function load_hub($hubname) {
 // A game's "id" is "<store>:<id in that store>": its first store id in the
 // order steam, gog, epic, itchio (e.g. "steam:367520", "gog:1308320804").
 // Console ROM games: "<system>:<crc32>" of their first ROM (e.g. "snes:b19ed489").
-// admin/games.php sets it when the game is created.
+// admin/jokoak.php sets it when the game is created.
 const GAME_ID_PATTERN = '[a-z0-9]{1,20}:[A-Za-z0-9._-]{1,100}';
 
 // Download counts per game id, outside data/ (which is served publicly):

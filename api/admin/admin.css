@@ -1,4 +1,4 @@
-/* Ez Deck 13 — administrazio orriak (games.php, hub.php, egitekoak.php)
+/* Ez Deck 13 — administrazio orriak (jokoak.php, hub.php, egitekoak.php)
    docs/estiloa.css-ren itxura bera: kolore-tokenak, letra-tipoak, txartelak eta taulak. */
 
 :root {
@@ -309,7 +309,7 @@ td.inst-counts { white-space: nowrap; }
 
 [data-tip] { cursor: help; }
 
-/* Tooltip for [data-tip], placed by games.php's script */
+/* Tooltip for [data-tip], placed by jokoak.php's script */
 .tooltip {
   position: fixed;
   z-index: 100;
@@ -324,12 +324,12 @@ td.inst-counts { white-space: nowrap; }
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
 }
 
-/* ── Zerrendaren iragazkia (games.php) ────────────── */
+/* ── Zerrendaren iragazkia (jokoak.php) ────────────── */
 .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .filter-bar input[type=search] { flex: 1 1 260px; }
 .filter-bar select { flex: 0 1 auto; width: auto; }
 
-/* ── Instalatzaile blokeak (games.php) ────────────── */
+/* ── Instalatzaile blokeak (jokoak.php) ────────────── */
 #installers-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
 .installer-block {
   border: 1px solid var(--line);
@@ -536,7 +536,7 @@ td.inst-counts { white-space: nowrap; }
 .status-form select { width: auto; padding: 4px 8px; font-size: 0.85rem; }
 td .hint { display: inline; margin-left: 4px; }
 
-/* games.php: Steam-eko proposamenak jokoaren izenean eta denden IDen egoera */
+/* jokoak.php: Steam-eko proposamenak jokoaren izenean eta denden IDen egoera */
 .game-search .combo { position: relative; }
 .suggestions {
   position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px);
@@ -560,7 +560,7 @@ td .hint { display: inline; margin-left: 4px; }
 .suggestions .s-dev { font-size: 0.8rem; color: var(--ink-soft); }
 .suggestions .s-id { font-family: var(--f-mono); font-size: 0.75rem; color: var(--ink-soft); }
 .suggestion-note { padding: 8px 10px; color: var(--ink-soft); font-size: 0.88rem; font-style: italic; }
-/* Store label + "?" help panel (games.php form) */
+/* Store label + "?" help panel (jokoak.php form) */
 .store-label { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
 .store-label label { margin: 0; }
 .help { position: relative; display: inline-flex; }
@@ -606,7 +606,7 @@ td .hint { display: inline; margin-left: 4px; }
   .suggestions .s-id { display: none; }
 }
 
-/* games.php: game kind (PC game / console ROM). Until a kind is chosen, only
+/* jokoak.php: game kind (PC game / console ROM). Until a kind is chosen, only
    the choice shows; then only the fields of that kind. */
 #game-form[data-kind=""] .needs-kind { display: none; }
 #game-form[data-kind="pc"] .rom-only { display: none; }

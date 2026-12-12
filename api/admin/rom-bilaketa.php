@@ -1,5 +1,5 @@
 <?php
-// ROM suggestions for games.php, from the No-Intro lists in rom-dats/<system>.json
+// ROM suggestions for jokoak.php, from the No-Intro lists in rom-dats/<system>.json
 // (built by tools/update-rom-dats.py; entries [name, crc32, size(, {kind: alt crc32…})]).
 //
 //   rom-bilaketa.php?system=snes&q=mario world   → dumps whose name has every word

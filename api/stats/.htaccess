@@ -1,4 +1,4 @@
-# Download counts: written by index.php, read by admin/games.php, never served.
+# Download counts: written by index.php, read by admin/jokoak.php, never served.
 <IfModule mod_authz_core.c>
   Require all denied
 </IfModule>

@@ -119,9 +119,9 @@ $msg = htmlspecialchars($_GET['msg'] ?? '');
 
 <nav class="topnav" aria-label="Administrazioa">
   <div class="wrap">
-    <a class="brand" href="games.php">Ez Deck <span>13</span><small>admin</small></a>
+    <a class="brand" href="jokoak.php">Ez Deck <span>13</span><small>admin</small></a>
     <ul>
-      <li><a href="games.php">Jokoak</a></li>
+      <li><a href="jokoak.php">Jokoak</a></li>
       <li><a href="hub.php" aria-current="page">Hubak</a></li>
       <li><a href="instalazio-sortzailea.php">Script sortzailea</a></li>
       <li><a href="egitekoak.php">Egitekoak</a></li>
