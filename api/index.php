@@ -101,7 +101,7 @@ function store_lookup() {
 }
 
 // Console ROM games list the dumps their translation is for in "roms":
-// [{"system": "snes", "name": "Super Mario World (USA)", "crc32": "b19ed489", "sha1": "…", "size": 524288}].
+// [{"system": "snes", "name": "Super Mario World (USA)", "crc32": "b19ed489", "size": 524288}] (NES/SNES: CRC32 without the header).
 // Does the game have a ROM for $system?
 function has_rom_system($item, $system) {
     foreach ((is_array($item['roms'] ?? null) ? $item['roms'] : []) as $rom) {

@@ -157,8 +157,9 @@ $ROM_SYSTEMS = [
 
 // A console ROM game lists in "roms" the dumps its translation is made for:
 // [{"system": "snes", "name": "Super Mario World (USA)", "crc32": "b19ed489",
-//   "sha1": "6b47…", "size": 524288}]. The plugin recognises the ROM file by
-// its hashes. PC games have no "roms".
+//   "size": 524288}]. The plugin recognises the ROM file by its CRC32: for NES
+// and SNES, of the ROM without its header (iNES / copier header), whatever
+// header the user's file has. PC games have no "roms".
 function game_roms($g) {
     return is_array($g['roms'] ?? null) ? array_values(array_filter($g['roms'], 'is_array')) : [];
 }
@@ -174,9 +175,21 @@ function posted_rom() {
         'system' => trim((string)($raw['system'] ?? '')),
         'name'   => trim((string)($raw['name'] ?? '')),
         'crc32'  => strtolower(trim((string)($raw['crc32'] ?? ''))),
-        'sha1'   => strtolower(trim((string)($raw['sha1'] ?? ''))),
         'size'   => trim((string)($raw['size'] ?? '')),
     ];
+}
+
+// The No-Intro dump (rom-dats/<system>.json entry) with this CRC32, also when it
+// is one of its alternative CRC32s (NES: with an NES 2.0 or iNES 1.0 header).
+function rom_dat_entry($system, $crc) {
+    $path = __DIR__ . '/rom-dats/' . $system . '.json';
+    $list = is_file($path) ? json_decode((string)file_get_contents($path), true) : null;
+    if (!is_array($list)) return null;
+    foreach ($list as $e) {
+        if (($e[1] ?? '') === $crc) return $e;
+        if (is_array($e[3] ?? null) && in_array($crc, array_values($e[3]), true)) return $e;
+    }
+    return null;
 }
 
 // The form's ROM, checked: [rom, null] or [null, error message]. Only the
@@ -186,10 +199,15 @@ function collect_rom() {
     $rom = posted_rom();
     if (!isset($ROM_SYSTEMS[$rom['system']])) return [null, 'Aukeratu ROMaren plataforma.'];
     if (!preg_match('/^[0-9a-f]{8}$/', $rom['crc32'])) return [null, 'ROMaren CRC32ak 8 karaktere hamaseitar izan behar ditu.'];
-    if ($rom['sha1'] !== '' && !preg_match('/^[0-9a-f]{40}$/', $rom['sha1'])) return [null, 'ROMaren SHA-1ak 40 karaktere hamaseitar izan behar ditu.'];
     if ($rom['size'] !== '' && !ctype_digit($rom['size'])) return [null, 'ROMaren tamainak zenbaki bat izan behar du (byteak).'];
+    // An alternative CRC32 (e.g. NES with its header): the one games are identified by
+    $dat = rom_dat_entry($rom['system'], $rom['crc32']);
+    if ($dat && $dat[1] !== $rom['crc32']) {
+        $rom['crc32'] = $dat[1];
+        $rom['size'] = (string)$dat[2];
+        if ($rom['name'] === '') $rom['name'] = $dat[0];
+    }
     $out = ['system' => $rom['system'], 'name' => $rom['name'], 'crc32' => $rom['crc32']];
-    if ($rom['sha1'] !== '') $out['sha1'] = $rom['sha1'];
     if ($rom['size'] !== '') $out['size'] = (int)$rom['size'];
     return [$out, null];
 }
@@ -341,7 +359,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // The form edits the first dump; the others are kept
                 $roms = [$rom];
                 foreach (array_slice($previousRoms, 1) as $r) {
-                    if (($r['system'] ?? '') . ':' . ($r['crc32'] ?? '') !== $rom['system'] . ':' . $rom['crc32']) $roms[] = $r;
+                    if (($r['system'] ?? '') . ':' . ($r['crc32'] ?? '') !== $rom['system'] . ':' . $rom['crc32']) {
+                        unset($r['sha1']); // no longer used
+                        $roms[] = $r;
+                    }
                 }
             }
             $gameId = $roms ? updated_rom_game_id($action === 'update' ? $updId : null, $roms) : null;
@@ -542,12 +563,8 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
           <input type="text" id="rom-name" name="rom[name]" value="<?= htmlspecialchars($formRom['name'] ?? '') ?>" placeholder="Super Mario World (USA)">
         </div>
         <div class="field">
-          <label for="rom-crc32">CRC32 *</label>
+          <label for="rom-crc32">CRC32 <span id="rom-crc-note"></span>*</label>
           <input type="text" id="rom-crc32" name="rom[crc32]" class="mono" maxlength="8" value="<?= htmlspecialchars($formRom['crc32'] ?? '') ?>" placeholder="b19ed489">
-        </div>
-        <div class="field" style="flex: 2 1 300px">
-          <label for="rom-sha1">SHA-1</label>
-          <input type="text" id="rom-sha1" name="rom[sha1]" class="mono" maxlength="40" value="<?= htmlspecialchars($formRom['sha1'] ?? '') ?>">
         </div>
         <div class="field">
           <label for="rom-size">Tamaina (byteak)</label>
@@ -555,7 +572,8 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
         </div>
       </div>
       <p class="store-status" id="rom-status"></p>
-      <p class="hint">Itzulpena ROMaren bertsio jakin baterako egiten da (adb. USA edo Europe), eta pluginak ROM fitxategiaren hashekin ezagutzen du bertsio hori. Aukeratu bertsioa izenaren proposamenetatik, edo idatzi CRC32a eta beste datuak bilatuko dira.</p>
+      <p class="hint" id="rom-alts" hidden></p>
+      <p class="hint">Itzulpena ROMaren bertsio jakin baterako egiten da (adb. USA edo Europe), eta pluginak ROM fitxategiaren CRC32arekin ezagutzen du bertsio hori. NES eta SNES jokoetan, goiburua kontuan hartu gabe: berdin dio erabiltzailearen fitxategiak zein goiburu duen. Aukeratu bertsioa izenaren proposamenetatik, edo idatzi CRC32a eta beste datuak bilatuko dira.</p>
     </div>
 
     <?php $formStoreIds = is_array($formGame) ? game_store_ids($formGame) : []; ?>
@@ -683,7 +701,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
         $gStoreIds = array_merge(array_intersect_key(array_flip(array_keys($STORES)), $gStoreIds), $gStoreIds);
         $gRoms = game_roms($g);
         $romWords = [];
-        foreach ($gRoms as $r) $romWords = array_merge($romWords, [$r['system'] ?? '', $r['name'] ?? '', $r['crc32'] ?? '', $r['sha1'] ?? '']);
+        foreach ($gRoms as $r) $romWords = array_merge($romWords, [$r['system'] ?? '', $r['name'] ?? '', $r['crc32'] ?? '']);
         $search = implode(' ', array_merge([$g['id'] ?? '', $g['title'] ?? '', $g['author'] ?? ''], array_values($gStoreIds), array_keys($gStoreIds), $romWords));
     ?>
       <tr data-search="<?= htmlspecialchars($search) ?>"
@@ -780,7 +798,7 @@ function addInstaller(data) {
           <label>URLa</label>
           <input type="text" name="installers[${idx}][url]" value="${escAttr(d.url||'')}"
                  class="installer-url" placeholder="${urlPlaceholder()}">
-          <p class="hint rom-only">IPS edo BPS adabakia, edozein izenekin. RetroArch-ek abiaraztean aplika badezake, pluginak ROMaren ondoan jartzen du, ROMaren izena emanda; bestela, ROMari aplikatzen dio (baita .zip edo .7z barruan ere), jatorrizkoa gordeta desinstalatu ahal izateko.</p>
+          <p class="hint rom-only">IPS edo BPS adabakia, edozein izenekin. RetroArch-ek abiaraztean aplika badezake, pluginak ROMaren ondoan jartzen du, ROMaren izena emanda; bestela, ROMari aplikatzen dio (baita .zip edo .7z barruan ere), jatorrizkoa gordeta desinstalatu ahal izateko.<br><span class="patch-advice"></span></p>
           <div class="checksum">SHA-256: ${d.checksum ? escHtml(d.checksum) : '(gordetzean kalkulatuko da)'}</div>
         </div>
         <div class="field pc-only">
@@ -812,7 +830,15 @@ function syncInstallerKind(block) {
     if (rom) select.value = 'patch';
     else if (select.value === 'patch') select.value = 'shell';
     block.querySelector('.installer-url').placeholder = urlPlaceholder();
+    block.querySelector('.patch-advice').textContent = PATCH_ADVICE[document.getElementById('rom-system').value] || PATCH_ADVICE[''];
 }
+
+// Which patch format to make, per console (headers: see the ROM's CRC32 hint)
+const PATCH_ADVICE = {
+    nes: 'IPS formatua gomendatzen da.',
+    snes: 'IPS formatua gomendatzen da.',
+    '': 'BPS formatua gomendatzen da.',
+};
 
 function removeInstaller(event, idx) {
     event.stopPropagation();
@@ -1107,12 +1133,32 @@ INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));
         romStatus.className = 'store-status' + (kind ? ' is-' + kind : '');
     }
 
+    const romAlts = document.getElementById('rom-alts');
+    // Kinds of alternative CRC32s (rom-dats: {"nes2": crc32, "ines1": crc32})
+    const ALT_LABELS = { nes2: 'NES 2.0 goiburuarekin', ines1: 'iNES 1.0 goiburuarekin' };
+
+    // Other CRC32s of the same dump: shown, they also find it
+    function showAlts(r) {
+        const alts = (r && r.alts && typeof r.alts === 'object') ? Object.entries(r.alts) : [];
+        romAlts.hidden = !alts.length;
+        romAlts.textContent = alts.length
+            ? 'Beste CRCak: ' + alts.map(([kind, crc]) => crc + (ALT_LABELS[kind] ? ' (' + ALT_LABELS[kind] + ')' : '')).join(', ')
+            : '';
+    }
+
     function fillRom(r) {
         romField('name').value = r.name;
         romField('crc32').value = r.crc32;
-        romField('sha1').value = r.sha1 || '';
         romField('size').value = r.size ? String(r.size) : '';
+        showAlts(r);
     }
+
+    // NES/SNES: the CRC32 is the ROM's without its header
+    function updateCrcNote() {
+        const s = romField('system').value;
+        document.getElementById('rom-crc-note').textContent = (s === 'nes' || s === 'snes') ? '(goibururik gabe) ' : '';
+    }
+    updateCrcNote();
 
     function chooseRom(r) {
         input.value = romTitle(r.name);
@@ -1132,16 +1178,30 @@ INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));
             const data = await res.json();
             if (!data.ok) throw new Error(data.error);
             const r = (data.results || [])[0];
-            if (!r) { setRomStatus('Ez dago CRC32 hori duen ROMik plataforma honen No-Intro zerrendan. Egiaztatu datuak eskuz.', 'conflict'); return; }
+            if (!r) { showAlts(null); setRomStatus('Ez dago CRC32 hori duen ROMik plataforma honen No-Intro zerrendan. Egiaztatu datuak eskuz.', 'conflict'); return; }
             fillRom(r);
             if (!input.value.trim()) input.value = romTitle(r.name);
-            setRomStatus('✓ No-Intro: ' + r.name, 'found');
+            setRomStatus('✓ No-Intro: ' + r.name + (r.matchedAlt
+                ? ` (${crc} goiburudun CRC32a zen; goibururik gabekoa jarri da, horrekin ezagutzen baitu pluginak)` : ''), 'found');
         } catch (e) {
             setRomStatus('Ezin izan da bilatu' + (e.message ? ': ' + e.message : '.'), 'conflict');
         }
     });
     // Another platform: the dump chosen for the old one no longer applies
-    romField('system').addEventListener('change', () => { setRomStatus('', ''); closeList(); });
+    romField('system').addEventListener('change', () => {
+        setRomStatus('', ''); showAlts(null); closeList(); updateCrcNote();
+        document.querySelectorAll('#installers-list .installer-block').forEach(syncInstallerKind);
+    });
+    // Editing a saved game: show its dump's other CRC32s
+    (async () => {
+        const crc = romField('crc32').value.trim().toLowerCase(), system = romField('system').value;
+        if (!system || !/^[0-9a-f]{8}$/.test(crc)) return;
+        try {
+            const data = await (await fetch('rom-bilaketa.php?system=' + encodeURIComponent(system) + '&crc=' + encodeURIComponent(crc))).json();
+            const r = data.ok && (data.results || [])[0];
+            if (r && !r.matchedAlt) showAlts(r);
+        } catch {}
+    })();
 })();
 
 // "Super Mario World (USA)" → "Super Mario World"; "Legend of Zelda, The - A Link

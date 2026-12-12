@@ -63,12 +63,13 @@ interface Installer {
 type StoreIds = Partial<Record<string, string>>;
 
 /** A ROM dump a console game's translation is made for (No-Intro), e.g.
- *  {system: "snes", name: "Super Mario World (USA)", crc32: "b19ed489", sha1: "6b47…"} */
+ *  {system: "snes", name: "Super Mario World (USA)", crc32: "b19ed489"}.
+ *  NES/SNES: CRC32 of the ROM without its header. (Old entries may have an
+ *  unused sha1.) */
 interface RomDump {
   system: string;
   name?: string;
   crc32: string;
-  sha1?: string;
   size?: number;
 }
 
@@ -253,9 +254,9 @@ function unifideckMatchFor(appId: string): UnifideckMatch | undefined {
 
 // --- EmuDeck integration: console ROMs ---
 // Steam ROM Manager's shortcuts are matched with the hub's ROM games through
-// the ROM's hashes (roms[].crc32, and sha1 when the hub has it): of the
+// the ROM's CRC32 (roms[].crc32; NES/SNES without the header): of the
 // original ROM when we patched it (kept next to it), or of the ROM itself.
-// After an installer script changed a ROM, its new hashes are in
+// After an installer script changed a ROM, its new CRC32 is in
 // loadRomInstalls(). Every use goes through guard("emudeck"): an error
 // switches off the integration only.
 
@@ -284,11 +285,11 @@ function rebuildEmudeckMatches(): void {
     for (const rom of roms.values()) {
       // The original ROM: a dump the translation is made for
       const orig = rom.original ?? rom;
-      const hit = (byCrc.get(orig.crc32) ?? []).find(c => !c.dump.sha1 || String(c.dump.sha1).toLowerCase() === orig.sha1);
+      const hit = (byCrc.get(orig.crc32) ?? []).find(c => c.dump.system === rom.system);
       if (hit) { matches.set(rom.appId, { game: hit.game, rom }); continue; }
-      // Translated by a script: the ROM has the hashes it had right after the install
+      // Translated by a script: the ROM has the CRC32 it had right after the install
       const rec = installs[rom.appId];
-      const game = rec && rec.romPath === rom.romPath && rec.crc32 === rom.crc32 && rec.sha1 === rom.sha1
+      const game = rec && rec.romPath === rom.romPath && rec.crc32 === rom.crc32
         ? byId.get(rec.gameId) : undefined;
       if (game) matches.set(rom.appId, { game, rom });
     }
@@ -918,7 +919,7 @@ async function installRomPatch(steamId: string, gameId: string, installer: Insta
   }
   setInstallProgress(steamId, { phase: 'running', liveOutput: '' });
   const prev = loadRomInstalls()[steamId];
-  type PatchResult = { ok: boolean; method?: 'soft' | 'hard'; patchFile?: string; crc32?: string; sha1?: string; log?: string; error?: string; undone?: boolean };
+  type PatchResult = { ok: boolean; method?: 'soft' | 'hard'; patchFile?: string; crc32?: string; log?: string; error?: string; undone?: boolean };
   let res: PatchResult;
   try {
     res = await withTimeout(
@@ -941,7 +942,7 @@ async function installRomPatch(steamId: string, gameId: string, installer: Insta
     return;
   }
   saveRomInstall(steamId, { gameId, romPath: ed.rom.romPath, method: res.method === 'hard' ? 'hard' : 'soft',
-    patchFile: res.patchFile ?? '', crc32: res.crc32 ?? '', sha1: res.sha1 ?? '', at: Date.now() });
+    patchFile: res.patchFile ?? '', crc32: res.crc32 ?? '', at: Date.now() });
   markTranslationInstalled(steamId);
   setInstallProgress(steamId, { phase: 'done', liveOutput: log, result: { success: true, postInstallInstructions: installer.postInstallInstructions } });
 }
@@ -1153,12 +1154,12 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
       if (returnCode === 0) {
         markTranslationInstalled(steamId);
         if (patchedRomPath) {
-          // The script may have changed the ROM's hashes: remember the new
+          // The script may have changed the ROM's CRC32: remember the new
           // ones, or the game would no longer be recognised
           await loadEmudeck(0);
           const rom = getEmudeckRoms().get(steamId);
           if (rom && rom.romPath === patchedRomPath) {
-            saveRomInstall(steamId, { gameId, romPath: rom.romPath, method: 'script', patchFile: '', crc32: rom.crc32, sha1: rom.sha1, at: Date.now() });
+            saveRomInstall(steamId, { gameId, romPath: rom.romPath, method: 'script', patchFile: '', crc32: rom.crc32, at: Date.now() });
             attempt("emudeck", "onData", undefined, onEmudeckData);
           }
         }

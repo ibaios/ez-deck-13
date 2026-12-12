@@ -720,10 +720,11 @@ function unifideckSettingChanged() {
 // the integration is switched off. Without EmuDeck installed, or with the
 // setting off, everything here reports "no ROMs".
 //
-// A ROM is recognised by the hashes of the ROM itself (No-Intro dumps), also
+// A ROM is recognised by its CRC32 (No-Intro dumps; NES/SNES without the
+// header, whatever header the file has), also
 // inside a .zip/.7z. A translation is an IPS/BPS patch: placed next to the ROM
 // when RetroArch can apply it (soft), or applied to the ROM keeping the
-// original next to it (hard), whose hashes then identify the game. What was
+// original next to it (hard), whose CRC32 then identifies the game. What was
 // installed is remembered here (romInstalls), for uninstalling it.
 const SYSTEM_LABELS = {
     nes: "NES",
@@ -776,7 +777,7 @@ function getEmudeckRoms() {
 function isValidRom(r) {
     const x = r;
     return !!x && typeof x.appId === "string" && typeof x.system === "string" &&
-        typeof x.romPath === "string" && typeof x.crc32 === "string" && typeof x.sha1 === "string" &&
+        typeof x.romPath === "string" && typeof x.crc32 === "string" &&
         Array.isArray(x.patchFiles);
 }
 /**
@@ -1053,14 +1054,14 @@ function rebuildEmudeckMatches() {
         for (const rom of roms.values()) {
             // The original ROM: a dump the translation is made for
             const orig = rom.original ?? rom;
-            const hit = (byCrc.get(orig.crc32) ?? []).find(c => !c.dump.sha1 || String(c.dump.sha1).toLowerCase() === orig.sha1);
+            const hit = (byCrc.get(orig.crc32) ?? []).find(c => c.dump.system === rom.system);
             if (hit) {
                 matches.set(rom.appId, { game: hit.game, rom });
                 continue;
             }
-            // Translated by a script: the ROM has the hashes it had right after the install
+            // Translated by a script: the ROM has the CRC32 it had right after the install
             const rec = installs[rom.appId];
-            const game = rec && rec.romPath === rom.romPath && rec.crc32 === rom.crc32 && rec.sha1 === rom.sha1
+            const game = rec && rec.romPath === rom.romPath && rec.crc32 === rom.crc32
                 ? byId.get(rec.gameId) : undefined;
             if (game)
                 matches.set(rom.appId, { game, rom });
@@ -1713,7 +1714,7 @@ async function installRomPatch(steamId, gameId, installer, patchPath) {
         return;
     }
     saveRomInstall(steamId, { gameId, romPath: ed.rom.romPath, method: res.method === 'hard' ? 'hard' : 'soft',
-        patchFile: res.patchFile ?? '', crc32: res.crc32 ?? '', sha1: res.sha1 ?? '', at: Date.now() });
+        patchFile: res.patchFile ?? '', crc32: res.crc32 ?? '', at: Date.now() });
     markTranslationInstalled(steamId);
     setInstallProgress(steamId, { phase: 'done', liveOutput: log, result: { success: true, postInstallInstructions: installer.postInstallInstructions } });
 }
@@ -1945,12 +1946,12 @@ async function startInstaller(installer, steamId, gameId) {
             if (returnCode === 0) {
                 markTranslationInstalled(steamId);
                 if (patchedRomPath) {
-                    // The script may have changed the ROM's hashes: remember the new
+                    // The script may have changed the ROM's CRC32: remember the new
                     // ones, or the game would no longer be recognised
                     await loadEmudeck(0);
                     const rom = getEmudeckRoms().get(steamId);
                     if (rom && rom.romPath === patchedRomPath) {
-                        saveRomInstall(steamId, { gameId, romPath: rom.romPath, method: 'script', patchFile: '', crc32: rom.crc32, sha1: rom.sha1, at: Date.now() });
+                        saveRomInstall(steamId, { gameId, romPath: rom.romPath, method: 'script', patchFile: '', crc32: rom.crc32, at: Date.now() });
                         attempt("emudeck", "onData", undefined, onEmudeckData);
                     }
                 }

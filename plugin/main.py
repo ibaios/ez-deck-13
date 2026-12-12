@@ -985,10 +985,13 @@ class Plugin:
     # RetroArch cores that load the ROM into memory, so RetroArch can apply a
     # patch placed next to it (soft-patching). Others get the ROM patched.
     # Tested: snes9x (also with a .7z ROM). Check the rest on a Deck.
+    # mupen64plus_next, melonds, melondsds: need_fullpath=false in their source.
+    # Genesis Plus GX / PicoDrive may also qualify (content override): untested.
     _SOFTPATCH_CORES = {
         "snes9x", "snes9x2010", "snes9x2005", "snes9x2005_plus", "snes9x2002",
         "bsnes", "bsnes_hd_beta", "mesen-s", "mesen", "nestopia", "quicknes", "fceumm",
         "gambatte", "sameboy", "gearboy", "tgbdual", "mgba", "vba_next", "vbam", "gpsp",
+        "mupen64plus_next", "melonds", "melondsds",
     }
     # 7-Zip (official static build), downloaded only when a .7z ROM needs it
     _SEVENZIP = {
@@ -1215,15 +1218,26 @@ class Plugin:
         return self._sevenzip(["e", "-so", "-spd", "--", path, inner])
 
     @staticmethod
-    def _hashes(data: bytes):
-        import hashlib
+    def _rom_header_size(system: str, data: bytes) -> int:
+        """Bytes of header before the game data: NES iNES header (16), SNES
+        copier header (512). Games are identified without it: its contents vary
+        between dumps, and No-Intro's ids are of the headerless ROM."""
+        if system == "nes" and data[:4] == b"NES\x1a":
+            return 16
+        if system == "snes" and len(data) % 1024 == 512:
+            return 512
+        return 0
+
+    def _rom_crc(self, system: str, data: bytes):
+        """(CRC32 without the header, header size)"""
         import zlib
-        return f"{zlib.crc32(data) & 0xFFFFFFFF:08x}", hashlib.sha1(data).hexdigest()
+        header = self._rom_header_size(system, data)
+        return f"{zlib.crc32(memoryview(data)[header:]) & 0xFFFFFFFF:08x}", header
 
     def _rom_info(self, path: str, system: str, kind: str = None):
-        """{"inner", "crc32", "sha1"} of a ROM (file or archive; `kind` as in
-        _read_rom_bytes); cached by size + mtime.
-        Returns (info, changed): changed=True if the cache was updated."""
+        """{"inner", "crc32", "header"} of a ROM (file or archive; `kind` as in
+        _read_rom_bytes): CRC32 without the header, header size; cached by size
+        + mtime. Returns (info, changed): changed=True if the cache was updated."""
         if kind is None:
             kind = self._archive_kind(path)
         st = os.stat(path)
@@ -1232,15 +1246,15 @@ class Plugin:
         cache = self._load_rom_hash_cache()
         hit = cache.get(path)
         if hit and hit.get("size") == st.st_size and hit.get("mtime") == st.st_mtime_ns \
-                and isinstance(hit.get("crc32"), str) and isinstance(hit.get("sha1"), str):
-            return {"inner": str(hit.get("inner") or ""), "crc32": hit["crc32"], "sha1": hit["sha1"]}, False
+                and isinstance(hit.get("crc32"), str) and isinstance(hit.get("header"), int):
+            return {"inner": str(hit.get("inner") or ""), "crc32": hit["crc32"], "header": hit["header"]}, False
         inner = ""
         if kind:
             inner, size, _crc = self._archive_rom_entry(path, system, kind)
             if size > self._ROM_MAX_SIZE:
                 raise ValueError(f"ROM handiegia: {path}")
-        crc32, sha1 = self._hashes(self._read_rom_bytes(path, inner, kind))
-        info = {"inner": inner, "crc32": crc32, "sha1": sha1}
+        crc32, header = self._rom_crc(system, self._read_rom_bytes(path, inner, kind))
+        info = {"inner": inner, "crc32": crc32, "header": header}
         cache[path] = {"size": st.st_size, "mtime": st.st_mtime_ns, **info}
         return info, True
 
@@ -1284,7 +1298,7 @@ class Plugin:
                     if os.path.isfile(backup):
                         try:
                             orig, new = self._rom_info(backup, system, self._archive_kind(rom_path))
-                            original = {"crc32": orig["crc32"], "sha1": orig["sha1"]}
+                            original = {"crc32": orig["crc32"]}
                             changed = changed or new
                         except Exception as e:
                             decky.logger.warning(f"EmuDeck: cannot read {backup}: {type(e).__name__}: {e}")
@@ -1295,12 +1309,13 @@ class Plugin:
                         "archive": self._archive_kind(rom_path),
                         "inner": info["inner"],
                         "crc32": info["crc32"],
-                        "sha1": info["sha1"],
+                        # Header bytes before the game data (NES 16, SNES 512, else 0)
+                        "header": info["header"],
                         "title": str(entry.get("AppName") or entry.get("appname") or ""),
                         **self._emulator_of(tokens),
                         # Patches RetroArch would apply now (soft-patching)
                         "patchFiles": [base + e for e in self._SOFTPATCH_EXTS if os.path.isfile(base + e)],
-                        # Hashes of the original ROM, if we patched it (null otherwise)
+                        # CRC32 of the original ROM, if we patched it (null otherwise)
                         "original": original,
                     }
             if errors and len(errors) == len(vdfs):
@@ -1423,6 +1438,44 @@ class Plugin:
         return bytes(out)
 
     @staticmethod
+    def _shift_ips(patch: bytes, delta: int) -> bytes:
+        """The same IPS with every offset moved by `delta` bytes: an IPS made for
+        a headerless SNES ROM, for a file with a 512-byte copier header."""
+        if patch[:5] != b"PATCH":
+            raise ValueError("Ez da IPS adabaki bat")
+        out = bytearray(b"PATCH")
+        pos = 5
+
+        def offset3(value: int) -> bytes:
+            # 0x454F46 reads as "EOF": no record can start there
+            if not 0 <= value <= 0xFFFFFF or value == 0x454F46:
+                raise ValueError("IPS adabakia ezin da goiburudun ROMera egokitu")
+            return value.to_bytes(3, "big")
+
+        while True:
+            if pos + 3 > len(patch):
+                raise ValueError("IPS adabakia osatu gabe dago")
+            if patch[pos:pos + 3] == b"EOF":
+                out += b"EOF"
+                pos += 3
+                if pos + 3 <= len(patch):  # optional: truncate the result
+                    out += offset3(int.from_bytes(patch[pos:pos + 3], "big") + delta)
+                return bytes(out)
+            offset = int.from_bytes(patch[pos:pos + 3], "big")
+            size = int.from_bytes(patch[pos + 3:pos + 5], "big")
+            body = 2 + 1 if size == 0 else size  # run of one byte: count + value
+            record = patch[pos + 3:pos + 5 + body]
+            if len(record) != 2 + body:
+                raise ValueError("IPS adabakia osatu gabe dago")
+            out += offset3(offset + delta) + record
+            pos += 5 + body
+
+    @staticmethod
+    def _bps_source_crc(patch: bytes) -> int:
+        n = len(patch)
+        return int.from_bytes(patch[n - 12:n - 8], "little")
+
+    @staticmethod
     def _patch_format(patch: bytes) -> str:
         if patch[:5] == b"PATCH":
             return ".ips"
@@ -1522,6 +1575,20 @@ class Plugin:
             # Patches next to the ROM that aren't ours: RetroArch would apply them too
             foreign = [base + e for e in self._SOFTPATCH_EXTS if os.path.isfile(base + e)]
             inner = self._archive_rom_entry(rom_path, system)[0] if self._archive_kind(rom_path) else ""
+            # The patch must fit the file as it is (RetroArch patches it as is)
+            need = ext == ".bps" or (ext == ".ips" and system == "snes")
+            rom_bytes = self._read_rom_bytes(rom_path, inner) if need else b""
+            header = self._rom_header_size(system, rom_bytes) if need else 0
+            if ext == ".ips" and system == "snes" and header:
+                # SNES IPS patches are made for the headerless ROM (No-Intro)
+                patch = self._shift_ips(patch, header)
+                log.append(f"ROMak {header} byteko goiburua du: adabakia horretara egokituta.")
+            if ext == ".bps":
+                import zlib
+                if zlib.crc32(rom_bytes) & 0xFFFFFFFF != self._bps_source_crc(patch):
+                    raise ValueError("BPS adabakia ez dago ROM fitxategi honetarako egina: beste fitxategi batetik egin zen "
+                                     "(goiburua, byte-ordena edo bertsioa desberdina).")
+            del rom_bytes
             if soft:
                 dest = base + ext
                 if foreign and foreign != [dest]:
@@ -1542,24 +1609,23 @@ class Plugin:
                 info, changed = self._rom_info(rom_path, system)
                 if changed:
                     self._save_rom_hash_cache()
-                return {"ok": True, "method": "soft", "patchFile": dest, "crc32": info["crc32"],
-                        "sha1": info["sha1"], "log": log}
+                return {"ok": True, "method": "soft", "patchFile": dest, "crc32": info["crc32"], "log": log}
             if foreign:
                 raise ValueError("Badago beste adabaki bat ROMaren ondoan: " + ", ".join(foreign) +
                                  ". Ezabatu edo aldatu izena, eta saiatu berriro.")
             out = self._hard_patch(rom_path, inner, patch, ext, log)
-            crc32, sha1 = self._hashes(out)
+            crc32, header = self._rom_crc(system, out)
             st = os.stat(rom_path)
             self._load_rom_hash_cache()[rom_path] = {"size": st.st_size, "mtime": st.st_mtime_ns,
-                                                     "inner": inner, "crc32": crc32, "sha1": sha1}
+                                                     "inner": inner, "crc32": crc32, "header": header}
             self._save_rom_hash_cache()
-            return {"ok": True, "method": "hard", "patchFile": "", "crc32": crc32, "sha1": sha1, "log": log}
+            return {"ok": True, "method": "hard", "patchFile": "", "crc32": crc32, "log": log}
 
     async def install_rom_patch(self, rom_path: str, patch_path: str, soft: bool, previous_patch_file: str = ""):
         """Install a translation patch (IPS/BPS) for a ROM: next to it if `soft`
         (RetroArch applies it), else into the ROM itself (inside its archive),
         keeping the original. A previous install of ours is undone first.
-        Returns {"ok", "method": "soft"|"hard", "patchFile", "crc32", "sha1", "log"}
+        Returns {"ok", "method": "soft"|"hard", "patchFile", "crc32", "log"}
         (hashes of the ROM afterwards) or {"ok": false, "error", "undone"}
         (undone: the previous translation was removed before the error)."""
         state = {"undone": False}

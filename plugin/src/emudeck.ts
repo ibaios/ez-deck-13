@@ -6,10 +6,11 @@
 // the integration is switched off. Without EmuDeck installed, or with the
 // setting off, everything here reports "no ROMs".
 //
-// A ROM is recognised by the hashes of the ROM itself (No-Intro dumps), also
+// A ROM is recognised by its CRC32 (No-Intro dumps; NES/SNES without the
+// header, whatever header the file has), also
 // inside a .zip/.7z. A translation is an IPS/BPS patch: placed next to the ROM
 // when RetroArch can apply it (soft), or applied to the ROM keeping the
-// original next to it (hard), whose hashes then identify the game. What was
+// original next to it (hard), whose CRC32 then identifies the game. What was
 // installed is remembered here (romInstalls), for uninstalling it.
 
 import { call } from "@decky/api";
@@ -26,9 +27,10 @@ export interface EmudeckRom {
   archive: string;
   /** The ROM's name inside the archive ("" if unpacked) */
   inner: string;
-  /** Hashes of the ROM as it is now */
+  /** CRC32 of the ROM as it is now, without its header (NES/SNES) */
   crc32: string;
-  sha1: string;
+  /** Header bytes before the game data: NES 16, SNES 512 (copier), else 0 */
+  header: number;
   /** The shortcut's name */
   title: string;
   /** "retroarch" or "" (another emulator, or unknown) */
@@ -39,8 +41,8 @@ export interface EmudeckRom {
   softpatch: boolean;
   /** Patch files next to the ROM, with its name (RetroArch applies them) */
   patchFiles: string[];
-  /** Hashes of the original ROM, when we patched it (kept as "<ROM>.ez13-orig") */
-  original: { crc32: string; sha1: string } | null;
+  /** CRC32 of the original ROM, when we patched it (kept as "<ROM>.ez13-orig") */
+  original: { crc32: string } | null;
 }
 
 interface LibraryResponse {
@@ -104,7 +106,7 @@ export function getEmudeckRoms(): Map<string, EmudeckRom> {
 function isValidRom(r: unknown): r is EmudeckRom {
   const x = r as EmudeckRom;
   return !!x && typeof x.appId === "string" && typeof x.system === "string" &&
-    typeof x.romPath === "string" && typeof x.crc32 === "string" && typeof x.sha1 === "string" &&
+    typeof x.romPath === "string" && typeof x.crc32 === "string" &&
     Array.isArray(x.patchFiles);
 }
 
@@ -171,9 +173,8 @@ export interface RomInstall {
   method: "soft" | "hard" | "script";
   /** soft: the patch file we placed */
   patchFile: string;
-  /** Hashes of the ROM right after the install */
+  /** CRC32 of the ROM right after the install */
   crc32: string;
-  sha1: string;
   /** When it was installed (ms) */
   at: number;
 }
