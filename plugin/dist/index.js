@@ -732,6 +732,7 @@ const SYSTEM_LABELS = {
     gb: "Game Boy",
     gbc: "Game Boy Color",
     gba: "Game Boy Advance",
+    mastersystem: "Master System",
     megadrive: "Mega Drive",
     n64: "Nintendo 64",
     nds: "Nintendo DS",

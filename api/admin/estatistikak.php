@@ -11,7 +11,7 @@ $STATS_FILE = __DIR__ . '/../stats/downloads.json';
 $STORE_LABELS = ['steam' => 'Steam', 'gog' => 'GOG', 'epic' => 'Epic', 'itchio' => 'itch.io'];
 $SYSTEM_LABELS = [
     'nes' => 'NES', 'snes' => 'SNES', 'gb' => 'Game Boy', 'gbc' => 'Game Boy Color',
-    'gba' => 'Game Boy Advance', 'megadrive' => 'Mega Drive', 'n64' => 'Nintendo 64', 'nds' => 'Nintendo DS',
+    'gba' => 'Game Boy Advance', 'mastersystem' => 'Master System', 'gamegear' => 'Game Gear', 'megadrive' => 'Mega Drive', 'n64' => 'Nintendo 64', 'nds' => 'Nintendo DS',
 ];
 
 function read_json($path) {

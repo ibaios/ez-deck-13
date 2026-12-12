@@ -239,7 +239,7 @@ if ($uri === '' || $uri === '/') {
             'GET /api/hub/:hubname?store=:store&storeId=:id' => 'Find game by its id in a store (steam, gog, epic, itchio) across hub',
             'GET /api/hub/:hubname?steamId=:steamId' => 'Find game by Steam App ID across hub (same as store=steam&storeId=)',
             'GET /api/hub/:hubname?store=:store' => 'Only games sold in that store',
-            'GET /api/hub/:hubname?system=:system' => 'Only console ROM games for that platform (nes, snes, gb, gbc, gba, megadrive, n64, nds)',
+            'GET /api/hub/:hubname?system=:system' => 'Only console ROM games for that platform (nes, snes, gb, gbc, gba, mastersystem, gamegear, megadrive, n64, nds)',
             'GET /api/hub/:hubname?official=true|false' => 'Filter hub games by official flag',
             'GET /api/hub/:hubname?dlc=true|false' => 'Filter hub games by dlc flag',
             'GET /api/hub/:hubname?demo=true|false' => 'Filter hub games by demo flag',

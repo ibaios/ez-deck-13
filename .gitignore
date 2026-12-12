@@ -3,3 +3,4 @@ plugin/out
 
 # Download counts live only on the server (see api/stats/.htaccess)
 api/stats/*.json
+plugin/__pycache__/main.cpython-314.pyc

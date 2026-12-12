@@ -19,7 +19,7 @@ import { isDisabled, reportError } from "./safety";
 export interface EmudeckRom {
   /** The shortcut's app id, as Steam's UI uses it (unsigned, ≥ 2^31) */
   appId: string;
-  /** "nes", "snes", "gb", "gbc", "gba", "megadrive", "n64", "nds" */
+  /** "nes", "snes", "gb", "gbc", "gba", "mastersystem", "gamegear", "megadrive", "n64", "nds" */
   system: string;
   /** Full path of the ROM file the shortcut launches (maybe a .zip/.7z) */
   romPath: string;
@@ -59,6 +59,8 @@ export const SYSTEM_LABELS: Record<string, string> = {
   gb: "Game Boy",
   gbc: "Game Boy Color",
   gba: "Game Boy Advance",
+  mastersystem: "Master System",
+  gamegear: "Game Gear",
   megadrive: "Mega Drive",
   n64: "Nintendo 64",
   nds: "Nintendo DS",

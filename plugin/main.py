@@ -978,6 +978,9 @@ class Plugin:
         "gb": (("gb",), (".gb",)),
         "gbc": (("gbc",), (".gbc",)),
         "gba": (("gba",), (".gba",)),
+        "mastersystem": (("mastersystem",), (".sms", ".bin")),
+        # Some Game Gear cartridges run in Master System mode: No-Intro names them .sms
+        "gamegear": (("gamegear",), (".gg", ".sms", ".bin")),
         "megadrive": (("genesis", "megadrive"), (".md", ".gen", ".bin", ".smd")),
         "n64": (("n64",), (".z64", ".n64", ".v64")),
         "nds": (("nds",), (".nds",)),

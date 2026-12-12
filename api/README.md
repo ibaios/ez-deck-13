@@ -66,7 +66,7 @@ Returns a single game (an object, not a list), or 404. `?store=gog` without `sto
 ```
 GET /api/data/games?system=snes
 ```
-Returns only the console ROM games for that platform (`nes`, `snes`, `gb`, `gbc`, `gba`, `megadrive`, `n64`, `nds`). Also works on `/api/hub/:hubname`.
+Returns only the console ROM games for that platform (`nes`, `snes`, `gb`, `gbc`, `gba`, `mastersystem`, `gamegear`, `megadrive`, `n64`, `nds`). Also works on `/api/hub/:hubname`.
 
 ### Get Specific Game by ID
 ```
@@ -108,7 +108,7 @@ The plugin calls this after downloading one of a game's installers. `hub` defaul
 The `data/games.json` file contains an array of game objects with the following structure:
 
 - `id` (string): `<store>:<id in that store>` for the first store that sells the game, in the order steam, gog, epic, itchio (e.g. `steam:367520`, or `gog:1308320804` if it isn't on Steam). Console ROM games: `<system>:<crc32>` of their first ROM (e.g. `snes:b19ed489`). The admin page sets it when the game is added and keeps it; it is only recomputed if that store's id (or that ROM) is corrected or removed.
-- `roms` (array, console ROM games only): the ROM dumps the translation is made for, as No-Intro lists them: `[{"system": "snes", "name": "Super Mario World (USA)", "crc32": "b19ed489", "size": 524288}]`. `system` is one of `nes`, `snes`, `gb`, `gbc`, `gba`, `megadrive`, `n64`, `nds`; `crc32` is lowercase hex. NES and SNES: the CRC32 of the ROM **without its header** (NES 16-byte iNES header, SNES 512-byte copier header), because header bytes vary between copies of the same dump; the plugin also ignores the header of the user's file. N64: the CRC32 of the ROM in big-endian (`z64`) byte order, No-Intro's; the plugin reads the user's file in that order, whatever its byte order (`z64`, `v64` or `n64`). `size` is optional; old entries may have an unused `sha1`. The plugin finds the ROM through Steam ROM Manager's shortcuts (EmuDeck) and recognises it by its CRC32. ROM games have empty `storeIds`, and their installers are patches (see `installers`).
+- `roms` (array, console ROM games only): the ROM dumps the translation is made for, as No-Intro lists them: `[{"system": "snes", "name": "Super Mario World (USA)", "crc32": "b19ed489", "size": 524288}]`. `system` is one of `nes`, `snes`, `gb`, `gbc`, `gba`, `mastersystem`, `gamegear`, `megadrive`, `n64`, `nds`; `crc32` is lowercase hex. NES and SNES: the CRC32 of the ROM **without its header** (NES 16-byte iNES header, SNES 512-byte copier header), because header bytes vary between copies of the same dump; the plugin also ignores the header of the user's file. N64: the CRC32 of the ROM in big-endian (`z64`) byte order, No-Intro's; the plugin reads the user's file in that order, whatever its byte order (`z64`, `v64` or `n64`). `size` is optional; old entries may have an unused `sha1`. The plugin finds the ROM through Steam ROM Manager's shortcuts (EmuDeck) and recognises it by its CRC32. ROM games have empty `storeIds`, and their installers are patches (see `installers`).
 - `storeIds` (object): the game's identifier in each store that sells it. Keys: `steam` (App ID), `gog` (product ID), `epic` (app name, as Legendary/Heroic call it: the `appId` in the game's catalog `releaseInfo`, e.g. `Salt` for Celeste), `itchio` (game ID from the page's `itch:path` meta). Stores that don't sell the game are left out.
 - `steamId` (string, deprecated): not stored; the API copies it from `storeIds.steam` for older plugin versions. Old entries with only `steamId` are served with it as `storeIds.steam`.
 - `title` (string): Game title
@@ -122,6 +122,7 @@ The `data/games.json` file contains an array of game objects with the following 
     - SNES: IPS recommended, made from the headerless (No-Intro) ROM: for a file with a copier header, the plugin writes the IPS with every offset moved 512 bytes (the ROM itself is untouched). A BPS only works on headerless files.
     - N64: BPS recommended. `byteOrder` (`z64`, `v64` or `n64`; missing means `z64`) is the byte order of the ROM the patch was made from. If the user's ROM is in another order, the plugin converts it to that order, patches it and converts it back (always patching the ROM, not soft-patching); plugins up to 0.6.1 ignore `byteOrder`.
     - GB, GBC, GBA, Mega Drive, NDS: BPS (an IPS can't reach past 16 MB).
+    - Master System, Game Gear: IPS or BPS, made from the No-Intro ROM (no header; ROMs are at most 4 MB, well within IPS's 16 MB). Copier dumps with a 512-byte header are not recognised. A Game Gear game and its Master System version are different dumps: each needs its own ROM entry and patch.
 
   `platforms` (shell/app): where the installer runs (`linux-x64`, `linux-arm64`, `windows-x64`); missing means both Linux. Scripts may still use `$(rompath)` (the ROM file's full path) for ROM games, but the admin page only offers patches for them.
 - `instructions` (string): Installation instructions
