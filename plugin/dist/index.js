@@ -1694,7 +1694,7 @@ async function installRomPatch(steamId, gameId, installer, patchPath) {
     const prev = loadRomInstalls()[steamId];
     let res;
     try {
-        res = await withTimeout(call("install_rom_patch", ed.rom.romPath, patchPath, ed.rom.softpatch, prev?.method === 'soft' ? prev.patchFile : ''), 600000, "ADABAKIA backend (main.py)");
+        res = await withTimeout(call("install_rom_patch", ed.rom.romPath, patchPath, ed.rom.softpatch, prev?.method === 'soft' ? prev.patchFile : '', installer.byteOrder ?? ''), 600000, "ADABAKIA backend (main.py)");
     }
     finally {
         loadEmudeck(0); // its change rematches the games (onEmudeckData)

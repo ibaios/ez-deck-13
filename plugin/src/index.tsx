@@ -55,6 +55,10 @@ interface Installer {
   /** Where the installer runs: "linux-x64", "linux-arm64", "windows-x64"…
    *  Missing/empty on old entries, which means "linux-any" (a plain script). */
   platforms?: string[];
+  /** "patch" installers of N64 games: the byte order the patch was made from
+   *  ("z64", "v64", "n64"); missing means "z64". The backend converts a ROM in
+   *  another order to it before patching. */
+  byteOrder?: string;
 }
 
 /** The game's identifier in each store that sells it: "steam" (App ID),
@@ -64,7 +68,8 @@ type StoreIds = Partial<Record<string, string>>;
 
 /** A ROM dump a console game's translation is made for (No-Intro), e.g.
  *  {system: "snes", name: "Super Mario World (USA)", crc32: "b19ed489"}.
- *  NES/SNES: CRC32 of the ROM without its header. (Old entries may have an
+ *  NES/SNES: CRC32 of the ROM without its header; N64: of the ROM in z64
+ *  byte order (the backend reads any order as z64). (Old entries may have an
  *  unused sha1.) */
 interface RomDump {
   system: string;
@@ -923,7 +928,8 @@ async function installRomPatch(steamId: string, gameId: string, installer: Insta
   let res: PatchResult;
   try {
     res = await withTimeout(
-      call<[string, string, boolean, string], PatchResult>("install_rom_patch", ed.rom.romPath, patchPath, ed.rom.softpatch, prev?.method === 'soft' ? prev.patchFile : ''),
+      call<[string, string, boolean, string, string], PatchResult>("install_rom_patch", ed.rom.romPath, patchPath, ed.rom.softpatch,
+        prev?.method === 'soft' ? prev.patchFile : '', installer.byteOrder ?? ''),
       600000, "ADABAKIA backend (main.py)");
   } finally {
     loadEmudeck(0); // its change rematches the games (onEmudeckData)

@@ -155,11 +155,18 @@ $ROM_SYSTEMS = [
     'nds'       => ['Nintendo DS',           'NDS'],
 ];
 
+// N64 ROM byte orders: big-endian (z64, No-Intro's), byte-swapped (v64),
+// little-endian (n64). N64 games are identified by the z64 CRC32 (the plugin
+// reads the user's file in that order); an N64 patch says which order it was
+// made from (installer "byteOrder"), and the plugin converts the ROM to it.
+const N64_BYTE_ORDERS = ['z64', 'v64', 'n64'];
+
 // A console ROM game lists in "roms" the dumps its translation is made for:
 // [{"system": "snes", "name": "Super Mario World (USA)", "crc32": "b19ed489",
 //   "size": 524288}]. The plugin recognises the ROM file by its CRC32: for NES
 // and SNES, of the ROM without its header (iNES / copier header), whatever
-// header the user's file has. PC games have no "roms".
+// header the user's file has; for N64, of the ROM in z64 byte order. PC games
+// have no "roms".
 function game_roms($g) {
     return is_array($g['roms'] ?? null) ? array_values(array_filter($g['roms'], 'is_array')) : [];
 }
@@ -180,7 +187,8 @@ function posted_rom() {
 }
 
 // The No-Intro dump (rom-dats/<system>.json entry) with this CRC32, also when it
-// is one of its alternative CRC32s (NES: with an NES 2.0 or iNES 1.0 header).
+// is one of its alternative CRC32s (NES: with an NES 2.0 or iNES 1.0 header;
+// N64: in v64 byte order).
 function rom_dat_entry($system, $crc) {
     $path = __DIR__ . '/rom-dats/' . $system . '.json';
     $list = is_file($path) ? json_decode((string)file_get_contents($path), true) : null;
@@ -200,7 +208,7 @@ function collect_rom() {
     if (!isset($ROM_SYSTEMS[$rom['system']])) return [null, 'Aukeratu ROMaren plataforma.'];
     if (!preg_match('/^[0-9a-f]{8}$/', $rom['crc32'])) return [null, 'ROMaren CRC32ak 8 karaktere hamaseitar izan behar ditu.'];
     if ($rom['size'] !== '' && !ctype_digit($rom['size'])) return [null, 'ROMaren tamainak zenbaki bat izan behar du (byteak).'];
-    // An alternative CRC32 (e.g. NES with its header): the one games are identified by
+    // An alternative CRC32 (e.g. NES with its header, N64 v64): the one games are identified by
     $dat = rom_dat_entry($rom['system'], $rom['crc32']);
     if ($dat && $dat[1] !== $rom['crc32']) {
         $rom['crc32'] = $dat[1];
@@ -278,8 +286,10 @@ $checksumErrors = [];
 
 // Installer types: PC games run a script ("shell") or a program ("app");
 // console ROM games get a patch (IPS/BPS) the plugin applies to the ROM.
+// N64 patches also say which byte order they were made from (byteOrder).
 function collect_installers($kind) {
     global $checksumErrors;
+    $romSystem = (string)($_POST['rom']['system'] ?? '');
     $raw = $_POST['installers'] ?? [];
     if (!is_array($raw)) return [];
     $installers = [];
@@ -307,6 +317,10 @@ function collect_installers($kind) {
                 'checksum'               => $checksum,
                 'postInstallInstructions'=> trim($inst['postInstallInstructions'] ?? ''),
             ];
+            if ($romSystem === 'n64') {
+                $order = (string)($inst['byteOrder'] ?? '');
+                $installers[count($installers) - 1]['byteOrder'] = in_array($order, N64_BYTE_ORDERS, true) ? $order : 'z64';
+            }
             continue;
         }
         $type = trim($inst['type'] ?? '');
@@ -573,7 +587,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
       </div>
       <p class="store-status" id="rom-status"></p>
       <p class="hint" id="rom-alts" hidden></p>
-      <p class="hint">Itzulpena ROMaren bertsio jakin baterako egiten da (adb. USA edo Europe), eta pluginak ROM fitxategiaren CRC32arekin ezagutzen du bertsio hori. NES eta SNES jokoetan, goiburua kontuan hartu gabe: berdin dio erabiltzailearen fitxategiak zein goiburu duen. Aukeratu bertsioa izenaren proposamenetatik, edo idatzi CRC32a eta beste datuak bilatuko dira.</p>
+      <p class="hint">Itzulpena ROMaren bertsio jakin baterako egiten da (adb. USA edo Europe), eta pluginak ROM fitxategiaren CRC32arekin ezagutzen du bertsio hori. NES eta SNES jokoetan, goiburua kontuan hartu gabe: berdin dio erabiltzailearen fitxategiak zein goiburu duen. Nintendo 64 jokoetan, ROMa z64 byte-ordenan dagoenekoa: berdin dio erabiltzailearen fitxategia zein byte-ordenatan dagoen (z64, v64 edo n64). Aukeratu bertsioa izenaren proposamenetatik, edo idatzi CRC32a eta beste datuak bilatuko dira.</p>
     </div>
 
     <?php $formStoreIds = is_array($formGame) ? game_store_ids($formGame) : []; ?>
@@ -774,6 +788,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <script>
 const INITIAL_INSTALLERS = <?= $formInstallers ?>;
 const PLATFORMS = <?= json_encode($PLATFORMS, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+const N64_BYTE_ORDERS = <?= json_encode(N64_BYTE_ORDERS) ?>;
 // "pc" or "rom": the form's kind (see the "Zer gehitu nahi duzu?" choice)
 const gameKind = () => document.getElementById('game-form').dataset.kind;
 const urlPlaceholder = () => gameKind() === 'rom' ? 'https://ibaios.eus/itzulpenak/.../itzulpena.ips' : 'https://ibaios.eus/itzulpenak/.../script.sh';
@@ -831,6 +846,13 @@ function addInstaller(data) {
             <code>windows-x64</code>: Windows.<br>
             Bash script hutsa bada, bi Linux aukerak markatu. Programa exekutagarri bat deskargatzen badu (adb. ItzulTool), markatu programa horren bertsioa duten plataformak bakarrik.</p>
         </div>
+        <div class="field n64-only">
+          <label>Adabakiaren byte-ordena</label>
+          <select name="installers[${idx}][byteOrder]">
+            ${N64_BYTE_ORDERS.map(o => `<option value="${o}" ${(d.byteOrder || 'z64') === o ? 'selected' : ''}>${o}</option>`).join('')}
+          </select>
+          <p class="hint">Adabakia zein ROM fitxategitatik egin zen: <code>z64</code> (big-endian, estandarra), <code>v64</code> (byte-swapped) edo <code>n64</code> (little-endian). Pluginak erabiltzailearen ROMa byte-ordena horretara bihurtzen du adabakia aplikatu aurretik, beraz edozein byte-ordenatako fitxategirekin dabil.</p>
+        </div>
         <div class="field">
           <label>Deskribapena</label>
           <input type="text" name="installers[${idx}][description]" value="${escAttr(d.description||'')}"
@@ -872,6 +894,12 @@ function syncInstallerKind(block) {
     if (rom) select.value = 'patch';
     else if (select.value === 'patch') select.value = 'shell';
     block.querySelector('.installer-url').placeholder = urlPlaceholder();
+    // N64 patches: the byte order they were made from
+    const n64 = rom && document.getElementById('rom-system').value === 'n64';
+    block.querySelectorAll('.n64-only').forEach(el => {
+        el.hidden = !n64;
+        el.querySelectorAll('select').forEach(sel => { sel.disabled = !n64; });
+    });
     block.querySelector('.patch-advice').textContent = PATCH_ADVICE[document.getElementById('rom-system').value] || PATCH_ADVICE[''];
 }
 
@@ -879,6 +907,7 @@ function syncInstallerKind(block) {
 const PATCH_ADVICE = {
     nes: 'IPS formatua gomendatzen da.',
     snes: 'IPS formatua gomendatzen da.',
+    n64: 'BPS formatua gomendatzen da. Adierazi behean zein byte-ordenatako ROMetik egin zen.',
     '': 'BPS formatua gomendatzen da.',
 };
 
@@ -1193,8 +1222,8 @@ INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));
     }
 
     const romAlts = document.getElementById('rom-alts');
-    // Kinds of alternative CRC32s (rom-dats: {"nes2": crc32, "ines1": crc32})
-    const ALT_LABELS = { nes2: 'NES 2.0 goiburuarekin', ines1: 'iNES 1.0 goiburuarekin' };
+    // Kinds of alternative CRC32s (rom-dats: {"nes2": crc32, "ines1": crc32}, N64 {"v64": crc32})
+    const ALT_LABELS = { nes2: 'NES 2.0 goiburuarekin', ines1: 'iNES 1.0 goiburuarekin', v64: 'v64 byte-ordenan' };
 
     // Other CRC32s of the same dump: shown, they also find it
     function showAlts(r) {
@@ -1212,10 +1241,11 @@ INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));
         showAlts(r);
     }
 
-    // NES/SNES: the CRC32 is the ROM's without its header
+    // NES/SNES: the CRC32 is the ROM's without its header; N64: in z64 byte order
     function updateCrcNote() {
         const s = romField('system').value;
-        document.getElementById('rom-crc-note').textContent = (s === 'nes' || s === 'snes') ? '(goibururik gabe) ' : '';
+        document.getElementById('rom-crc-note').textContent = (s === 'nes' || s === 'snes') ? '(goibururik gabe) '
+            : s === 'n64' ? '(z64) ' : '';
     }
     updateCrcNote();
 
@@ -1240,8 +1270,9 @@ INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));
             if (!r) { showAlts(null); setRomStatus('Ez dago CRC32 hori duen ROMik plataforma honen No-Intro zerrendan. Egiaztatu datuak eskuz.', 'conflict'); return; }
             fillRom(r);
             if (!input.value.trim()) input.value = romTitle(r.name);
-            setRomStatus('✓ No-Intro: ' + r.name + (r.matchedAlt
-                ? ` (${crc} goiburudun CRC32a zen; goibururik gabekoa jarri da, horrekin ezagutzen baitu pluginak)` : ''), 'found');
+            setRomStatus('✓ No-Intro: ' + r.name + (r.matchedAlt === 'v64'
+                ? ` (${crc} v64 byte-ordenako CRC32a zen; z64koa jarri da, horrekin ezagutzen baitu pluginak)`
+                : r.matchedAlt ? ` (${crc} goiburudun CRC32a zen; goibururik gabekoa jarri da, horrekin ezagutzen baitu pluginak)` : ''), 'found');
         } catch (e) {
             setRomStatus('Ezin izan da bilatu' + (e.message ? ': ' + e.message : '.'), 'conflict');
         }

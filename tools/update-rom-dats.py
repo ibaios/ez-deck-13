@@ -13,8 +13,11 @@ Source: No-Intro DATs (clrmamepro format) as libretro-database publishes them
   iNES 1.0 header can describe get one (mapper <= 255, no trainer...).
 - SNES: No-Intro lists headerless dumps only; the plugin ignores a 512-byte
   copier header.
-- N64: one row per byte order (".z64" big-endian, ".v64" byte-swapped), each
-  labelled in its name, "(z64)" or "(v64 / n64)": a patch only fits one of them.
+- N64: by the CRC32 of the ROM in big-endian (z64) byte order: the plugin
+  reads the user's file in that order, whatever its byte order (z64, v64 or
+  n64). One entry per game, from the ".z64" row; the ".v64" (byte-swapped)
+  row's CRC32 is kept as the alternative "v64". No-Intro has no little-endian
+  (n64) CRC32s. Other rows (cheat cartridges, manuals) are left out.
 
 Usage:
   python3 -I tools/update-rom-dats.py <folder with the .dat files>
@@ -25,7 +28,8 @@ they are left out):
   https://raw.githubusercontent.com/Kreeblah/NES20Tool/master/nes20db/nes20db.xml
 
 Output: one JSON array per system, entries [name, crc32, size] or, with
-alternative CRC32s, [name, crc32, size, {"nes2": crc32, "ines1": crc32}].
+alternative CRC32s, [name, crc32, size, {"nes2": crc32, "ines1": crc32}]
+(N64: {"v64": crc32}).
 name is the ROM's name without extension, crc32 in lowercase hex, size in bytes.
 """
 import json
@@ -165,11 +169,20 @@ def convert(system: str, dat_path: str, nes20db: dict = None) -> list:
                 # No headerless row: keep what there is
                 for ext, (crc, size) in forms.items():
                     entries[(name, crc)] = [name, crc, size]
-    else:
-        labels = {".z64": " (z64)", ".v64": " (v64 / n64)", ".n64": " (v64 / n64)"} if system == "n64" else {}
+    elif system == "n64":
+        # One entry per game: the big-endian CRC, the byte-swapped one as an alternative
+        games = {}
         for name, ext, crc, size in read_dat(dat_path):
-            label = name + labels.get(ext, "")
-            entries.setdefault((label, crc), [label, crc, size])
+            games.setdefault(name, {})[ext] = (crc, size)
+        for name, forms in games.items():
+            z64, v64 = forms.get(".z64"), forms.get(".v64")
+            if not z64:
+                continue
+            alts = {"v64": v64[0]} if v64 and v64[0] != z64[0] else {}
+            entries[(name, z64[0])] = [name, z64[0], z64[1]] + ([alts] if alts else [])
+    else:
+        for name, ext, crc, size in read_dat(dat_path):
+            entries.setdefault((name, crc), [name, crc, size])
     return sorted(entries.values(), key=lambda e: (e[0].lower(), e[1]))
 
 

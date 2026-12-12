@@ -964,6 +964,11 @@ class Plugin:
     #  - hard: the ROM (inside its archive, if packed) is patched, after
     #    keeping the original as "<ROM file>.ez13-orig".
     # Uninstalling deletes the soft patch, or restores the original.
+    #
+    # N64 ROMs come in three byte orders (z64, v64, n64; see _N64_MAGIC). A
+    # ROM is identified by its CRC32 in z64 order, whatever its order. A patch
+    # says which order it was made from: if the ROM is in another order, it is
+    # converted to it, patched and converted back (always hard-patched).
 
     # Our system key -> (EmuDeck/ES-DE ROM folders, ROM file extensions).
     # Keep the keys in step with $ROM_SYSTEMS in api/admin/games.php.
@@ -982,6 +987,12 @@ class Plugin:
     _ROM_HASH_CACHE = "rom-hashes.json"
     _ROM_BACKUP_SUFFIX = ".ez13-orig"
     _SOFTPATCH_EXTS = (".ips", ".bps", ".ups")
+    # N64 byte orders: the first 4 bytes of every N64 ROM, as each order stores them
+    _N64_MAGIC = {
+        b"\x80\x37\x12\x40": "z64",  # big-endian (the console's; No-Intro's)
+        b"\x37\x80\x40\x12": "v64",  # byte-swapped (16-bit words)
+        b"\x40\x12\x37\x80": "n64",  # little-endian (32-bit words)
+    }
     # RetroArch cores that load the ROM into memory, so RetroArch can apply a
     # patch placed next to it (soft-patching). Others get the ROM patched.
     # Tested: snes9x (also with a .7z ROM). Check the rest on a Deck.
@@ -1228,16 +1239,58 @@ class Plugin:
             return 512
         return 0
 
+    @classmethod
+    def _rom_byte_order(cls, system: str, data: bytes) -> str:
+        """N64: the ROM's byte order ("z64", "v64", "n64"), or "" if unknown
+        (then the file is used as it is). Other systems: ""."""
+        return cls._N64_MAGIC.get(bytes(data[:4]), "") if system == "n64" else ""
+
+    @staticmethod
+    def _swap_words(data: bytes, width: int) -> bytes:
+        """`data` with the bytes of every `width`-byte word (2 or 4) reversed."""
+        import array
+        # array.byteswap() reverses each item's bytes: an item type of that size
+        typecode = next((t for t in "HIL" if array.array(t).itemsize == width), None)
+        if typecode:
+            words = array.array(typecode, data)
+            words.byteswap()
+            return words.tobytes()
+        # No such item type (not on any platform we know of): the slow way
+        out = bytearray(len(data))
+        for i in range(width):
+            out[i::width] = data[width - 1 - i::width]
+        return bytes(out)
+
+    @classmethod
+    def _n64_convert(cls, data: bytes, src: str, dst: str) -> bytes:
+        """An N64 ROM in byte order `src`, in byte order `dst`."""
+        if not src or not dst or src == dst:
+            return data
+        if len(data) % 4:
+            raise ValueError(f"N64 ROMaren tamaina ez da 4ren multiploa ({len(data)} byte): ezin da byte-ordenaz aldatu")
+        # z64 <-> v64 swaps the bytes of every 16-bit word, z64 <-> n64 reverses
+        # every 32-bit word: each undoes itself. Other pairs go through z64.
+        width = {"v64": 2, "n64": 4}
+        for order in (src, dst):
+            if order in width:
+                data = cls._swap_words(data, width[order])
+        return data
+
     def _rom_crc(self, system: str, data: bytes):
-        """(CRC32 without the header, header size)"""
+        """(CRC32 without the header, header size, byte order). N64: the CRC32
+        of the ROM in z64 byte order, whatever its order."""
         import zlib
+        order = self._rom_byte_order(system, data)
+        if order and order != "z64":
+            data = self._n64_convert(data, order, "z64")
         header = self._rom_header_size(system, data)
-        return f"{zlib.crc32(memoryview(data)[header:]) & 0xFFFFFFFF:08x}", header
+        return f"{zlib.crc32(memoryview(data)[header:]) & 0xFFFFFFFF:08x}", header, order
 
     def _rom_info(self, path: str, system: str, kind: str = None):
-        """{"inner", "crc32", "header"} of a ROM (file or archive; `kind` as in
-        _read_rom_bytes): CRC32 without the header, header size; cached by size
-        + mtime. Returns (info, changed): changed=True if the cache was updated."""
+        """{"inner", "crc32", "header", "byteOrder"} of a ROM (file or archive;
+        `kind` as in _read_rom_bytes): CRC32 without the header (N64: in z64
+        order), header size, N64 byte order; cached by size + mtime. Returns
+        (info, changed): changed=True if the cache was updated."""
         if kind is None:
             kind = self._archive_kind(path)
         st = os.stat(path)
@@ -1245,16 +1298,20 @@ class Plugin:
             raise ValueError(f"ROM handiegia: {path}")
         cache = self._load_rom_hash_cache()
         hit = cache.get(path)
+        # (N64 entries cached before 0.6.2 have no byteOrder: their CRC32 may
+        # be of another byte order, so they are hashed again)
         if hit and hit.get("size") == st.st_size and hit.get("mtime") == st.st_mtime_ns \
-                and isinstance(hit.get("crc32"), str) and isinstance(hit.get("header"), int):
-            return {"inner": str(hit.get("inner") or ""), "crc32": hit["crc32"], "header": hit["header"]}, False
+                and isinstance(hit.get("crc32"), str) and isinstance(hit.get("header"), int) \
+                and (system != "n64" or isinstance(hit.get("byteOrder"), str)):
+            return {"inner": str(hit.get("inner") or ""), "crc32": hit["crc32"], "header": hit["header"],
+                    "byteOrder": str(hit.get("byteOrder") or "")}, False
         inner = ""
         if kind:
             inner, size, _crc = self._archive_rom_entry(path, system, kind)
             if size > self._ROM_MAX_SIZE:
                 raise ValueError(f"ROM handiegia: {path}")
-        crc32, header = self._rom_crc(system, self._read_rom_bytes(path, inner, kind))
-        info = {"inner": inner, "crc32": crc32, "header": header}
+        crc32, header, order = self._rom_crc(system, self._read_rom_bytes(path, inner, kind))
+        info = {"inner": inner, "crc32": crc32, "header": header, "byteOrder": order}
         cache[path] = {"size": st.st_size, "mtime": st.st_mtime_ns, **info}
         return info, True
 
@@ -1311,6 +1368,8 @@ class Plugin:
                         "crc32": info["crc32"],
                         # Header bytes before the game data (NES 16, SNES 512, else 0)
                         "header": info["header"],
+                        # N64: "z64", "v64" or "n64" ("" if unknown); others ""
+                        "byteOrder": info["byteOrder"],
                         "title": str(entry.get("AppName") or entry.get("appname") or ""),
                         **self._emulator_of(tokens),
                         # Patches RetroArch would apply now (soft-patching)
@@ -1509,8 +1568,10 @@ class Plugin:
             done = True
         return done
 
-    def _hard_patch(self, rom_path: str, inner: str, patch: bytes, ext: str, log: list) -> bytes:
-        """Patch the ROM (inside its archive, if packed), keeping the original. Returns the patched ROM."""
+    def _hard_patch(self, rom_path: str, inner: str, patch: bytes, ext: str, log: list, orders=("", "")) -> bytes:
+        """Patch the ROM (inside its archive, if packed), keeping the original.
+        orders: N64 (ROM's byte order, patch's byte order): the ROM is patched
+        in the patch's order and kept in its own. Returns the patched ROM."""
         import shutil
         import tempfile
         backup = rom_path + self._ROM_BACKUP_SUFFIX
@@ -1519,19 +1580,23 @@ class Plugin:
         os.replace(tmp, backup)
         log.append(f"Jatorrizko ROMaren kopia: {backup}")
         try:
-            return self._hard_patch_from(rom_path, backup, inner, patch, ext, log)
+            return self._hard_patch_from(rom_path, backup, inner, patch, ext, log, orders)
         except Exception:
             # Leave the original ROM in place, and no backup behind
             if os.path.isfile(backup):
                 os.replace(backup, rom_path)
             raise
 
-    def _hard_patch_from(self, rom_path: str, backup: str, inner: str, patch: bytes, ext: str, log: list) -> bytes:
+    def _hard_patch_from(self, rom_path: str, backup: str, inner: str, patch: bytes, ext: str, log: list,
+                         orders=("", "")) -> bytes:
         import shutil
         import tempfile
         kind = self._archive_kind(rom_path)
-        src = self._read_rom_bytes(backup, inner, kind)
+        rom_order, patch_order = orders
+        src = self._n64_convert(self._read_rom_bytes(backup, inner, kind), rom_order, patch_order)
         out = self._apply_ips(src, patch) if ext == ".ips" else self._apply_bps(src, patch)
+        del src
+        out = self._n64_convert(out, patch_order, rom_order)
         folder = os.path.dirname(rom_path)
         if not kind:
             tmp = rom_path + ".ez13-tmp"
@@ -1562,7 +1627,8 @@ class Plugin:
         log.append(f"Adabakia aplikatuta: {rom_path}" + (f" ({inner})" if inner else ""))
         return out
 
-    def _install_rom_patch(self, rom_path: str, patch_path: str, soft: bool, previous_patch_file: str, state: dict) -> dict:
+    def _install_rom_patch(self, rom_path: str, patch_path: str, soft: bool, previous_patch_file: str,
+                           patch_order: str, state: dict) -> dict:
         with self._rom_lock:
             system = self._check_rom_path(rom_path)
             with open(patch_path, "rb") as f:
@@ -1576,9 +1642,24 @@ class Plugin:
             foreign = [base + e for e in self._SOFTPATCH_EXTS if os.path.isfile(base + e)]
             inner = self._archive_rom_entry(rom_path, system)[0] if self._archive_kind(rom_path) else ""
             # The patch must fit the file as it is (RetroArch patches it as is)
-            need = ext == ".bps" or (ext == ".ips" and system == "snes")
+            need = ext == ".bps" or (ext == ".ips" and system == "snes") or system == "n64"
             rom_bytes = self._read_rom_bytes(rom_path, inner) if need else b""
             header = self._rom_header_size(system, rom_bytes) if need else 0
+            # N64: the patch is for one byte order (z64 if the installer doesn't say)
+            orders = ("", "")
+            if system == "n64":
+                if patch_order not in ("z64", "v64", "n64"):
+                    patch_order = "z64"
+                rom_order = self._rom_byte_order(system, rom_bytes)
+                if not rom_order:
+                    log.append("Ezin izan da ROMaren byte-ordena jakin: dagoen bezala erabiliko da.")
+                elif rom_order != patch_order:
+                    orders = (rom_order, patch_order)
+                    rom_bytes = self._n64_convert(rom_bytes, rom_order, patch_order)
+                    log.append(f"ROMa {rom_order} byte-ordenan dago eta adabakia {patch_order}rako egina: "
+                               f"{patch_order}ra bihurtu, adabakia aplikatu eta {rom_order}ra itzuliko da.")
+                    # RetroArch would apply it to the file as it is: patch the ROM instead
+                    soft = False
             if ext == ".ips" and system == "snes" and header:
                 # SNES IPS patches are made for the headerless ROM (No-Intro)
                 patch = self._shift_ips(patch, header)
@@ -1586,6 +1667,13 @@ class Plugin:
             if ext == ".bps":
                 import zlib
                 if zlib.crc32(rom_bytes) & 0xFFFFFFFF != self._bps_source_crc(patch):
+                    if system == "n64" and rom_order:
+                        # The hub may give the wrong byte order: say which one fits
+                        for other in ("z64", "v64", "n64"):
+                            if other != patch_order and zlib.crc32(self._n64_convert(rom_bytes, patch_order, other)) \
+                                    & 0xFFFFFFFF == self._bps_source_crc(patch):
+                                raise ValueError(f"BPS adabakia {other} byte-ordenako ROMetik egina dago, baina hub-ak "
+                                                 f"{patch_order} dio: hub-eko datuak zuzendu behar dira.")
                     raise ValueError("BPS adabakia ez dago ROM fitxategi honetarako egina: beste fitxategi batetik egin zen "
                                      "(goiburua, byte-ordena edo bertsioa desberdina).")
             del rom_bytes
@@ -1613,25 +1701,28 @@ class Plugin:
             if foreign:
                 raise ValueError("Badago beste adabaki bat ROMaren ondoan: " + ", ".join(foreign) +
                                  ". Ezabatu edo aldatu izena, eta saiatu berriro.")
-            out = self._hard_patch(rom_path, inner, patch, ext, log)
-            crc32, header = self._rom_crc(system, out)
+            out = self._hard_patch(rom_path, inner, patch, ext, log, orders)
+            crc32, header, order = self._rom_crc(system, out)
             st = os.stat(rom_path)
-            self._load_rom_hash_cache()[rom_path] = {"size": st.st_size, "mtime": st.st_mtime_ns,
-                                                     "inner": inner, "crc32": crc32, "header": header}
+            self._load_rom_hash_cache()[rom_path] = {"size": st.st_size, "mtime": st.st_mtime_ns, "inner": inner,
+                                                     "crc32": crc32, "header": header, "byteOrder": order}
             self._save_rom_hash_cache()
             return {"ok": True, "method": "hard", "patchFile": "", "crc32": crc32, "log": log}
 
-    async def install_rom_patch(self, rom_path: str, patch_path: str, soft: bool, previous_patch_file: str = ""):
+    async def install_rom_patch(self, rom_path: str, patch_path: str, soft: bool, previous_patch_file: str = "",
+                                byte_order: str = ""):
         """Install a translation patch (IPS/BPS) for a ROM: next to it if `soft`
         (RetroArch applies it), else into the ROM itself (inside its archive),
         keeping the original. A previous install of ours is undone first.
+        byte_order: N64, the byte order the patch was made from ("z64" if
+        empty); a ROM in another order is converted to it and hard-patched.
         Returns {"ok", "method": "soft"|"hard", "patchFile", "crc32", "log"}
         (hashes of the ROM afterwards) or {"ok": false, "error", "undone"}
         (undone: the previous translation was removed before the error)."""
         state = {"undone": False}
         try:
             return await asyncio.to_thread(self._install_rom_patch, rom_path, patch_path, bool(soft),
-                                           previous_patch_file or "", state)
+                                           previous_patch_file or "", str(byte_order or ""), state)
         except Exception as e:
             decky.logger.error(f"install_rom_patch failed: {type(e).__name__}: {e}")
             return {"ok": False, "error": str(e), "undone": state["undone"]}

@@ -27,7 +27,8 @@ export interface EmudeckRom {
   archive: string;
   /** The ROM's name inside the archive ("" if unpacked) */
   inner: string;
-  /** CRC32 of the ROM as it is now, without its header (NES/SNES) */
+  /** CRC32 of the ROM as it is now, without its header (NES/SNES); N64: in
+   *  z64 byte order, whatever the file's order */
   crc32: string;
   /** Header bytes before the game data: NES 16, SNES 512 (copier), else 0 */
   header: number;
