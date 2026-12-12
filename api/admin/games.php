@@ -458,7 +458,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="admin.css?v=9">
+<link rel="stylesheet" href="admin.css?v=10">
 </head>
 <body>
 
@@ -560,11 +560,11 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
       <div class="row">
         <div class="field" style="flex: 3 1 260px">
           <label for="rom-name">ROMaren izena (No-Intro)</label>
-          <input type="text" id="rom-name" name="rom[name]" value="<?= htmlspecialchars($formRom['name'] ?? '') ?>" placeholder="Super Mario World (USA)">
+          <input type="text" id="rom-name" name="rom[name]" value="<?= htmlspecialchars($formRom['name'] ?? '') ?>">
         </div>
         <div class="field">
           <label for="rom-crc32">CRC32 <span id="rom-crc-note"></span>*</label>
-          <input type="text" id="rom-crc32" name="rom[crc32]" class="mono" maxlength="8" value="<?= htmlspecialchars($formRom['crc32'] ?? '') ?>" placeholder="b19ed489">
+          <input type="text" id="rom-crc32" name="rom[crc32]" class="mono" maxlength="8" value="<?= htmlspecialchars($formRom['crc32'] ?? '') ?>">
         </div>
         <div class="field">
           <label for="rom-size">Tamaina (byteak)</label>
@@ -671,15 +671,43 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
     </select>
   </div>
   <p class="installer-empty" id="filter-empty" hidden>Ez dago iragazkiarekin bat datorren jokorik.</p>
+  <!-- Icons of the Inst. column, used with <use href="#ico-…"> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <mask id="ico-linux-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+        <rect width="24" height="24" fill="#fff"/>
+        <ellipse cx="12" cy="15.3" rx="3.4" ry="4.9" fill="#000"/>
+        <circle cx="10.5" cy="6.2" r="0.95" fill="#000"/>
+        <circle cx="13.5" cy="6.2" r="0.95" fill="#000"/>
+      </mask>
+    </defs>
+    <symbol id="ico-linux" viewBox="0 0 24 24">
+      <path fill="currentColor" mask="url(#ico-linux-mask)" d="M12 2c-2.4 0-4 1.9-4 4.4 0 1.3-.4 2.3-1.2 3.4C5.6 11.4 4.5 13.4 4.5 16c0 2.6 1.6 4.6 3.5 5h8c1.9-.4 3.5-2.4 3.5-5 0-2.6-1.1-4.6-2.3-6.2-.8-1.1-1.2-2.1-1.2-3.4C16 3.9 14.4 2 12 2z"/>
+      <ellipse fill="currentColor" cx="8.2" cy="21.4" rx="2.9" ry="1.5"/>
+      <ellipse fill="currentColor" cx="15.8" cy="21.4" rx="2.9" ry="1.5"/>
+    </symbol>
+    <symbol id="ico-mobile" viewBox="0 0 24 24">
+      <rect x="6.5" y="2" width="11" height="20" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M10.5 18h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ico-windows" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M3 3h8.4v8.4H3zM12.6 3H21v8.4h-8.4zM3 12.6h8.4V21H3zM12.6 12.6H21V21h-8.4z"/>
+    </symbol>
+    <symbol id="ico-cartridge" viewBox="0 0 24 24">
+      <path d="M4 3h16v14l-2 2v2H6v-2l-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="7.5" y="6" width="9" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M9.5 19v2M12 19v2M14.5 19v2" stroke="currentColor" stroke-width="1.5"/>
+    </symbol>
+  </svg>
   <div class="table-wrap">
-  <table>
+  <table class="games-table">
     <thead>
       <tr>
         <th>Titulua</th>
         <th>Dendak / ROMa</th>
-        <th>Egilea</th>
-        <th>Ofi.</th>
-        <th>Plataformak</th>
+        <th class="col-opt">Egilea</th>
+        <th class="col-opt">Ofi.</th>
+        <th class="col-opt">Inst.</th>
         <th>Noiz eguner.</th>
         <th>Ekintzak</th>
       </tr>
@@ -689,6 +717,19 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
         $gPlatforms = [];
         foreach ($g['installers'] ?? [] as $inst) $gPlatforms = array_merge($gPlatforms, installer_platforms($inst));
         $gPlatforms = array_values(array_intersect(array_keys($PLATFORMS), $gPlatforms));
+        // Inst. column: installers per platform (an installer for several counts in each);
+        // ROM games: their patches.
+        $instCounts = [];
+        if (is_rom_game($g)) {
+            $n = count($g['installers'] ?? []);
+            if ($n) $instCounts[] = ['cartridge', 'Kontsolako ROMa', $n];
+        } else {
+            foreach (['linux-x64' => 'linux', 'linux-arm64' => 'mobile', 'windows-x64' => 'windows'] as $pl => $ico) {
+                $n = 0;
+                foreach ($g['installers'] ?? [] as $inst) if (in_array($pl, installer_platforms($inst), true)) $n++;
+                if ($n) $instCounts[] = [$ico, $PLATFORMS[$pl], $n];
+            }
+        }
         $flags = array_filter([
             !empty($g['official']) ? 'official' : 'unofficial',
             !empty($g['dlc']) ? 'dlc' : '',
@@ -709,9 +750,9 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
           data-platforms="<?= implode(' ', $gPlatforms) ?>">
         <td><?= htmlspecialchars($g['title'] ?? '') ?></td>
         <td class="platforms"><?php foreach ($gStoreIds as $store => $sid): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars($sid) ?>"><?= htmlspecialchars($STORES[$store][0] ?? $store) ?></span><?php endforeach; ?><?php foreach ($gRoms as $r): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars(trim(($r['name'] ?? '') . ' · CRC32 ' . ($r['crc32'] ?? ''), ' ·')) ?>"><?= htmlspecialchars($ROM_SYSTEMS[$r['system'] ?? ''][1] ?? ($r['system'] ?? '?')) ?> ROMa</span><?php endforeach; ?></td>
-        <td><?= htmlspecialchars($g['author'] ?? '') ?></td>
-        <td><?= !empty($g['official']) ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
-        <td class="platforms"><?php foreach ($gPlatforms as $pl): ?><span class="badge badge-platform"><?= $pl ?></span><?php endforeach; ?></td>
+        <td class="col-opt"><?= htmlspecialchars($g['author'] ?? '') ?></td>
+        <td class="col-opt"><?= !empty($g['official']) ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
+        <td class="col-opt inst-counts"><?php foreach ($instCounts as [$ico, $name, $n]): ?><span class="inst-count" data-tip="<?= htmlspecialchars($name) ?>: <?= $n ?> instalatzaile"><svg class="inst-icon" aria-hidden="true"><use href="#ico-<?= $ico ?>"/></svg><?= $n ?></span><?php endforeach; ?></td>
         <td class="mono"><?= htmlspecialchars($g['lastUpdated'] ?? '') ?></td>
         <td class="actions">
           <a href="games.php?source=<?= $sourceIndex ?>&edit=<?= urlencode($g['id'] ?? '') ?>" class="btn btn-secondary btn-icon" title="Editatu" aria-label="Editatu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>

@@ -289,6 +289,17 @@ code {
 .badge-yes { background: var(--green-soft); color: var(--green); }
 .badge-platform { margin: 1px 4px 1px 0; }
 td.platforms { white-space: nowrap; }
+
+/* Jokoen zerrendako Inst. zutabea: ikonoa + instalatzaile kopurua */
+td.inst-counts { white-space: nowrap; }
+.inst-count { display: inline-flex; align-items: center; gap: 3px; margin-right: 10px; font-family: var(--f-mono); font-size: 0.82rem; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.inst-count:last-child { margin-right: 0; }
+.inst-icon { width: 16px; height: 16px; flex: none; color: var(--ink); }
+
+/* Leiho estuetan, garrantzi txikiko zutabeak ezkutatu */
+@media (max-width: 900px) {
+  .games-table .col-opt { display: none; }
+}
 [data-tip] { cursor: help; }
 
 /* Tooltip for [data-tip], placed by games.php's script */
