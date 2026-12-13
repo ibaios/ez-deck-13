@@ -28,7 +28,7 @@
       <div class="wrap">
         <p class="eyebrow">Administrazioa · scriptak</p>
         <h1>Instalazio scripten sortzailea</h1>
-        <p class="wizard-intro">Erantzun galdera hauei, eta <span id="sistema-izena">GNU/Linux + Steam Deck</span> sistemetan erabiltzeko instalazio scripta sortuko da automatikoki.</p>
+        <p class="wizard-intro">Erantzun galdera hauei, eta <span id="sistema-izena">GNU/Linux + Steam Deck + Gailu mugikorrak (ARM)</span> sistemetan erabiltzeko instalazio scripta sortuko da automatikoki.</p>
       </div>
     </header>
 
@@ -45,11 +45,7 @@
             <div class="radio-group">
               <label class="radio-option">
                 <input type="radio" name="sistema" value="linux" required checked>
-                GNU/Linux + Steam Deck
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="sistema" value="arm">
-                Mugikorrak (ARM)
+                GNU/Linux + Steam Deck + Gailu mugikorrak (ARM)
               </label>
               <label class="radio-option">
                 <input type="radio" name="sistema" value="windows">
@@ -109,27 +105,67 @@
                 <input type="checkbox" name="denda_gog" id="denda-gog" value="1">
                 GOG
               </label>
+              <label class="store-option">
+                <input type="checkbox" name="denda_itchio" id="denda-itchio" value="1">
+                itch.io
+              </label>
+              <label class="store-option">
+                <input type="checkbox" name="denda_epic" id="denda-epic" value="1">
+                Epic Games
+              </label>
             </div>
+            <p class="hint">Lehen dendan idazten dena gainerakoetara kopiatzen da, eskuz aldatu ez badira. Linuxen, GOGeko azpikarpetak <code>game/</code> du aurretik.</p>
           </div>
 
           <div class="conditional" id="steam-karpeta-block">
-            <div class="field">
-              <label for="steam-karpeta">Steameko karpetaren izena</label>
-              <input type="text" id="steam-karpeta" name="steam_karpeta" placeholder="adb. NireJokoa">
+            <div class="row">
+              <div class="field">
+                <label for="steam-karpeta">Steameko karpetaren izena</label>
+                <input type="text" id="steam-karpeta" name="steam_karpeta" placeholder="adb. NireJokoa">
+              </div>
+              <div class="field">
+                <label for="steam-subdir">Steameko jokoko datuen azpikarpeta</label>
+                <input type="text" id="steam-subdir" name="steam_subdir" placeholder="adb. NireJokoa_Data">
+              </div>
             </div>
           </div>
 
           <div class="conditional" id="gog-karpeta-block">
-            <div class="field">
-              <label for="gog-karpeta">GOGeko karpetaren izena</label>
-              <input type="text" id="gog-karpeta" name="gog_karpeta" placeholder="adb. NireJokoa">
+            <div class="row">
+              <div class="field">
+                <label for="gog-karpeta">GOGeko karpetaren izena</label>
+                <input type="text" id="gog-karpeta" name="gog_karpeta" placeholder="adb. NireJokoa">
+              </div>
+              <div class="field">
+                <label for="gog-subdir">GOGeko jokoko datuen azpikarpeta</label>
+                <input type="text" id="gog-subdir" name="gog_subdir" placeholder="adb. NireJokoa_Data">
+              </div>
             </div>
           </div>
 
-          <div class="conditional" id="azpikarpeta-block">
-            <div class="field">
-              <label for="subdir-input">Jokoko datuen azpikarpeta</label>
-              <input type="text" id="subdir-input" name="subdir" placeholder="adb. NireJokoa_Data">
+          <div class="conditional" id="itchio-karpeta-block">
+            <div class="row">
+              <div class="field">
+                <label for="itchio-karpeta">itch.io-ko karpetaren izena</label>
+                <input type="text" id="itchio-karpeta" name="itchio_karpeta" placeholder="adb. NireJokoa">
+              </div>
+              <div class="field">
+                <label for="itchio-subdir">itch.io-ko jokoko datuen azpikarpeta</label>
+                <input type="text" id="itchio-subdir" name="itchio_subdir" placeholder="adb. NireJokoa_Data">
+              </div>
+            </div>
+          </div>
+
+          <div class="conditional" id="epic-karpeta-block">
+            <div class="row">
+              <div class="field">
+                <label for="epic-karpeta">Epic Gameseko karpetaren izena</label>
+                <input type="text" id="epic-karpeta" name="epic_karpeta" placeholder="adb. NireJokoa">
+              </div>
+              <div class="field">
+                <label for="epic-subdir">Epic Gameseko jokoko datuen azpikarpeta</label>
+                <input type="text" id="epic-subdir" name="epic_subdir" placeholder="adb. NireJokoa_Data">
+              </div>
             </div>
           </div>
         </section>
@@ -459,12 +495,59 @@
 
       // ── Dendak ──────────────────────────────────────────────────────────
 
-      document.getElementById('denda-steam').addEventListener('change', updateDendak);
-      document.getElementById('denda-gog').addEventListener('change', updateDendak);
+      // Store keys, in the order the scripts look for them. They also name
+      // the script variables: <key>folder and <key>subdir.
+      var STORES = ['steam', 'gog', 'itchio', 'epic'];
+
+      function storeChecked(s) { return document.getElementById('denda-' + s).checked; }
+      function checkedStores() { return STORES.filter(storeChecked); }
+
+      // GOG's Linux installers put the game files in a "game" folder, so on
+      // Linux the GOG subdirectory always starts with it.
+      function subdirPrefix(s) {
+        return s === 'gog' && radioVal('sistema') === 'linux' ? 'game/' : '';
+      }
+      function stripSubdirPrefix(s, value) {
+        var p = subdirPrefix(s);
+        return p && value.indexOf(p) === 0 ? value.slice(p.length) : value;
+      }
+
+      STORES.forEach(function (s) {
+        document.getElementById('denda-' + s).addEventListener('change', updateDendak);
+
+        // Copy helper: what is typed in the first checked store goes to the
+        // other stores' same field, unless that field was edited by hand
+        // (clearing a field, or leaving only its prefix, makes it follow the
+        // first store again). Subdirectories keep each store's prefix.
+        ['karpeta', 'subdir'].forEach(function (field) {
+          document.getElementById(s + '-' + field).addEventListener('input', function () {
+            var prefix = field === 'subdir' ? subdirPrefix(s) : '';
+            this.dataset.manual = this.value !== '' && this.value !== prefix ? '1' : '';
+            if (checkedStores()[0] !== s) return;
+            var value = field === 'subdir' ? stripSubdirPrefix(s, this.value) : this.value;
+            STORES.forEach(function (other) {
+              if (other === s) return;
+              var el = document.getElementById(other + '-' + field);
+              if (el.dataset.manual) return;
+              el.value = (field === 'subdir' ? subdirPrefix(other) : '') + value;
+            });
+          });
+        });
+      });
+
+      // Adds or removes the GOG prefix when the system changes, unless the
+      // GOG subdirectory was edited by hand.
+      function updateGogSubdirPrefix(oldPrefix) {
+        var el = document.getElementById('gog-subdir');
+        if (el.dataset.manual) return;
+        var value = oldPrefix && el.value.indexOf(oldPrefix) === 0 ? el.value.slice(oldPrefix.length) : el.value;
+        el.value = subdirPrefix('gog') + value;
+      }
+
       function updateDendak() {
-        document.getElementById('denda-steam').checked ? show('steam-karpeta-block') : hide('steam-karpeta-block');
-        document.getElementById('denda-gog').checked ? show('gog-karpeta-block') : hide('gog-karpeta-block');
-        document.getElementById('denda-steam').checked || document.getElementById('denda-gog').checked ? show('azpikarpeta-block') : hide('azpikarpeta-block');
+        STORES.forEach(function (s) {
+          storeChecked(s) ? show(s + '-karpeta-block') : hide(s + '-karpeta-block');
+        });
       }
 
       // ── Motor ────────────────────────────────────────────────────────────
@@ -514,9 +597,12 @@
       form.querySelectorAll('input[name="sistema"]').forEach(function (el) {
         el.addEventListener('change', updateSistema);
       });
+      var gogSubdirPrefix = '';
       function updateSistema() {
-        var izenak = { linux: 'GNU/Linux + Steam Deck', arm: 'Mugikorrak (ARM)', windows: 'Windows' };
+        var izenak = { linux: 'GNU/Linux + Steam Deck + Gailu mugikorrak (ARM)', windows: 'Windows' };
         document.getElementById('sistema-izena').textContent = izenak[radioVal('sistema')] || izenak.linux;
+        updateGogSubdirPrefix(gogSubdirPrefix);
+        gogSubdirPrefix = subdirPrefix('gog');
       }
 
       // ── Initial render ───────────────────────────────────────────────────
@@ -533,7 +619,6 @@
 
       function generateScript() {
         var lines = [];
-        var steamChecked = document.getElementById('denda-steam').checked;
         var isUnity = radioVal('motor') === 'unity';
         var isBeste = radioVal('motor') === 'beste';
         var hizkuntzaGaldetu = radioVal('hizkuntza_galdetu') === 'bai';
@@ -546,20 +631,15 @@
         lines.push('email=' + bashQuote(getVal('emaila')));
         lines.push('');
 
-        if (steamChecked) {
-          lines.push('steamfolder=' + bashQuote(getVal('steam-karpeta')));
+        var storeLines = generateStoreVars(function (name, val) { return name + '=' + bashQuote(val); });
+        if (storeLines) {
+          lines.push(storeLines);
+          lines.push('');
         }
-        if (document.getElementById('denda-gog').checked) {
-          lines.push('gogfolder=' + bashQuote(getVal('gog-karpeta')));
-        }
-        lines.push('subdir=' + bashQuote(getVal('subdir-input')));
-        lines.push('');
 
         if (isUnity) {
+          // The file name (x64 or arm64) is chosen at run time, in download_itzultool
           lines.push('itzultool_version=0.5');
-          // GNU/Linux eta Steam Deck: x64; mugikorrak: arm64
-          var itzultoolArch = radioVal('sistema') === 'arm' ? 'linux-arm64' : 'linux-x64';
-          lines.push('itzultool_filename=itzultool-runtime-"$itzultool_version"-' + itzultoolArch);
         }
 
         lines.push('tempfolder=' + sanitizeGameName(getVal('joko-izena')) + '-eu-instalazioa');
@@ -599,13 +679,17 @@
           lines.push(generateChooseCompressFunction());
           lines.push('');
         }
-        if (steamChecked) {
-          lines.push(generateGetSteamPathFunction());
+        if (checkedStores().length) {
+          lines.push(generateChooseStoreFunction());
           lines.push('');
         }
+        checkedStores().forEach(function (s) {
+          lines.push(s === 'steam' ? generateGetSteamPathFunction() : generateGetStorePathFunction(s));
+          lines.push('');
+        });
         lines.push(generateSetPathManuallyFunction());
         lines.push('');
-        lines.push(generateGetGamePathFunction(steamChecked));
+        lines.push(generateGetGamePathFunction());
         lines.push('');
         lines.push(generateCreateTempFolderFunction());
         lines.push('');
@@ -655,16 +739,22 @@
         lines.push('');
         lines.push('ok=1');
 
+        // Only the questions the script asks take an argument, in this order
+        var argN = 0;
         if (hizkuntzaGaldetu) {
           lines.push('');
-          lines.push('choose_overridden_lang "${1:-}"');
+          lines.push('choose_overridden_lang "${' + (++argN) + ':-}"');
         }
         if (isCompressed()) {
           lines.push('');
-          lines.push('choose_whether_compress "${2:-}"');
+          lines.push('choose_whether_compress "${' + (++argN) + ':-}"');
+        }
+        if (checkedStores().length) {
+          lines.push('');
+          lines.push('choose_store "${' + (++argN) + ':-}"');
         }
         lines.push('');
-        lines.push('get_game_path "${' + (isCompressed() ? 3 : 2) + ':-}"');
+        lines.push('get_game_path "${' + (++argN) + ':-}"');
         lines.push('');
         lines.push('create_temp_folder');
         if (isUnity) {
@@ -781,42 +871,186 @@
         ].join('\n');
       }
 
-      function generateSetPathManuallyFunction() {
+      // ── Stores: folders, subdirectories and where to look (bash and .bat) ──
+
+      // Default install folders, searched for <key>folder when the user picks
+      // that store. Steam has its own search (libraryfolders.vdf).
+      var STORE_INFO = {
+        steam: {
+          label: 'Steam',
+          exampleLinux: '/home/erabiltzailea/.steam/steam/steamapps/common/$steamfolder',
+          exampleBat: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\!steamfolder!',
+        },
+        gog: {
+          label: 'GOG',
+          linux: ['$HOME/Games/Heroic', '$HOME/GOG Games'],
+          bat: ['%ProgramFiles(x86)%\\GOG Galaxy\\Games', 'C:\\GOG Games'],
+          exampleLinux: '/home/erabiltzailea/Games/Heroic/$gogfolder',
+          exampleBat: 'C:\\Program Files (x86)\\GOG Galaxy\\Games\\!gogfolder!',
+        },
+        itchio: {
+          label: 'itch.io',
+          linux: ['$HOME/.config/itch/apps', '$HOME/.var/app/io.itch.itch/config/itch/apps'],
+          bat: ['%APPDATA%\\itch\\apps'],
+          exampleLinux: '/home/erabiltzailea/.config/itch/apps/$itchiofolder',
+          exampleBat: '!APPDATA!\\itch\\apps\\!itchiofolder!',
+        },
+        epic: {
+          label: 'Epic Games',
+          linux: ['$HOME/Games/Heroic'],
+          bat: ['%ProgramFiles%\\Epic Games'],
+          exampleLinux: '/home/erabiltzailea/Games/Heroic/$epicfolder',
+          exampleBat: 'C:\\Program Files\\Epic Games\\!epicfolder!',
+        },
+      };
+
+      // <key>folder and <key>subdir for each checked store
+      function generateStoreVars(assign) {
+        var lines = [];
+        checkedStores().forEach(function (s) {
+          lines.push(assign(s + 'folder', getVal(s + '-karpeta')));
+          lines.push(assign(s + 'subdir', getVal(s + '-subdir')));
+        });
+        return lines.join('\n');
+      }
+
+      // Options of the store question: the checked stores, then "beste"
+      function storeOptions() {
+        return checkedStores().map(function (s) { return { key: s, label: STORE_INFO[s].label }; })
+          .concat([{ key: 'beste', label: 'Beste bat' }]);
+      }
+
+      function storeRangeStr() {
+        var opts = storeOptions();
+        return opts.length === 2 ? '1 (' + opts[0].label + ') edo 2 (' + opts[1].label + ')' : '1-' + opts.length;
+      }
+
+      // With "Beste bat" no subdirectory is added: the user types the folder
+      // the files go to. Hint it with a store's subdirectory, if there is one.
+      function dataSubdirHint() {
+        var s = checkedStores().filter(function (k) { return getVal(k + '-subdir') !== ''; })[0];
+        return s ? getVal(s + '-subdir') : '';
+      }
+
+      function generateChooseStoreFunction() {
+        var opts = storeOptions();
+        var rangeStr = storeRangeStr();
+        var ifCond = opts.map(function (o) { return '"$1" == "' + o.key + '"'; }).join(' || ');
+        var promptLines = ['Zein dendatan erosi duzu jokoa?'];
+        opts.forEach(function (o, i) {
+          promptLines.push('            ' + (i + 1) + ': ' + o.label);
+        });
+        promptLines.push('            (idatzi ' + rangeStr + ' eta sakatu SARTU tekla)');
+        promptLines.push('            ');
+        var caseLines = opts.map(function (o, i) {
+          return '                ' + (i + 1) + ' ) store=' + o.key + '; break;;';
+        });
         return [
-          'set_path_manually() {',
-          '    read -p "Ez da jokoaren karpeta aurkitu. Idatzi eskuz non dagoen.',
-          '    (adb. /home/erabiltzailea/.steam/steam/steamapps/common/$steamfolder)',
-          '    Kokalekua: " path',
-          '    while [[ ! -d "$path" ]]; do',
-          '        read -p "Sartutako kokalekua ez da existitzen. Saiatu berriz.',
-          '        (adb. /home/erabiltzailea/.steam/steam/steamapps/common/$steamfolder)',
-          '        Kokalekua: " path',
+          'choose_store() {',
+          '    if [[ ' + ifCond + ' ]]; then',
+          '        store="$1"',
+          '    else',
+          '        while true; do',
+          '            read -p "' + promptLines.join('\n') + '" d',
+          '            case $d in',
+        ].concat(caseLines).concat([
+          '                * ) echo "',
+          '                OKERREKO AUKERA. Idatzi ' + rangeStr + ' eta sakatu SARTU tekla.',
+          '                ";;',
+          '            esac',
+          '        done',
+          '    fi',
+          '}',
+        ]).join('\n');
+      }
+
+      // get_gog_path, get_itchio_path, get_epic_path: the store's default folders
+      function generateGetStorePathFunction(s) {
+        var info = STORE_INFO[s];
+        var candidates = info.linux.map(function (base) { return '"' + base + '/$' + s + 'folder"'; });
+        return [
+          'get_' + s + '_path() {',
+          '    echo "' + info.label.toUpperCase() + ' dendako jokoaren instalazioa bilatzen..."',
+          '    if [[ -z "$' + s + 'folder" ]]; then',
+          '        return',
+          '    fi',
+          '    for optpath in ' + candidates.join(' ') + '; do',
+          '        if [[ -d "$optpath" ]]; then',
+          '            path="$optpath"',
+          '            return',
+          '        fi',
           '    done',
           '}',
         ].join('\n');
       }
 
-      function generateGetGamePathFunction(steamChecked) {
+      function generateSetPathManuallyFunction() {
+        var hint = dataSubdirHint();
+        var lines = [
+          'set_path_manually() {',
+          '    message="Ez da jokoaren karpeta aurkitu. Idatzi eskuz non dagoen."',
+          '    case $store in',
+        ];
+        checkedStores().forEach(function (s) {
+          lines.push('        ' + s + ') example="' + STORE_INFO[s].exampleLinux + '" ;;');
+        });
+        lines.push(
+          '        *)',
+          '            message="Idatzi ' + (hint ? 'jokoaren datuen karpeta' : 'jokoaren karpeta') + ' non dagoen."',
+          '            example=/home/erabiltzailea/...' + (hint ? '/' + bashQuote(hint) : ''),
+          '            ;;',
+          '    esac',
+          '    read -p "$message',
+          '    (adb. $example)',
+          '    Kokalekua: " path',
+          '    while [[ ! -d "$path" ]]; do',
+          '        read -p "Sartutako kokalekua ez da existitzen. Saiatu berriz.',
+          '        (adb. $example)',
+          '        Kokalekua: " path',
+          '    done',
+          '}'
+        );
+        return lines.join('\n');
+      }
+
+      function generateGetGamePathFunction() {
+        var stores = checkedStores();
         var lines = [
           'get_game_path() {',
           '    path="$1"',
           '    paths=()',
+          '    subdir=""',
           '',
-          '    if [[ -z "$path" ]]; then',
         ];
-        if (steamChecked) {
-          lines.push('        get_steam_path');
+        if (stores.length) {
+          lines.push('    case $store in');
+          stores.forEach(function (s) {
+            lines.push('        ' + s + ') subdir="$' + s + 'subdir" ;;');
+          });
+          lines.push('    esac', '');
+        }
+        lines.push('    if [[ -z "$path" ]]; then');
+        if (stores.length) {
+          lines.push('        case $store in');
+          stores.forEach(function (s) {
+            lines.push('            ' + s + ') get_' + s + '_path ;;');
+          });
+          lines.push('        esac');
           lines.push('        if [[ -z "$path" ]]; then');
           lines.push('            set_path_manually');
           lines.push('        fi');
         } else {
           lines.push('        set_path_manually');
         }
-        lines.push('    fi');
-        lines.push('');
-        lines.push('    echo "Path: $path"');
-        lines.push('    path="$path/$subdir"');
-        lines.push('}');
+        lines.push(
+          '    fi',
+          '',
+          '    echo "Path: $path"',
+          '    if [[ -n "$subdir" ]]; then',
+          '        path="$path/$subdir"',
+          '    fi',
+          '}'
+        );
         return lines.join('\n');
       }
 
@@ -856,6 +1090,20 @@
           'download_itzultool() {',
           '    echo ""',
           '    echo "ItzulTool deskargatzen..."',
+          '',
+          '    # Sistemaren arkitekturarako ItzulTool bertsioa',
+          '    case "$(uname -m)" in',
+          '        x86_64|amd64) itzultool_arch=linux-x64 ;;',
+          '        aarch64|arm64) itzultool_arch=linux-arm64 ;;',
+          '        *)',
+          '            echo "Sistemaren arkitektura ($(uname -m)) ez da onartzen."',
+          '            ok=0',
+          '            ;;',
+          '    esac',
+          '',
+          '    handle_error',
+          '',
+          '    itzultool_filename=itzultool-runtime-"$itzultool_version"-"$itzultool_arch"',
           '',
           '    # Deskargatu ItzulTool',
           '    wget https://github.com/ibaios/itzultool/releases/download/v"$itzultool_version"/"$itzultool_filename" || ok=0',
@@ -1113,8 +1361,6 @@
 
       function generateBatScript() {
         var lines = [];
-        var steamChecked = document.getElementById('denda-steam').checked;
-        var gogChecked = document.getElementById('denda-gog').checked;
         var isUnity = radioVal('motor') === 'unity';
         var isBeste = radioVal('motor') === 'beste';
         var hizkuntzaGaldetu = radioVal('hizkuntza_galdetu') === 'bai';
@@ -1129,14 +1375,11 @@
         lines.push(batSet('email', getVal('emaila')));
         lines.push('');
 
-        if (steamChecked) {
-          lines.push(batSet('steamfolder', getVal('steam-karpeta')));
+        var storeLines = generateStoreVars(batSet);
+        if (storeLines) {
+          lines.push(storeLines);
+          lines.push('');
         }
-        if (gogChecked) {
-          lines.push(batSet('gogfolder', getVal('gog-karpeta')));
-        }
-        lines.push(batSet('subdir', getVal('subdir-input')));
-        lines.push('');
 
         if (isUnity) {
           lines.push('set "itzultool_version=0.5"');
@@ -1166,16 +1409,22 @@
         lines.push('echo(!gamename! euskaraz - Instalatzen...');
         lines.push('endlocal');
 
+        // Only the questions the script asks take an argument, in this order
+        var argN = 0;
         if (hizkuntzaGaldetu) {
           lines.push('');
-          lines.push('call :choose_overridden_lang "%~1"');
+          lines.push('call :choose_overridden_lang "%~' + (++argN) + '"');
         }
         if (isCompressed()) {
           lines.push('');
-          lines.push('call :choose_whether_compress "%~2"');
+          lines.push('call :choose_whether_compress "%~' + (++argN) + '"');
+        }
+        if (checkedStores().length) {
+          lines.push('');
+          lines.push('call :choose_store "%~' + (++argN) + '"');
         }
         lines.push('');
-        lines.push('call :get_game_path "%~' + (isCompressed() ? 3 : 2) + '"');
+        lines.push('call :get_game_path "%~' + (++argN) + '"');
         var steps = ['create_temp_folder'];
         if (isUnity) {
           steps = steps.concat(['download_itzultool', 'download_emip'], unity3dSteps(), ['apply_emip'], afterEmipSteps());
@@ -1215,13 +1464,17 @@
           lines.push(generateBatChooseCompressFunction());
           lines.push('');
         }
-        if (steamChecked) {
-          lines.push(generateBatGetSteamPathFunction());
+        if (checkedStores().length) {
+          lines.push(generateBatChooseStoreFunction());
           lines.push('');
         }
-        lines.push(generateBatSetPathManuallyFunction(steamChecked, gogChecked));
+        checkedStores().forEach(function (s) {
+          lines.push(s === 'steam' ? generateBatGetSteamPathFunction() : generateBatGetStorePathFunction(s));
+          lines.push('');
+        });
+        lines.push(generateBatSetPathManuallyFunction());
         lines.push('');
-        lines.push(generateBatGetGamePathFunction(steamChecked));
+        lines.push(generateBatGetGamePathFunction());
         lines.push('');
         lines.push(generateBatCreateTempFolderFunction());
         lines.push('');
@@ -1353,17 +1606,68 @@
         ].join('\n');
       }
 
-      function generateBatSetPathManuallyFunction(steamChecked, gogChecked) {
-        var example = steamChecked
-          ? 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\!steamfolder!'
-          : gogChecked
-            ? 'C:\\Program Files (x86)\\GOG Galaxy\\Games\\!gogfolder!'
-            : 'C:\\Program Files (x86)\\...';
-        return [
+      function generateBatChooseStoreFunction() {
+        var opts = storeOptions();
+        var rangeStr = storeRangeStr();
+        var lines = [
+          ':choose_store',
+          'set "store="',
+        ];
+        opts.forEach(function (o) {
+          lines.push('if /i "%~1"=="' + o.key + '" set "store=' + o.key + '"');
+        });
+        lines.push('if defined store exit /b 0');
+        lines.push('');
+        lines.push(':choose_store_loop');
+        lines.push('echo Zein dendatan erosi duzu jokoa?');
+        opts.forEach(function (o, i) {
+          lines.push(batEcho('    ' + (i + 1) + ': ' + o.label));
+        });
+        lines.push(batEcho('    (idatzi ' + rangeStr + ' eta sakatu SARTU tekla)'));
+        lines.push('set "d="');
+        lines.push('set /p "d="');
+        opts.forEach(function (o, i) {
+          lines.push('if "%d%"=="' + (i + 1) + '" set "store=' + o.key + '"');
+        });
+        lines.push('if defined store exit /b 0');
+        lines.push('echo.');
+        lines.push(batEcho('OKERREKO AUKERA. Idatzi ' + rangeStr + ' eta sakatu SARTU tekla.'));
+        lines.push('echo.');
+        lines.push('goto choose_store_loop');
+        return lines.join('\n');
+      }
+
+      // :get_gog_path, :get_itchio_path, :get_epic_path: the store's default folders
+      function generateBatGetStorePathFunction(s) {
+        var info = STORE_INFO[s];
+        var lines = [
+          ':get_' + s + '_path',
+          'echo ' + info.label.toUpperCase() + ' dendako jokoaren instalazioa bilatzen...',
+          'if not defined ' + s + 'folder exit /b 0',
+        ];
+        info.bat.forEach(function (base) {
+          var dir = base + '\\%' + s + 'folder%';
+          lines.push('if not defined gamepath if exist "' + dir + '\\" set "gamepath=' + dir + '"');
+        });
+        lines.push('exit /b 0');
+        return lines.join('\n');
+      }
+
+      function generateBatSetPathManuallyFunction() {
+        var hint = dataSubdirHint();
+        var lines = [
           ':set_path_manually',
           'setlocal EnableDelayedExpansion',
-          'echo Ez da jokoaren karpeta aurkitu. Idatzi eskuz non dagoen.',
-          'echo((adb. ' + example + ')',
+          batSet('message', 'Idatzi ' + (hint ? 'jokoaren datuen karpeta' : 'jokoaren karpeta') + ' non dagoen.'),
+          batSet('example', 'C:\\...' + (hint ? '\\' + hint : '')),
+        ];
+        checkedStores().forEach(function (s) {
+          lines.push('if "%store%"=="' + s + '" set "message=Ez da jokoaren karpeta aurkitu. Idatzi eskuz non dagoen."');
+          lines.push('if "%store%"=="' + s + '" set "example=' + STORE_INFO[s].exampleBat + '"');
+        });
+        lines.push(
+          'echo(!message!',
+          'echo((adb. !example!)',
           'endlocal',
           ':set_path_manually_loop',
           'set "gamepath="',
@@ -1373,18 +1677,24 @@
           'if exist "%gamepath%\\" exit /b 0',
           ':set_path_manually_retry',
           'echo Sartutako kokalekua ez da existitzen. Saiatu berriz.',
-          'goto set_path_manually_loop',
-        ].join('\n');
+          'goto set_path_manually_loop'
+        );
+        return lines.join('\n');
       }
 
-      function generateBatGetGamePathFunction(steamChecked) {
+      function generateBatGetGamePathFunction() {
+        var stores = checkedStores();
         var lines = [
           ':get_game_path',
           'set "gamepath=%~1"',
+          'set "subdir="',
         ];
-        if (steamChecked) {
-          lines.push('if not defined gamepath call :get_steam_path');
-        }
+        stores.forEach(function (s) {
+          lines.push('if "%store%"=="' + s + '" set "subdir=%' + s + 'subdir%"');
+        });
+        stores.forEach(function (s) {
+          lines.push('if not defined gamepath if "%store%"=="' + s + '" call :get_' + s + '_path');
+        });
         lines.push('if not defined gamepath call :set_path_manually');
         lines.push('if "%gamepath:~-1%"=="\\" set "gamepath=%gamepath:~0,-1%"');
         lines.push('');
@@ -1593,7 +1903,7 @@
       form.addEventListener('submit', function () {
         var isWindows = radioVal('sistema') === 'windows';
         var script = isWindows ? generateBatScript() : generateScript();
-        var platform = { linux: 'linux-x64', arm: 'linux-arm64', windows: 'win-x64' }[radioVal('sistema')] || 'linux-x64';
+        var platform = isWindows ? 'win-x64' : 'linux';
         var filename = sanitizeGameName(getVal('joko-izena')) + '-eu-' + platform + (isWindows ? '.bat' : '.sh');
         var blob = new Blob([script], { type: isWindows ? 'application/x-bat' : 'text/x-shellscript' });
         var url = URL.createObjectURL(blob);

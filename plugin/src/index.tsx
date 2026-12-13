@@ -1032,6 +1032,8 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
     if (kind === 'shell') {
       let gamePath: string | null = null;
       let romPath: string | null = null;
+      // Store key the game was bought in, as storeIds names it (for $(store))
+      let store: string | null = null;
       let gameRef = `steamId: ${steamId}`;
       if (isShortcutAppId(steamId) && shortcutFeature(steamId) === "emudeck") {
         // EmuDeck game: the ROM file its shortcut launches (read it fresh)
@@ -1048,9 +1050,11 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
         await loadUnifideck(0);
         const uf = unifideckMatchFor(steamId)?.uf;
         gamePath = uf?.installPath ?? null;
+        store = uf?.store ?? null;
         if (uf) gameRef = `${STORE_LABELS[uf.store] ?? uf.store}: ${uf.storeGameId}, Unifideck`;
       } else {
         gamePath = await call<[string], string | null>("get_game_install_path", steamId);
+        store = 'steam';
       }
       if (checkCancelled(steamId)) return;
       if (installer.command.includes('$(gamedir)') && !gamePath) {
@@ -1063,8 +1067,13 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
         setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] ROM fitxategia ez da aurkitu (${gameRef}). $(rompath) emulatutako jokoetan bakarrik erabil daiteke.` } });
         return;
       }
+      if (installer.command.includes('$(store)') && !store) {
+        setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Ez da jakin zein dendatakoa den jokoa (${gameRef}). $(store) Steam-eko jokoetan eta Unifideck-en jokoetan bakarrik erabil daiteke.` } });
+        return;
+      }
       const shellEscape = (p: string) => p.replace(/([^a-zA-Z0-9_./-])/g, '\\$1');
       command = installer.command
+        .replace(/\$\(store\)/g, shellEscape(store ?? ''))
         .replace(/\$\(gamedir\)/g, shellEscape(gamePath ?? ''))
         .replace(/\$\(rompath\)/g, shellEscape(romPath ?? ''));
       patchedRomPath = romPath;

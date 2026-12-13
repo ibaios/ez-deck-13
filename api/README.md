@@ -114,7 +114,7 @@ The `data/games.json` file contains an array of game objects with the following 
 - `title` (string): Game title
 - `installerUrl` (string): URL to the localization installer
 - `installers` (array): `[{type, label, description, url, checksum, command, postInstallInstructions, platforms, byteOrder}]`. `type`:
-  - `shell`: the plugin downloads `url` and runs `command` in its folder; `$(gamedir)` is replaced by the game's install folder.
+  - `shell`: the plugin downloads `url` and runs `command` in its folder; `$(gamedir)` is replaced by the game's install folder, and `$(store)` by the store the game was bought in (`steam`, `gog`, `itchio` or `epic`: Steam for Steam games, the Unifideck store for Unifideck shortcuts; the install fails for other games). Plugins before 0.6.3 don't replace `$(store)`.
   - `app`: the downloaded file itself is run (`.exe` through Proton); `command` is ignored.
   - `patch` (console ROM games only): `url` is an IPS or BPS patch, with any file name. When RetroArch can apply it at launch (a core that loads the ROM into memory: snes9x, mesen, mgba, gambatte…), the plugin puts it next to the ROM with the ROM's name (soft patching); otherwise it patches the ROM, also inside a .zip/.7z (downloading 7-Zip when needed), and keeps the original as `<ROM>.ez13-orig` for uninstalling. No `command` or `platforms`.
     Which patch fits which file: an IPS has absolute offsets and no checksum; a BPS only applies to the exact file it was made from (its CRC32, header included).
