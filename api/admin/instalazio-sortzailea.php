@@ -841,7 +841,7 @@
           '    if [[ ! -z "$steamconfigpath" ]]; then',
           '        while read -r line; do',
           '            if [[ $line == \\"path\\"* ]]; then',
-          '                base=$(echo "$line" | cut -d '\"' -f 4)',
+          '                base=$(echo "$line" | cut -d \'"\' -f 4)',
           '                optpath="$base/steamapps/common/$steamfolder"',
           '                if [[ -d "$optpath" ]]; then',
           '                    paths+=("$optpath")',
