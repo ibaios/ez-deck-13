@@ -501,6 +501,10 @@
 
       function storeChecked(s) { return document.getElementById('denda-' + s).checked; }
       function checkedStores() { return STORES.filter(storeChecked); }
+      // With a single store the script does not ask (and takes no argument):
+      // that store is set directly
+      function storeAsked() { return checkedStores().length > 1; }
+      function singleStore() { var c = checkedStores(); return c.length === 1 ? c[0] : null; }
 
       // GOG's Linux installers put the game files in a "game" folder, so on
       // Linux the GOG subdirectory always starts with it.
@@ -679,7 +683,7 @@
           lines.push(generateChooseCompressFunction());
           lines.push('');
         }
-        if (checkedStores().length) {
+        if (storeAsked()) {
           lines.push(generateChooseStoreFunction());
           lines.push('');
         }
@@ -749,9 +753,12 @@
           lines.push('');
           lines.push('choose_whether_compress "${' + (++argN) + ':-}"');
         }
-        if (checkedStores().length) {
+        if (storeAsked()) {
           lines.push('');
           lines.push('choose_store "${' + (++argN) + ':-}"');
+        } else if (singleStore()) {
+          lines.push('');
+          lines.push('store=' + singleStore());
         }
         lines.push('');
         lines.push('get_game_path "${' + (++argN) + ':-}"');
@@ -1419,9 +1426,12 @@
           lines.push('');
           lines.push('call :choose_whether_compress "%~' + (++argN) + '"');
         }
-        if (checkedStores().length) {
+        if (storeAsked()) {
           lines.push('');
           lines.push('call :choose_store "%~' + (++argN) + '"');
+        } else if (singleStore()) {
+          lines.push('');
+          lines.push('set "store=' + singleStore() + '"');
         }
         lines.push('');
         lines.push('call :get_game_path "%~' + (++argN) + '"');
@@ -1464,7 +1474,7 @@
           lines.push(generateBatChooseCompressFunction());
           lines.push('');
         }
-        if (checkedStores().length) {
+        if (storeAsked()) {
           lines.push(generateBatChooseStoreFunction());
           lines.push('');
         }
@@ -1903,8 +1913,7 @@
       form.addEventListener('submit', function () {
         var isWindows = radioVal('sistema') === 'windows';
         var script = isWindows ? generateBatScript() : generateScript();
-        var platform = isWindows ? 'win-x64' : 'linux';
-        var filename = sanitizeGameName(getVal('joko-izena')) + '-eu-' + platform + (isWindows ? '.bat' : '.sh');
+        var filename = sanitizeGameName(getVal('joko-izena')) + '-eu' + (isWindows ? '.bat' : '.sh');
         var blob = new Blob([script], { type: isWindows ? 'application/x-bat' : 'text/x-shellscript' });
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
