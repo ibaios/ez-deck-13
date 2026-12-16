@@ -1194,18 +1194,13 @@
         return steps;
       }
 
-      // Lantzen den bundlea: deskonprimatutakoa, konprimatuta bazegoen
-      function unity3dFile() {
-        return isCompressed() ? 'data.unity3d.decomp' : 'data.unity3d';
-      }
-
       function generateReplaceAssetsFunction() {
         return [
           'replace_assets() {',
           '    echo ""',
           '    echo "Baliabideak bundlean ordezkatzen..."',
           '',
-          '    ./"$itzultool_filename" replaceassets "$path"/' + unity3dFile() + ' "$path"/resources.assets || ok=0',
+          '    ./"$itzultool_filename" replaceassets "$path"/data.unity3d "$path"/resources.assets || ok=0',
           '',
           '    handle_error',
           '}',
@@ -1218,7 +1213,7 @@
           'echo.',
           'echo Baliabideak bundlean ordezkatzen...',
           '',
-          '".\\%itzultool_filename%" replaceassets "%gamepath%\\' + unity3dFile() + '" "%gamepath%\\resources.assets" || exit /b 1',
+          '".\\%itzultool_filename%" replaceassets "%gamepath%\\data.unity3d" "%gamepath%\\resources.assets" || exit /b 1',
           'exit /b 0',
         ].join('\n');
       }
@@ -1260,16 +1255,10 @@
           '        echo ""',
           '        echo "Baliabideak konprimatzen. Honek luze jo dezake (5min inguru)..."',
           '',
-          '        ./"$itzultool_filename" compress "$path"/data.unity3d.decomp "$path"/data.unity3d || ok=0',
+          '        ./"$itzultool_filename" compress "$path"/data.unity3d || ok=0',
           '',
           '        handle_error',
-          '',
-          '        rm "$path"/data.unity3d.decomp || ok=0',
-          '    else',
-          '        mv "$path"/data.unity3d.decomp "$path"/data.unity3d || ok=0',
           '    fi',
-          '',
-          '    handle_error',
           '}',
         ].join('\n');
       }
@@ -1293,7 +1282,7 @@
           '    echo ""',
           '    echo "Baliabideak ateratzen..."',
           '',
-          '    ./"$itzultool_filename" extractassets "$path"/' + unity3dFile() + ' resources.assets || ok=0',
+          '    ./"$itzultool_filename" extractassets "$path"/data.unity3d resources.assets || ok=0',
           '',
           '    handle_error',
           '}',
@@ -1802,7 +1791,7 @@
           'echo.',
           'echo Baliabideak ateratzen...',
           '',
-          '".\\%itzultool_filename%" extractassets "%gamepath%\\' + unity3dFile() + '" resources.assets || exit /b 1',
+          '".\\%itzultool_filename%" extractassets "%gamepath%\\data.unity3d" resources.assets || exit /b 1',
           'exit /b 0',
         ].join('\n');
       }
@@ -1835,15 +1824,11 @@
       function generateBatCompressAssetsFunction() {
         return [
           ':compress_assets',
-          'if /i not "%compress%"=="true" (',
-          '    move /y "%gamepath%\\data.unity3d.decomp" "%gamepath%\\data.unity3d" >nul || exit /b 1',
-          '    exit /b 0',
-          ')',
+          'if /i not "%compress%"=="true" exit /b 0',
           'echo.',
           batEcho('Baliabideak konprimatzen. Honek luze jo dezake (5min inguru)...'),
           '',
-          '".\\%itzultool_filename%" compress "%gamepath%\\data.unity3d.decomp" "%gamepath%\\data.unity3d" || exit /b 1',
-          'del "%gamepath%\\data.unity3d.decomp" || exit /b 1',
+          '".\\%itzultool_filename%" compress "%gamepath%\\data.unity3d" || exit /b 1',
           'exit /b 0',
         ].join('\n');
       }
