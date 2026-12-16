@@ -270,7 +270,7 @@ class Plugin:
                 session = self._session_env()
                 env.update(session)
                 preamble.append(
-                    "[ez-deck-13] " + " ".join(f"{k}={v}" for k, v in sorted(session.items())) + "\n"
+                    ["o", "[ez-deck-13] " + " ".join(f"{k}={v}" for k, v in sorted(session.items())) + "\n"]
                 )
                 proc = await asyncio.create_subprocess_exec(
                     *argv,
@@ -288,7 +288,8 @@ class Plugin:
                     env=env,
                 )
             job_id = str(uuid.uuid4())[:8]
-            job = {"proc": proc, "stdout": preamble, "stderr": [], "done": False, "returncode": None}
+            # output: [stream, line] pairs in arrival order; stream is "o" (stdout) or "e" (stderr)
+            job = {"proc": proc, "output": preamble, "done": False, "returncode": None}
             self._jobs[job_id] = job
             asyncio.create_task(self._watch_job(job_id))
             return {"ok": True, "job_id": job_id}
@@ -314,7 +315,9 @@ class Plugin:
         window in Gaming Mode.
 
         Writes a wrapper script that records pid, output and exit code in a job
-        dir; the frontend polls get_job_status as usual.
+        dir; the frontend polls get_job_status as usual. Each output line is
+        tagged "o " (stdout) or "e " (stderr) in one output.log, so the two
+        streams stay in order.
           proton=False: the wrapper runs `exe` itself; the shortcut targets the wrapper.
           proton=True:  the shortcut targets `exe` with Proton as compat tool, and
                         the wrapper goes in its launch options (`run.sh %command%`),
@@ -332,8 +335,11 @@ class Plugin:
                     "#!/bin/bash\n"
                     f"echo $$ > {d}/pid\n"
                     f"cd {q(cwd)} || {{ echo 127 > {d}/exitcode; exit 127; }}\n"
-                    f"{run_line} >>{d}/stdout.log 2>>{d}/stderr.log\n"
-                    "rc=$?\n"
+                    # Tag each line with its stream; the pipeline ends only when
+                    # both taggers have written everything
+                    "tag() { local l; while IFS= read -r l || [[ -n $l ]]; do printf '%s %s\\n' \"$1\" \"$l\"; done; }\n"
+                    f"{{ {{ {run_line}; echo $? >{d}/rc; }} 2>&1 1>&3 3>&- | tag e >>{d}/output.log; }} 3>&1 | tag o >>{d}/output.log\n"
+                    f"rc=$(cat {d}/rc 2>/dev/null || echo 1)\n"
                     f"echo \"$rc\" > {d}/exitcode.tmp && mv {d}/exitcode.tmp {d}/exitcode\n"
                     "exit $rc\n"
                 )
@@ -347,15 +353,26 @@ class Plugin:
             return {"ok": False, "error": str(e)}
 
     @staticmethod
-    def _read_tail(path: str, limit: int = 200_000) -> str:
+    def _read_tagged_tail(path: str, limit: int = 200_000) -> list:
+        """The end of an app job's output.log, as [stream, line] pairs."""
         try:
             with open(path, "rb") as f:
                 f.seek(0, os.SEEK_END)
                 size = f.tell()
                 f.seek(max(0, size - limit))
-                return f.read().decode(errors="replace")
+                text = f.read().decode(errors="replace")
         except FileNotFoundError:
-            return ""
+            return []
+        lines = text.splitlines(keepends=True)
+        if size > limit and lines:
+            lines.pop(0)  # cut in the middle
+        out = []
+        for line in lines:
+            if line[:2] in ("o ", "e "):
+                out.append([line[0], line[2:]])
+            else:
+                out.append(["o", line])
+        return out
 
     @staticmethod
     def _kill_tree(pid: int) -> None:
@@ -389,20 +406,22 @@ class Plugin:
 
         MAX_LINES = 5000
 
-        async def read_stream(stream, lines, label):
+        lines = job["output"]
+
+        async def read_stream(stream, tag, label):
             while True:
                 line = await stream.readline()
                 if not line:
                     break
                 decoded = line.decode(errors="replace")
-                lines.append(decoded)
+                lines.append([tag, decoded])
                 if len(lines) > MAX_LINES:
                     del lines[:len(lines) - MAX_LINES]
                 decky.logger.info(f"[job:{job_id}:{label}] {decoded.rstrip()}")
 
         await asyncio.gather(
-            read_stream(proc.stdout, job["stdout"], "out"),
-            read_stream(proc.stderr, job["stderr"], "err"),
+            read_stream(proc.stdout, "o", "out"),
+            read_stream(proc.stderr, "e", "err"),
         )
         await proc.wait()
         job["returncode"] = proc.returncode
@@ -429,15 +448,13 @@ class Plugin:
                 "done": rc is not None,
                 "started": os.path.exists(os.path.join(d, "pid")),
                 "returncode": rc,
-                "stdout": self._read_tail(os.path.join(d, "stdout.log")),
-                "stderr": self._read_tail(os.path.join(d, "stderr.log")),
+                "output": self._read_tagged_tail(os.path.join(d, "output.log")),
             }
         return {
             "ok": True,
             "done": job["done"],
             "returncode": job["returncode"],
-            "stdout": "".join(job["stdout"]),
-            "stderr": "".join(job["stderr"]),
+            "output": list(job["output"]),
         }
 
     async def cleanup_job(self, job_id: str):

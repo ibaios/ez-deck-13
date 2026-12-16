@@ -352,11 +352,14 @@ interface LibraryTarget {
 const registryUpdateListeners = new Set<() => void>();
 function notifyRegistryUpdate(): void { registryUpdateListeners.forEach(cb => { try { cb(); } catch (e) { reportError("core", e, "registryListener"); } }); }
 
+// One line of installer output, from stdout ('o') or stderr ('e')
+type OutputLine = ['o' | 'e', string];
+
 // Module-level install progress (survives popup close/reopen)
 interface InstallProgress {
   phase: 'downloading' | 'checksum' | 'running' | 'done';
   result?: InstallResult;
-  liveOutput?: string;
+  liveOutput?: OutputLine[];
   jobId?: string;
   checksum?: { expected: string; actual: string };
   downloaded?: { bytes: number; total: number | null };
@@ -862,6 +865,23 @@ interface InstallResult {
   errorMsg?: string;
 }
 
+// Installer output, in arrival order: stderr lines dimmed in amber, so the
+// script's own messages (stdout) stand out
+const STDOUT_COLOR = "rgba(255,255,255,0.85)";
+const STDERR_COLOR = "rgba(255,183,77,0.55)";
+function OutputText({ lines }: { lines: OutputLine[] }) {
+  // Consecutive lines from the same stream go in one span
+  const groups: OutputLine[] = [];
+  for (const [stream, text] of lines) {
+    const last = groups[groups.length - 1];
+    if (last && last[0] === stream) last[1] += text;
+    else groups.push([stream, text]);
+  }
+  return <>{groups.map(([stream, text], i) => (
+    <span key={i} style={stream === 'e' ? { color: STDERR_COLOR } : undefined}>{text}</span>
+  ))}</>;
+}
+
 function LoadingBar({ label }: { label: string }) {
   return (
     <div style={{ marginBottom: "8px" }}>
@@ -922,7 +942,7 @@ async function installRomPatch(steamId: string, gameId: string, installer: Insta
     setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Ez da jokoaren ROMa aurkitu. Adabakiak EmuDeck-eko ROMetan bakarrik instala daitezke.` } });
     return;
   }
-  setInstallProgress(steamId, { phase: 'running', liveOutput: '' });
+  setInstallProgress(steamId, { phase: 'running', liveOutput: [] });
   const prev = loadRomInstalls()[steamId];
   type PatchResult = { ok: boolean; method?: 'soft' | 'hard'; patchFile?: string; crc32?: string; log?: string; error?: string; undone?: boolean };
   let res: PatchResult;
@@ -936,7 +956,7 @@ async function installRomPatch(steamId: string, gameId: string, installer: Insta
   }
   // Too late to cancel: the ROM is already changed, record what happened
   if (cancelFlags.get(steamId)) cancelFlags.delete(steamId);
-  const log = res?.log ?? '';
+  const log: OutputLine[] = res?.log ? [['o', res.log]] : [];
   if (!res?.ok) {
     if (res?.undone) {
       // The previous translation was removed before the new one failed
@@ -944,7 +964,7 @@ async function installRomPatch(steamId: string, gameId: string, installer: Insta
       uninstallTranslation(steamId);
     }
     setInstallProgress(steamId, { phase: 'done', liveOutput: log, result: { success: false,
-      errorMsg: `[ADABAKIA] ${res?.error || 'Errore ezezaguna'}${res?.undone ? '\nAurreko itzulpena kendu da.' : ''}\nROMa: ${ed.rom.romPath}${log ? `\n\n${log}` : ''}` } });
+      errorMsg: `[ADABAKIA] ${res?.error || 'Errore ezezaguna'}${res?.undone ? '\nAurreko itzulpena kendu da.' : ''}\nROMa: ${ed.rom.romPath}` } });
     return;
   }
   saveRomInstall(steamId, { gameId, romPath: ed.rom.romPath, method: res.method === 'hard' ? 'hard' : 'soft',
@@ -1083,7 +1103,7 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
       isProton = /\.exe$/i.test(filename);
     }
 
-    setInstallProgress(steamId, { phase: 'running', liveOutput: '' });
+    setInstallProgress(steamId, { phase: 'running', liveOutput: [] });
 
     // GUI installers go through Steam so gamescope shows their window in Gaming Mode
     const viaSteam = kind === 'app' && canLaunchViaSteam();
@@ -1102,7 +1122,7 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
         return;
       }
       jobId = prep.job_id!;
-      setInstallProgress(steamId, { phase: 'running', liveOutput: '', jobId });
+      setInstallProgress(steamId, { phase: 'running', liveOutput: [], jobId });
       try {
         launch = isProton
           // Steam runs the .exe through Proton; our wrapper wraps Steam's command line
@@ -1134,12 +1154,17 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
     while (true) {
       await new Promise<void>(r => setTimeout(r, 1000));
       if (checkCancelled(steamId)) { call<[string], { ok: boolean }>("cancel_job", jobId).catch(() => {}); break; }
-      const status = await call<[string], { ok: boolean; done: boolean; started?: boolean; returncode?: number | null; stdout?: string; stderr?: string; error?: string }>("get_job_status", jobId);
+      const status = await call<[string], { ok: boolean; done: boolean; started?: boolean; returncode?: number | null; output?: OutputLine[]; error?: string }>("get_job_status", jobId);
       if (checkCancelled(steamId)) { call<[string], { ok: boolean }>("cancel_job", jobId).catch(() => {}); break; }
       if (!status.ok) {
         setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${status.error}` } });
         break;
       }
+      const MAX_OUTPUT_LINES = 2000;
+      const output = status.output ?? [];
+      const liveOutput: OutputLine[] = output.length > MAX_OUTPUT_LINES
+        ? [['o', '(...)\n'], ...output.slice(-MAX_OUTPUT_LINES)]
+        : output;
       if (launch && !status.done) {
         // Steam never ran the wrapper script
         // (Proton may first need to be downloaded / set up by Steam: allow longer)
@@ -1152,13 +1177,10 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
         // Steam says it stopped, but no exit code was written (killed / crashed)
         if (launch.stopped && ++stoppedPolls >= 3) {
           call<[string], { ok: boolean }>("cancel_job", jobId).catch(() => {});
-          setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] Instalatzailea itxi egin da emaitzarik eman gabe.\n\n${[status.stdout, status.stderr].filter(Boolean).join('\n--- stderr ---\n')}` } });
+          setInstallProgress(steamId, { phase: 'done', liveOutput, result: { success: false, errorMsg: `[EXEKUZIOA] Instalatzailea itxi egin da emaitzarik eman gabe.` } });
           break;
         }
       }
-      const rawOutput = [status.stdout, status.stderr].filter(Boolean).join('\n--- stderr ---\n');
-      const MAX_OUTPUT = 100000;
-      const liveOutput = rawOutput.length > MAX_OUTPUT ? '(...)\n' + rawOutput.slice(-MAX_OUTPUT) : rawOutput;
       if (!status.done) {
         setInstallProgress(steamId, { phase: 'running', liveOutput, jobId });
         continue;
@@ -1185,7 +1207,7 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
         result: {
           success: returnCode === 0,
           postInstallInstructions: installer.postInstallInstructions,
-          errorMsg: returnCode !== 0 ? `[EXEKUZIOA] Komandoak ${returnCode} itzuli du.\nKomandoa: ${command}\n\n${liveOutput}` : undefined,
+          errorMsg: returnCode !== 0 ? `[EXEKUZIOA] Komandoak ${returnCode} itzuli du.\nKomandoa: ${command}` : undefined,
         },
       });
       break;
@@ -1239,7 +1261,7 @@ function InstallPopup({ game, steamId, onClose }: {
   const getPhase = (): InstallPhase => installProgress.get(steamId)?.phase ?? 'idle';
   const [phase, setPhase] = useState<InstallPhase>(getPhase);
   const [result, setResult] = useState<InstallResult | null>(() => installProgress.get(steamId)?.result ?? null);
-  const [liveOutput, setLiveOutput] = useState<string>(() => installProgress.get(steamId)?.liveOutput ?? '');
+  const [liveOutput, setLiveOutput] = useState<OutputLine[]>(() => installProgress.get(steamId)?.liveOutput ?? []);
   const [showSlowMsg, setShowSlowMsg] = useState<boolean>(() => {
     const p = installProgress.get(steamId)?.phase;
     return p === 'downloading' || p === 'running';
@@ -1272,7 +1294,7 @@ function InstallPopup({ game, steamId, onClose }: {
       const progress = installProgress.get(steamId);
       setPhase(progress?.phase ?? 'idle');
       setResult(progress?.result ?? null);
-      setLiveOutput(progress?.liveOutput ?? '');
+      setLiveOutput(progress?.liveOutput ?? []);
       setChecksumInfo(progress?.checksum ?? null);
       setDownloaded(progress?.downloaded);
       if (!progress) setCancelling(false);
@@ -1483,13 +1505,13 @@ function InstallPopup({ game, steamId, onClose }: {
                       background: "rgba(255,255,255,0.05)",
                       borderRadius: "4px",
                       fontSize: "0.72em",
-                      color: "rgba(255,255,255,0.7)",
+                      color: STDOUT_COLOR,
                       whiteSpace: "pre-wrap",
                       wordBreak: "break-all",
                       maxHeight: "180px",
                       overflowY: "auto",
                     }}>
-                      {liveOutput || "Ez dago irteerarik oraindik..."}
+                      {liveOutput.length ? <OutputText lines={liveOutput} /> : "Ez dago irteerarik oraindik..."}
                     </pre>
                   )}
                 </>
@@ -1567,6 +1589,20 @@ function InstallPopup({ game, steamId, onClose }: {
                       wordBreak: "break-all",
                     }}>
                       {result.errorMsg}
+                    </pre>
+                  )}
+                  {!result.success && liveOutput.length > 0 && (
+                    <pre style={{
+                      margin: "8px 0 0",
+                      padding: "8px 10px",
+                      background: "rgba(255,255,255,0.05)",
+                      borderRadius: "4px",
+                      fontSize: "0.72em",
+                      color: STDOUT_COLOR,
+                      whiteSpace: "pre-wrap",
+                      wordBreak: "break-all",
+                    }}>
+                      <OutputText lines={liveOutput} />
                     </pre>
                   )}
                   <div style={{ marginTop: "12px", display: "flex", justifyContent: "flex-end" }}>

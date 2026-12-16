@@ -1641,6 +1641,22 @@ const optionBoxStyle = {
     padding: "14px 16px",
     borderRadius: "4px",
 };
+// Installer output, in arrival order: stderr lines dimmed in amber, so the
+// script's own messages (stdout) stand out
+const STDOUT_COLOR = "rgba(255,255,255,0.85)";
+const STDERR_COLOR = "rgba(255,183,77,0.55)";
+function OutputText({ lines }) {
+    // Consecutive lines from the same stream go in one span
+    const groups = [];
+    for (const [stream, text] of lines) {
+        const last = groups[groups.length - 1];
+        if (last && last[0] === stream)
+            last[1] += text;
+        else
+            groups.push([stream, text]);
+    }
+    return SP_JSX.jsx(SP_JSX.Fragment, { children: groups.map(([stream, text], i) => (SP_JSX.jsx("span", { style: stream === 'e' ? { color: STDERR_COLOR } : undefined, children: text }, i))) });
+}
 function LoadingBar({ label }) {
     return (SP_JSX.jsxs("div", { style: { marginBottom: "8px" }, children: [SP_JSX.jsx("style", { children: `
         @keyframes ezdeck-bar {
@@ -1692,7 +1708,7 @@ async function installRomPatch(steamId, gameId, installer, patchPath) {
         setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Ez da jokoaren ROMa aurkitu. Adabakiak EmuDeck-eko ROMetan bakarrik instala daitezke.` } });
         return;
     }
-    setInstallProgress(steamId, { phase: 'running', liveOutput: '' });
+    setInstallProgress(steamId, { phase: 'running', liveOutput: [] });
     const prev = loadRomInstalls()[steamId];
     let res;
     try {
@@ -1704,7 +1720,7 @@ async function installRomPatch(steamId, gameId, installer, patchPath) {
     // Too late to cancel: the ROM is already changed, record what happened
     if (cancelFlags.get(steamId))
         cancelFlags.delete(steamId);
-    const log = res?.log ?? '';
+    const log = res?.log ? [['o', res.log]] : [];
     if (!res?.ok) {
         if (res?.undone) {
             // The previous translation was removed before the new one failed
@@ -1712,7 +1728,7 @@ async function installRomPatch(steamId, gameId, installer, patchPath) {
             uninstallTranslation(steamId);
         }
         setInstallProgress(steamId, { phase: 'done', liveOutput: log, result: { success: false,
-                errorMsg: `[ADABAKIA] ${res?.error || 'Errore ezezaguna'}${res?.undone ? '\nAurreko itzulpena kendu da.' : ''}\nROMa: ${ed.rom.romPath}${log ? `\n\n${log}` : ''}` } });
+                errorMsg: `[ADABAKIA] ${res?.error || 'Errore ezezaguna'}${res?.undone ? '\nAurreko itzulpena kendu da.' : ''}\nROMa: ${ed.rom.romPath}` } });
         return;
     }
     saveRomInstall(steamId, { gameId, romPath: ed.rom.romPath, method: res.method === 'hard' ? 'hard' : 'soft',
@@ -1861,7 +1877,7 @@ async function startInstaller(installer, steamId, gameId) {
             command = `'${localPath.replace(/'/g, `'\\''`)}'`; // shell-quoted, for start_command
             isProton = /\.exe$/i.test(filename);
         }
-        setInstallProgress(steamId, { phase: 'running', liveOutput: '' });
+        setInstallProgress(steamId, { phase: 'running', liveOutput: [] });
         // GUI installers go through Steam so gamescope shows their window in Gaming Mode
         const viaSteam = kind === 'app' && canLaunchViaSteam();
         let jobId;
@@ -1881,7 +1897,7 @@ async function startInstaller(installer, steamId, gameId) {
                 return;
             }
             jobId = prep.job_id;
-            setInstallProgress(steamId, { phase: 'running', liveOutput: '', jobId });
+            setInstallProgress(steamId, { phase: 'running', liveOutput: [], jobId });
             try {
                 launch = isProton
                     // Steam runs the .exe through Proton; our wrapper wraps Steam's command line
@@ -1928,6 +1944,11 @@ async function startInstaller(installer, steamId, gameId) {
                 setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] ${status.error}` } });
                 break;
             }
+            const MAX_OUTPUT_LINES = 2000;
+            const output = status.output ?? [];
+            const liveOutput = output.length > MAX_OUTPUT_LINES
+                ? [['o', '(...)\n'], ...output.slice(-MAX_OUTPUT_LINES)]
+                : output;
             if (launch && !status.done) {
                 // Steam never ran the wrapper script
                 // (Proton may first need to be downloaded / set up by Steam: allow longer)
@@ -1940,13 +1961,10 @@ async function startInstaller(installer, steamId, gameId) {
                 // Steam says it stopped, but no exit code was written (killed / crashed)
                 if (launch.stopped && ++stoppedPolls >= 3) {
                     call("cancel_job", jobId).catch(() => { });
-                    setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[EXEKUZIOA] Instalatzailea itxi egin da emaitzarik eman gabe.\n\n${[status.stdout, status.stderr].filter(Boolean).join('\n--- stderr ---\n')}` } });
+                    setInstallProgress(steamId, { phase: 'done', liveOutput, result: { success: false, errorMsg: `[EXEKUZIOA] Instalatzailea itxi egin da emaitzarik eman gabe.` } });
                     break;
                 }
             }
-            const rawOutput = [status.stdout, status.stderr].filter(Boolean).join('\n--- stderr ---\n');
-            const MAX_OUTPUT = 100000;
-            const liveOutput = rawOutput.length > MAX_OUTPUT ? '(...)\n' + rawOutput.slice(-MAX_OUTPUT) : rawOutput;
             if (!status.done) {
                 setInstallProgress(steamId, { phase: 'running', liveOutput, jobId });
                 continue;
@@ -1973,7 +1991,7 @@ async function startInstaller(installer, steamId, gameId) {
                 result: {
                     success: returnCode === 0,
                     postInstallInstructions: installer.postInstallInstructions,
-                    errorMsg: returnCode !== 0 ? `[EXEKUZIOA] Komandoak ${returnCode} itzuli du.\nKomandoa: ${command}\n\n${liveOutput}` : undefined,
+                    errorMsg: returnCode !== 0 ? `[EXEKUZIOA] Komandoak ${returnCode} itzuli du.\nKomandoa: ${command}` : undefined,
                 },
             });
             break;
@@ -2025,7 +2043,7 @@ function InstallPopup({ game, steamId, onClose }) {
     const getPhase = () => installProgress.get(steamId)?.phase ?? 'idle';
     const [phase, setPhase] = SP_REACT.useState(getPhase);
     const [result, setResult] = SP_REACT.useState(() => installProgress.get(steamId)?.result ?? null);
-    const [liveOutput, setLiveOutput] = SP_REACT.useState(() => installProgress.get(steamId)?.liveOutput ?? '');
+    const [liveOutput, setLiveOutput] = SP_REACT.useState(() => installProgress.get(steamId)?.liveOutput ?? []);
     const [showSlowMsg, setShowSlowMsg] = SP_REACT.useState(() => {
         const p = installProgress.get(steamId)?.phase;
         return p === 'downloading' || p === 'running';
@@ -2057,7 +2075,7 @@ function InstallPopup({ game, steamId, onClose }) {
             const progress = installProgress.get(steamId);
             setPhase(progress?.phase ?? 'idle');
             setResult(progress?.result ?? null);
-            setLiveOutput(progress?.liveOutput ?? '');
+            setLiveOutput(progress?.liveOutput ?? []);
             setChecksumInfo(progress?.checksum ?? null);
             setDownloaded(progress?.downloaded);
             if (!progress)
@@ -2150,12 +2168,12 @@ function InstallPopup({ game, steamId, onClose }) {
                                             background: "rgba(255,255,255,0.05)",
                                             borderRadius: "4px",
                                             fontSize: "0.72em",
-                                            color: "rgba(255,255,255,0.7)",
+                                            color: STDOUT_COLOR,
                                             whiteSpace: "pre-wrap",
                                             wordBreak: "break-all",
                                             maxHeight: "180px",
                                             overflowY: "auto",
-                                        }, children: liveOutput || "Ez dago irteerarik oraindik..." }))] })), phase === 'checksum' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px", fontSize: "1em", fontWeight: "bold", color: "#ff9800" }, children: "Deskargatutako fitxategia ez dator bat espero zenarekin" }), SP_JSX.jsx("p", { style: { margin: "0 0 10px", opacity: 0.85, fontSize: "0.9em" }, children: "Baliteke deskarga hondatuta egotea, edo fitxategia zerbitzarian aldatu izana. Berriro saia zaitezke, edo instalazioarekin jarraitu hala ere (zure ardurapean)." }), checksumInfo && (SP_JSX.jsx("pre", { style: {
+                                        }, children: liveOutput.length ? SP_JSX.jsx(OutputText, { lines: liveOutput }) : "Ez dago irteerarik oraindik..." }))] })), phase === 'checksum' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px", fontSize: "1em", fontWeight: "bold", color: "#ff9800" }, children: "Deskargatutako fitxategia ez dator bat espero zenarekin" }), SP_JSX.jsx("p", { style: { margin: "0 0 10px", opacity: 0.85, fontSize: "0.9em" }, children: "Baliteke deskarga hondatuta egotea, edo fitxategia zerbitzarian aldatu izana. Berriro saia zaitezke, edo instalazioarekin jarraitu hala ere (zure ardurapean)." }), checksumInfo && (SP_JSX.jsx("pre", { style: {
                                             margin: "0 0 12px",
                                             padding: "8px 10px",
                                             background: "rgba(255,255,255,0.05)",
@@ -2184,7 +2202,16 @@ function InstallPopup({ game, steamId, onClose }) {
                                             color: "#f44336",
                                             whiteSpace: "pre-wrap",
                                             wordBreak: "break-all",
-                                        }, children: result.errorMsg })), SP_JSX.jsx("div", { style: { marginTop: "12px", display: "flex", justifyContent: "flex-end" }, children: SP_JSX.jsx(DFL.DialogButton, { ref: closeBtnRef, className: "ez13-nav ez13-small-btn", preferredFocus: true, onClick: onClose, style: smallBtnStyle, children: "Itxi" }) })] })), phase === 'idle' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [registryEntry?.state !== 'installed' && registryEntry?.state !== 'updateAvailable' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px" }, children: "Instalatu itzulpena jokoa euskaraz erabili ahal izateko." }), SP_JSX.jsx("p", { style: { margin: "0 0 16px", opacity: 0.8, fontSize: "0.9em" }, children: "Itzulpena automatikoki instala dezakezu ondorengo instalazio aukeren bitartez." })] })), SP_JSX.jsx("style", { children: actionBtnCss }), canUninstall && (SP_JSX.jsx("div", { style: { display: "flex", justifyContent: "center", marginBottom: "16px" }, children: SP_JSX.jsxs("div", { style: {
+                                        }, children: result.errorMsg })), !result.success && liveOutput.length > 0 && (SP_JSX.jsx("pre", { style: {
+                                            margin: "8px 0 0",
+                                            padding: "8px 10px",
+                                            background: "rgba(255,255,255,0.05)",
+                                            borderRadius: "4px",
+                                            fontSize: "0.72em",
+                                            color: STDOUT_COLOR,
+                                            whiteSpace: "pre-wrap",
+                                            wordBreak: "break-all",
+                                        }, children: SP_JSX.jsx(OutputText, { lines: liveOutput }) })), SP_JSX.jsx("div", { style: { marginTop: "12px", display: "flex", justifyContent: "flex-end" }, children: SP_JSX.jsx(DFL.DialogButton, { ref: closeBtnRef, className: "ez13-nav ez13-small-btn", preferredFocus: true, onClick: onClose, style: smallBtnStyle, children: "Itxi" }) })] })), phase === 'idle' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [registryEntry?.state !== 'installed' && registryEntry?.state !== 'updateAvailable' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px" }, children: "Instalatu itzulpena jokoa euskaraz erabili ahal izateko." }), SP_JSX.jsx("p", { style: { margin: "0 0 16px", opacity: 0.8, fontSize: "0.9em" }, children: "Itzulpena automatikoki instala dezakezu ondorengo instalazio aukeren bitartez." })] })), SP_JSX.jsx("style", { children: actionBtnCss }), canUninstall && (SP_JSX.jsx("div", { style: { display: "flex", justifyContent: "center", marginBottom: "16px" }, children: SP_JSX.jsxs("div", { style: {
                                                 ...optionBoxStyle,
                                                 borderTop: `1px solid ${redBorder}`,
                                                 boxShadow: "0 2px 12px rgba(244, 67, 54, 0.12)",
