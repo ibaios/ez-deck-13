@@ -237,21 +237,29 @@
                 "label": "Instalatu gaztelania ordezkatuta",
                 "description": "Ordezkatu gaztelaniazko bertsioa",
                 "url": "https://ibaios.eus/itzulpenak/obradinn/obra-dinn-eu.sh",
-                "checksum": "3f9786d195c369ca388b2375d586cbaa3a5f6aad063a55aa8ac631e1c1bb6827",
-                "command": "bash ./obra-dinn-eu.sh es $(gamedir)",
-                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+                "checksum": "d9fb41876420356816e6b1bb8a04c25dcdb06161e6bbe722ab39a649a03e7038",
+                "command": "./obra-dinn-eu.sh es $(store) $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
             },
             {
                 "type": "shell",
                 "label": "Instalatu frantsesa ordezkatuta",
                 "description": "Ordezkatu frantsesezko bertsioa",
                 "url": "https://ibaios.eus/itzulpenak/obradinn/obra-dinn-eu.sh",
-                "checksum": "3f9786d195c369ca388b2375d586cbaa3a5f6aad063a55aa8ac631e1c1bb6827",
-                "command": "bash ./obra-dinn-eu.sh fr $(gamedir)",
-                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+                "checksum": "d9fb41876420356816e6b1bb8a04c25dcdb06161e6bbe722ab39a649a03e7038",
+                "command": "./obra-dinn-eu.sh fr $(store) $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
             }
         ],
-        "lastUpdated": "2026-03-11",
+        "lastUpdated": "2026-12-17",
         "id": "steam:653530"
     },
     {
@@ -313,39 +321,55 @@
                 "label": "Instalatu gaztelania ordezkatuta",
                 "description": "Ordezkatu gaztelaniazko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
                 "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
-                "checksum": "4fbb7b8d2054c017b5ea42d3f46f1dd51f2e084c18988d30010cd15e9c132282",
-                "command": "bash ./signalis-eu.sh es true false $(gamedir)",
-                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+                "checksum": "0aa5bb1415f185e6368603c74a4fa13167bd73c1e80e8e3e77b9d43f0784b4ed",
+                "command": "./signalis-eu.sh es true $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
             },
             {
                 "type": "shell",
                 "label": "Instalatu frantsesa ordezkatuta",
                 "description": "Ordezkatu frantsesezko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
                 "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
-                "checksum": "4fbb7b8d2054c017b5ea42d3f46f1dd51f2e084c18988d30010cd15e9c132282",
-                "command": "bash ./signalis-eu.sh fr true false $(gamedir)",
-                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+                "checksum": "0aa5bb1415f185e6368603c74a4fa13167bd73c1e80e8e3e77b9d43f0784b4ed",
+                "command": "./signalis-eu.sh fr true $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
             },
             {
                 "type": "shell",
                 "label": "Instalatu gaztelania ordezkatuta (bizkorra)",
                 "description": "Ordezkatu gaztelaniazko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
                 "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
-                "checksum": "4fbb7b8d2054c017b5ea42d3f46f1dd51f2e084c18988d30010cd15e9c132282",
-                "command": "bash ./signalis-eu.sh es false false $(gamedir)",
-                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+                "checksum": "0aa5bb1415f185e6368603c74a4fa13167bd73c1e80e8e3e77b9d43f0784b4ed",
+                "command": "./signalis-eu.sh es false $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
             },
             {
                 "type": "shell",
                 "label": "Instalatu frantsesa ordezkatuta (bizkorra)",
                 "description": "Ordezkatu frantsesezko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
                 "url": "https://ibaios.eus/itzulpenak/signalis/signalis-eu.sh",
-                "checksum": "4fbb7b8d2054c017b5ea42d3f46f1dd51f2e084c18988d30010cd15e9c132282",
-                "command": "bash ./signalis-eu.sh fr false false $(gamedir)",
-                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+                "checksum": "0aa5bb1415f185e6368603c74a4fa13167bd73c1e80e8e3e77b9d43f0784b4ed",
+                "command": "./signalis-eu.sh fr false $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
             }
         ],
-        "lastUpdated": "2026-03-11",
+        "lastUpdated": "2026-12-17",
         "id": "steam:1262350"
     },
     {
@@ -367,39 +391,55 @@
                 "label": "Instalatu gaztelania ordezkatuta",
                 "description": "Ordezkatu gaztelaniazko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
                 "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
-                "checksum": "46acc365dd4098b2165dedc0b9cecb3b19c99abf6661a7a36e275c4b1232af3f",
-                "command": "bash ./tunic-eu.sh es true $(gamedir)",
-                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+                "checksum": "424c3f59c8d5fc9f52ab14d893e64f48e712b6d4839ef47107a07d24742f0d92",
+                "command": "./tunic-eu.sh es true $(store) $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
             },
             {
                 "type": "shell",
                 "label": "Instalatu frantsesa ordezkatuta",
                 "description": "Ordezkatu frantsesezko bertsioa eta konprimatu (motelagoa da, baina leku gutxiago hartzen du)",
                 "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
-                "checksum": "46acc365dd4098b2165dedc0b9cecb3b19c99abf6661a7a36e275c4b1232af3f",
-                "command": "bash ./tunic-eu.sh fr true $(gamedir)",
-                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+                "checksum": "424c3f59c8d5fc9f52ab14d893e64f48e712b6d4839ef47107a07d24742f0d92",
+                "command": "./tunic-eu.sh fr true $(store) $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
             },
             {
                 "type": "shell",
                 "label": "Instalatu gaztelania ordezkatuta (bizkorra)",
                 "description": "Ordezkatu gaztelaniazko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
                 "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
-                "checksum": "46acc365dd4098b2165dedc0b9cecb3b19c99abf6661a7a36e275c4b1232af3f",
-                "command": "bash ./tunic-eu.sh es false $(gamedir)",
-                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+                "checksum": "424c3f59c8d5fc9f52ab14d893e64f48e712b6d4839ef47107a07d24742f0d92",
+                "command": "./tunic-eu.sh es false $(store) $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
             },
             {
                 "type": "shell",
                 "label": "Instalatu frantsesa ordezkatuta (bizkorra)",
                 "description": "Ordezkatu frantsesezko bertsioa, konprimatu gabe (bizkorragoa da, baina leku gehiago hartzen du)",
                 "url": "https://ibaios.eus/itzulpenak/tunic/tunic-eu.sh",
-                "checksum": "46acc365dd4098b2165dedc0b9cecb3b19c99abf6661a7a36e275c4b1232af3f",
-                "command": "bash ./tunic-eu.sh fr false $(gamedir)",
-                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+                "checksum": "424c3f59c8d5fc9f52ab14d893e64f48e712b6d4839ef47107a07d24742f0d92",
+                "command": "./tunic-eu.sh fr false $(store) $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
             }
         ],
-        "lastUpdated": "2026-12-02",
+        "lastUpdated": "2026-12-16",
         "id": "steam:553420"
     },
     {
@@ -506,21 +546,29 @@
                 "label": "Instalatu gaztelania ordezkatuta",
                 "description": "Ordezkatu gaztelaniazko bertsioa",
                 "url": "https://ibaios.eus/itzulpenak/untitledgoosegame/untitled-goose-game-eu.sh",
-                "checksum": "d9ddca8cd9c1cf0dac92a830e4900ceb92356bd8d7114e8403aa0a391ae7235c",
-                "command": "bash ./untitled-goose-game-eu.sh es $(gamedir)",
-                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+                "checksum": "946993e4e14b3cfa79bd49f1b1f87ca3c48de401e3894ed59f5add82599ce80f",
+                "command": "./untitled-goose-game-eu.sh es $(store) $(gamedir)",
+                "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
             },
             {
                 "type": "shell",
                 "label": "Instalatu frantsesa ordezkatuta",
                 "description": "Ordezkatu frantsesezko bertsioa",
                 "url": "https://ibaios.eus/itzulpenak/untitledgoosegame/untitled-goose-game-eu.sh",
-                "checksum": "d9ddca8cd9c1cf0dac92a830e4900ceb92356bd8d7114e8403aa0a391ae7235c",
-                "command": "bash ./untitled-goose-game-eu.sh fr $(gamedir)",
-                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu."
+                "checksum": "946993e4e14b3cfa79bd49f1b1f87ca3c48de401e3894ed59f5add82599ce80f",
+                "command": "./untitled-goose-game-eu.sh fr $(store) $(gamedir)",
+                "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
             }
         ],
-        "lastUpdated": "2026-03-11",
+        "lastUpdated": "2026-12-16",
         "id": "steam:837470"
     },
     {
@@ -584,28 +632,17 @@
                 "type": "shell",
                 "label": "Instalatu euskarazko itzulpena",
                 "description": "Gaztelaniazko bertsioa ordezkatuko du.",
-                "url": "https://ibaios.eus/itzulpenak/besteenak/alba/alba-eu-linux-x64.sh",
-                "checksum": "51124c1b44714dc43e899665d8fabcc88a436e7f4d36c7ad8e68d578699e6d3f",
-                "command": "bash ./alba-eu-linux-x64.sh $(gamedir)",
-                "postInstallInstructions": "Instalatu ondorengo argibideak dira hauek.",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/alba/alba-eu.sh",
+                "checksum": "6fc7343d30ee068f65b342dd8c10fb612c107f0fa7c6d03073a6c790ba6c9cfe",
+                "command": "./alba-eu.sh $(store) $(gamedir)",
+                "postInstallInstructions": "Itzulpena instalatu da. Gozatu!",
                 "platforms": [
-                    "linux-x64"
-                ]
-            },
-            {
-                "type": "shell",
-                "label": "Instalatu euskarazko itzulpena (Android)",
-                "description": "Gaztelaniazko bertsioa ordezkatuko du.",
-                "url": "https://ibaios.eus/itzulpenak/besteenak/alba/alba-eu-linux-arm64.sh",
-                "checksum": "c0892ca981aff2099b32a6b85442795066a93663af8b7f4e942dbe3522f6af22",
-                "command": "bash ./alba-eu-linux-arm64.sh $(gamedir)",
-                "postInstallInstructions": "Instalatu ondorengo argibideak dira hauek.",
-                "platforms": [
+                    "linux-x64",
                     "linux-arm64"
                 ]
             }
         ],
-        "lastUpdated": "2026-12-04",
+        "lastUpdated": "2026-12-17",
         "id": "steam:1337010"
     },
     {
@@ -820,8 +857,8 @@
                 "type": "shell",
                 "label": "Instalatu gaztelera ordezkatuta",
                 "description": "Ordezkatu gaztelerazko bertsioa",
-                "url": "https://github.com/josuigoa/itzulpenak/raw/refs/heads/main/fez/instalatzailea/fez_euskaraz_arm_linux",
-                "checksum": "b6e240c31f0c23b7ad229c1ead6f4d4ee7d1c9653ac5eeb4c93b8530c648d832",
+                "url": "https://github.com/josuigoa/itzulpenak/raw/refs/heads/main/fez/instalatzailea/fez_euskaraz_linux",
+                "checksum": "74b9a8cb41331482854e5948de8d02d6fc731b05ef1a4c2e2951c22f6af98a97",
                 "command": "./fez_euskaraz_linux $(gamedir) Gaztelera",
                 "postInstallInstructions": "Instalatu da. Gozatu!",
                 "platforms": [
@@ -865,7 +902,7 @@
                 ]
             }
         ],
-        "lastUpdated": "2026-12-15",
+        "lastUpdated": "2026-12-18",
         "id": "steam:224760"
     },
     {
@@ -1111,7 +1148,7 @@
                 "label": "Instalatu",
                 "description": "Instalazio arrunta.",
                 "url": "https://github.com/josuigoa/itzulpenak/raw/refs/heads/main/hidden_folks/instalatzailea/hidden_folks_euskaraz_linux",
-                "checksum": "45d8c1171b3d30ee7bd127c52017df647e8c1c0be3d65a932bfe2afca8df3fb9",
+                "checksum": "27bf347f04bcc2041c8cc6e35ec5fa5019b31953cd4ee5e4ce7f7d18b1546ee0",
                 "command": "./hidden_folks_euskaraz_linux $(gamedir)",
                 "postInstallInstructions": "Instalatu da. Gozatu!",
                 "platforms": [
@@ -1123,7 +1160,7 @@
                 "label": "Instalatu",
                 "description": "Instalazio arrunta.",
                 "url": "https://github.com/josuigoa/itzulpenak/raw/refs/heads/main/hidden_folks/instalatzailea/hidden_folks_euskaraz_arm_linux",
-                "checksum": "c594fa14aeb59e345c4838188d979669c172521a084d5085e8ec89a48cdf8c69",
+                "checksum": "0adf39ca2cb58b5a924a7df288654ae2696b59e8853b0a8f42b67fc965e699ab",
                 "command": "./hidden_folks_euskaraz_arm_linux $(gamedir)",
                 "postInstallInstructions": "Instalatu da. Gozatu!",
                 "platforms": [
@@ -1131,7 +1168,7 @@
                 ]
             }
         ],
-        "lastUpdated": "2026-12-15",
+        "lastUpdated": "2026-12-17",
         "id": "steam:435400"
     },
     {

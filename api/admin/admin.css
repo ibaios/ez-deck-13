@@ -689,7 +689,7 @@ td .hint { display: inline; margin-left: 4px; }
 .rank-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .rank-author { font-size: 0.8rem; color: var(--ink-soft); margin-left: 4px; }
 .rank-bar { display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--surface-2); overflow: hidden; }
-.rank-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+.rank-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
 .rank-value { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
 .rank-value b { font-family: var(--f-mono); font-size: 0.95rem; }
 .rank-value small { font-family: var(--f-mono); font-size: 0.74rem; color: var(--ink-soft); }
