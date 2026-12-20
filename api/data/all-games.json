@@ -858,7 +858,7 @@
                 "label": "Instalatu gaztelera ordezkatuta",
                 "description": "Ordezkatu gaztelerazko bertsioa",
                 "url": "https://github.com/josuigoa/itzulpenak/raw/refs/heads/main/fez/instalatzailea/fez_euskaraz_linux",
-                "checksum": "74b9a8cb41331482854e5948de8d02d6fc731b05ef1a4c2e2951c22f6af98a97",
+                "checksum": "987baf703df336c5ccf834cf0c986531ff73a250fd4dc0f63e52f76d27fcaccc",
                 "command": "./fez_euskaraz_linux $(gamedir) Gaztelera",
                 "postInstallInstructions": "Instalatu da. Gozatu!",
                 "platforms": [
@@ -870,7 +870,7 @@
                 "label": "Instalatu gaztelera ordezkatuta",
                 "description": "Ordezkatu gaztelerazko bertsioa",
                 "url": "https://github.com/josuigoa/itzulpenak/raw/refs/heads/main/fez/instalatzailea/fez_euskaraz_arm_linux",
-                "checksum": "b6e240c31f0c23b7ad229c1ead6f4d4ee7d1c9653ac5eeb4c93b8530c648d832",
+                "checksum": "230e1aa558d366b6ad22e5831064c742c94ea2560d23029ba751930d9310ae7b",
                 "command": "./fez_euskaraz_arm_linux $(gamedir) Gaztelera",
                 "postInstallInstructions": "Instalatu da. Gozatu!",
                 "platforms": [
@@ -882,7 +882,7 @@
                 "label": "Instalatu frantsesa ordezkatuta",
                 "description": "Ordezkatu frantsesezko bertsioa",
                 "url": "https://github.com/josuigoa/itzulpenak/raw/refs/heads/main/fez/instalatzailea/fez_euskaraz_linux",
-                "checksum": "74b9a8cb41331482854e5948de8d02d6fc731b05ef1a4c2e2951c22f6af98a97",
+                "checksum": "987baf703df336c5ccf834cf0c986531ff73a250fd4dc0f63e52f76d27fcaccc",
                 "command": "./fez_euskaraz_linux $(gamedir) Frantsesa",
                 "postInstallInstructions": "Instalatu da. Gozatu!",
                 "platforms": [
@@ -894,7 +894,7 @@
                 "label": "Instalatu frantsesa ordezkatuta",
                 "description": "Ordezkatu frantsesezko bertsioa",
                 "url": "https://github.com/josuigoa/itzulpenak/raw/refs/heads/main/fez/instalatzailea/fez_euskaraz_arm_linux",
-                "checksum": "b6e240c31f0c23b7ad229c1ead6f4d4ee7d1c9653ac5eeb4c93b8530c648d832",
+                "checksum": "230e1aa558d366b6ad22e5831064c742c94ea2560d23029ba751930d9310ae7b",
                 "command": "./fez_euskaraz_arm_linux $(gamedir) Frantsesa",
                 "postInstallInstructions": "Instalatu da. Gozatu!",
                 "platforms": [
@@ -902,7 +902,7 @@
                 ]
             }
         ],
-        "lastUpdated": "2026-12-18",
+        "lastUpdated": "2026-12-19",
         "id": "steam:224760"
     },
     {
@@ -1255,7 +1255,6 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": "steam:3638410",
         "storeIds": {
             "steam": "3638410"
         },
@@ -1263,10 +1262,11 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:3638410"
     },
     {
         "id": "steam:418240",
@@ -1455,7 +1455,6 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": "steam:3042010",
         "storeIds": {
             "steam": "3042010"
         },
@@ -1463,13 +1462,13 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:3042010"
     },
     {
-        "id": "steam:3041920",
         "storeIds": {
             "steam": "3041920"
         },
@@ -1477,13 +1476,13 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:3041920"
     },
     {
-        "id": "steam:2983040",
         "storeIds": {
             "steam": "2983040"
         },
@@ -1491,10 +1490,11 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:2983040"
     },
     {
         "id": "steam:413150",
@@ -1512,7 +1512,6 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": "steam:2983070",
         "storeIds": {
             "steam": "2983070"
         },
@@ -1520,10 +1519,11 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:2983070"
     },
     {
         "storeIds": {
@@ -1904,7 +1904,6 @@
         "id": "steam:609490"
     },
     {
-        "id": "steam:2485620",
         "storeIds": {
             "steam": "2485620"
         },
@@ -1912,13 +1911,13 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:2485620"
     },
     {
-        "id": "steam:2431330",
         "storeIds": {
             "steam": "2431330"
         },
@@ -1926,13 +1925,13 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:2431330"
     },
     {
-        "id": "steam:2431310",
         "storeIds": {
             "steam": "2431310"
         },
@@ -1940,13 +1939,13 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:2431310"
     },
     {
-        "id": "steam:2431320",
         "storeIds": {
             "steam": "2431320"
         },
@@ -1954,10 +1953,11 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
-        "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
+        "author": "DigiPen Europe-Bilbao",
+        "instructions": "",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:2431320"
     },
     {
         "id": "steam:1285020",
@@ -2007,7 +2007,6 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": "steam:2103070",
         "storeIds": {
             "steam": "2103070"
         },
@@ -2015,10 +2014,11 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:2103070"
     },
     {
         "id": "steam:3878360",
@@ -2080,7 +2080,6 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": "steam:2018490",
         "storeIds": {
             "steam": "2018490"
         },
@@ -2088,10 +2087,11 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:2018490"
     },
     {
         "id": "steam:1961260",
@@ -2125,7 +2125,6 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": "steam:1991570",
         "storeIds": {
             "steam": "1991570"
         },
@@ -2133,13 +2132,13 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:1991570"
     },
     {
-        "id": "steam:2076800",
         "storeIds": {
             "steam": "2076800"
         },
@@ -2147,13 +2146,13 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:2076800"
     },
     {
-        "id": "steam:1987120",
         "storeIds": {
             "steam": "1987120"
         },
@@ -2161,13 +2160,13 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
-        "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
+        "author": "DigiPen Europe-Bilbao",
+        "instructions": "",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:1987120"
     },
     {
-        "id": "steam:1981300",
         "storeIds": {
             "steam": "1981300"
         },
@@ -2175,13 +2174,13 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:1981300"
     },
     {
-        "id": "steam:2010170",
         "storeIds": {
             "steam": "2010170"
         },
@@ -2189,10 +2188,11 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:2010170"
     },
     {
         "id": "steam:753640",
@@ -2304,7 +2304,6 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": "steam:1667730",
         "storeIds": {
             "steam": "1667730"
         },
@@ -2312,10 +2311,11 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:1667730"
     },
     {
         "id": "steam:1270080",
@@ -2332,7 +2332,6 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": "steam:1639650",
         "storeIds": {
             "steam": "1639650"
         },
@@ -2340,10 +2339,11 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:1639650"
     },
     {
         "id": "steam:1520510",
@@ -2360,7 +2360,6 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": "steam:1346310",
         "storeIds": {
             "steam": "1346310"
         },
@@ -2368,10 +2367,11 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:1346310"
     },
     {
         "storeIds": {
@@ -2432,7 +2432,6 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": "steam:1323410",
         "storeIds": {
             "steam": "1323410"
         },
@@ -2440,10 +2439,11 @@
         "official": true,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "DigiPen Europe-Bilbao",
         "instructions": "Jokoak euskara ofizialki dakar: aukeratu euskara jokoaren hizkuntza-menuan.",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-20",
+        "id": "steam:1323410"
     },
     {
         "id": "steam:1210060",
@@ -3043,8 +3043,18 @@
         "demo": false,
         "author": "Lander Unzueta",
         "instructions": "",
-        "installers": [],
-        "lastUpdated": "2026-12-12",
+        "installers": [
+            {
+                "type": "patch",
+                "label": "Aplikatu itzulpena",
+                "description": "Aplikatu BPS adabakia.",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/sm64/sm64-eu.bps",
+                "checksum": "93be520360ec365615006db710399051d16f673a994ce0b77a52ba60525219e8",
+                "postInstallInstructions": "Itzulpena instalatu da. Gozatu!",
+                "byteOrder": "v64"
+            }
+        ],
+        "lastUpdated": "2026-12-20",
         "id": "n64:3ce60709"
     },
     {
@@ -3144,5 +3154,233 @@
         ],
         "lastUpdated": "2026-12-12",
         "id": "mastersystem:17a40e29"
+    },
+    {
+        "storeIds": {
+            "steam": "4842490"
+        },
+        "title": "Fleck & Grus",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "DigiPen Europe-Bilbao",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "steam:4842490"
+    },
+    {
+        "storeIds": {
+            "steam": "4598370"
+        },
+        "title": "ORUN",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "DigiPen Europe-Bilbao",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "steam:4598370"
+    },
+    {
+        "storeIds": {
+            "steam": "4598360"
+        },
+        "title": "Drop-Off Duty",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "DigiPen Europe-Bilbao",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "steam:4598360"
+    },
+    {
+        "storeIds": {
+            "steam": "411590"
+        },
+        "title": "The Rivers of Alice - Extended Version",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "TLR Games",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "steam:411590"
+    },
+    {
+        "storeIds": {
+            "steam": "1764390",
+            "gog": "1254183701",
+            "itchio": "710925"
+        },
+        "title": "BAD END THEATER",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "Basajaun Games",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "steam:1764390"
+    },
+    {
+        "storeIds": {
+            "itchio": "1805815"
+        },
+        "title": "Arima's Shadow",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "Ibai Baglietto",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "itchio:1805815"
+    },
+    {
+        "storeIds": {
+            "itchio": "2376307"
+        },
+        "title": "Arimen Gaua",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "Xabier Barcina Neiro",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "itchio:2376307"
+    },
+    {
+        "storeIds": {
+            "itchio": "2376309"
+        },
+        "title": "Azenarioa Abentura",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "Laurinchenchen",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "itchio:2376309"
+    },
+    {
+        "storeIds": {
+            "itchio": "2104329"
+        },
+        "title": "Clothes Line",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "Josune Amboage",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "itchio:2104329"
+    },
+    {
+        "storeIds": {
+            "itchio": "4408337"
+        },
+        "title": "Touhot!",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "Gaua Games",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "itchio:4408337"
+    },
+    {
+        "storeIds": {
+            "steam": "1534180"
+        },
+        "title": "Super Woden GP",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "Eneko Osaba",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "steam:1534180"
+    },
+    {
+        "storeIds": {
+            "itchio": "4404640"
+        },
+        "title": "Sokutogeri",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "Norbait",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "itchio:4404640"
+    },
+    {
+        "storeIds": {
+            "steam": "2124490",
+            "gog": "2051029707",
+            "epic": "c4dc308a1b69492aba4d47f7feaa1083"
+        },
+        "title": "SILENT HILL 2",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "zital",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "steam:2124490"
+    },
+    {
+        "storeIds": {
+            "itchio": "926107"
+        },
+        "title": "Project Soul",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "Ibai Baglietto",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "itchio:926107"
+    },
+    {
+        "storeIds": {
+            "itchio": "707251"
+        },
+        "title": "Pixel Wheels",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "Josu Igoa",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "itchio:707251"
+    },
+    {
+        "storeIds": {
+            "itchio": "710143"
+        },
+        "title": "Life Light",
+        "official": true,
+        "dlc": false,
+        "demo": false,
+        "author": "Ibai Baglietto",
+        "instructions": "",
+        "installers": [],
+        "lastUpdated": "2026-12-20",
+        "id": "itchio:710143"
     }
 ]
