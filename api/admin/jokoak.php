@@ -889,8 +889,8 @@ function addInstaller(data) {
         <div class="field pc-only">
           <label>Komandoa</label>
           <input type="text" name="installers[${idx}][command]" value="${escAttr(d.command||'')}"
-                 placeholder="bash ./script.sh es $(gamedir)/Data">
-          <p class="hint"><code>$(gamedir)</code>: jokoaren karpeta. Pluginak jokoaren benetako karpetarekin ordezkatzen du.<br><code>$(store)</code>: jokoa zein dendatan erosi den (<code>steam</code>, <code>gog</code>, <code>itchio</code> edo <code>epic</code>). Adb.: <code>bash ./script.sh $(store) $(gamedir)</code>.</p>
+                 placeholder="./script.sh $(store) $(gamedir)">
+          <p class="hint"><code>$(gamedir)</code>: jokoaren karpeta. Pluginak jokoaren benetako karpetarekin ordezkatzen du.<br><code>$(store)</code>: jokoa zein dendatan erosi den (<code>steam</code>, <code>gog</code>, <code>itchio</code> edo <code>epic</code>). Adb.: <code>./script.sh $(store) $(gamedir)</code>.</p>
         </div>
         <div class="field">
           <label>Instalatu ondorengo argibideak</label>
