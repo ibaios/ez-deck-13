@@ -146,7 +146,7 @@ $JSON = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HE
     <select id="f-author" aria-label="Egilea">
       <option value="">Egile guztiak</option>
     </select>
-    <label class="filter-check"><input type="checkbox" id="f-zero"> Deskargarik gabekoak ere</label>
+    <label class="filter-check"><input type="checkbox" id="f-zero"> Deskargarik gabekoak ere bai</label>
   </div>
   <p class="hint" id="f-summary" aria-live="polite"></p>
 </div>
