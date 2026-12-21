@@ -147,6 +147,7 @@ $f = $formTask ?? ['title' => '', 'description' => '', 'priority' => 'medium', '
     <a class="brand" href="jokoak.php">Ez Deck <span>13</span><small>admin</small></a>
     <ul>
       <li><a href="jokoak.php">Jokoak</a></li>
+      <li><a href="jarraipena.php">Jarraipena</a></li>
       <li><a href="hub.php">Hubak</a></li>
       <li><a href="instalazio-sortzailea.php">Script sortzailea</a></li>
       <li><a href="egitekoak.php" aria-current="page">Egitekoak</a></li>

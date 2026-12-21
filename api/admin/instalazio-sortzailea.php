@@ -16,6 +16,7 @@
         <a class="brand" href="jokoak.php">Ez Deck <span>13</span><small>admin</small></a>
         <ul>
           <li><a href="jokoak.php">Jokoak</a></li>
+          <li><a href="jarraipena.php">Jarraipena</a></li>
           <li><a href="hub.php">Hubak</a></li>
           <li><a href="instalazio-sortzailea.php" aria-current="page">Script sortzailea</a></li>
           <li><a href="egitekoak.php">Egitekoak</a></li>

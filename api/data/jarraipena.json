@@ -1,0 +1,279 @@
+{
+    "gba:5c61a844": {
+        "title": "Metroid - Zero Mission",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true,
+        "notes": "IPS adabakia dago, eta horrekin nahikoa da, badabil. BPS adabakia gomendagarria da, ROMaren bertsio ona daukala egiaztatzeko."
+    },
+    "mastersystem:17a40e29": {
+        "title": "Alex Kidd in Miracle World",
+        "notes": "Teorian IPS adabakiarekin funtzionatzeko sortu nuen, ez dut ikusi testurik jokoan oraindik.",
+        "ezDeckInstaller": true
+    },
+    "n64:32120c23": {
+        "title": "The Legend of Zelda - Ocarina of Time",
+        "testedSteamDeck": true,
+        "ezDeckInstaller": true,
+        "notes": "BPS adabakia dauka.",
+        "maintainer": "translator"
+    },
+    "n64:3ce60709": {
+        "title": "Super Mario 64",
+        "notes": "Jatorrian xdelta adabakia dauka, baina soft-patch erabiltzeko etab. BPS gomendatzen da. BPS adabakia sortu dut, nahiz eta dokumentazioan n64 bertsioa eskatzen den, eta errealitatean v64 (byte-swapped) rom bat eskatzen duen. Deckyko pluginarekin hau ez da arazoa hemendik aurrera. GEren zerbitzarira mugitu beharko litzateke.",
+        "testedSteamDeck": true,
+        "ezDeckInstaller": true
+    },
+    "nds:435f6bad": {
+        "title": "Dementium II",
+        "notes": "Jatorrian xdelta adabakiak zeuden, baina soft-patch erabiltzeko etab. BPS gomendatzen da. BPS adabakia sortu dut, baina ezin izan dut probatu NDSko hizkuntza ezin dudalako aldatu, eta menuan ez dauka hizkuntza aldatzeko aukera. Ondo badabil ere, GEren zerbitzarira mugitu beharko litzateke.",
+        "ezDeckInstaller": true
+    },
+    "nds:51bc6e56": {
+        "title": "George of the Jungle",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true,
+        "notes": "Jatorrian xdelta adabakiak zeuden, baina soft-patch erabiltzeko etab. BPS gomendatzen da. BPS adabakia sortu dut, eta ondo dabil. GEren zerbitzarira mugitu beharko litzateke."
+    },
+    "nes:9a2db086": {
+        "title": "Super Mario Bros.",
+        "notes": "IPS adabakiak: GE / FoRTu (Github). Biak dabiltza ondo. Ez dabilena GEn dagoen FoRTuren beste esteka da -> ED13rako ez dio axola.",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true,
+        "maintainer": "translator"
+    },
+    "nes:a0b0b742": {
+        "title": "Super Mario Bros. 3",
+        "notes": "IPS adabakia.",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true,
+        "maintainer": "translator"
+    },
+    "nes:ca594ace": {
+        "title": "Super Mario Bros. 2",
+        "notes": "IPS adabakia. FoRTu (Github). Ondo dabil. Ez dabilena GEn dagoen esteka da -> ED13rako ez dio axola.",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true,
+        "maintainer": "translator"
+    },
+    "nes:eaf7ed72": {
+        "title": "The Legend of Zelda",
+        "notes": "IPS adabakia.",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true,
+        "maintainer": "translator"
+    },
+    "snes:b19ed489": {
+        "title": "Super Mario World",
+        "notes": "GEko estekan konprimatutako fitxategi bat dago. IPSa atera eta nire webera igo dut, baina GEren zerbitzarira igo beharko litzateke IPSa bakarrik (Lunar ez da behar)",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:1055540": {
+        "title": "A Short Hike",
+        "maintainer": "translator",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true,
+        "testedDroidDeck": true
+    },
+    "steam:115800": {
+        "title": "Owlboy",
+        "maintainer": "translator",
+        "scriptGenerator": true,
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:1262350": {
+        "title": "SIGNALIS",
+        "maintainer": "translator",
+        "scriptGenerator": true,
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:1337010": {
+        "title": "Alba: A Wildlife Adventure",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true,
+        "testedDroidDeck": true,
+        "scriptGenerator": true,
+        "notes": "Instalatzaile bat sortu dut, bere garaian ere Landerrek eskatuta nik sortu nuen, eta orain script berriarekin hobetuta. Nire zerbitzarian dago oraingoz, baina GEra pasa beharko litzateke.",
+        "maintainer": "erauntsia"
+    },
+    "steam:1390350": {
+        "title": "Webbed",
+        "maintainer": "translator",
+        "scriptGenerator": true,
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true,
+        "testedDroidDeck": true
+    },
+    "steam:1627570": {
+        "title": "The Plucky Squire",
+        "maintainer": "translator",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:1944430": {
+        "title": "Amnesia: The Bunker",
+        "scriptGenerator": true,
+        "notes": "Fitxategiak kopiatzea da egin behar den bakarra. Script sortzailearekin egin daiteke."
+    },
+    "steam:2138710": {
+        "title": "Sifu",
+        "maintainer": "translator"
+    },
+    "steam:224760": {
+        "title": "FEZ",
+        "maintainer": "translator",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:2379780": {
+        "title": "Balatro",
+        "scriptGenerator": false,
+        "notes": "Ez da nahikoa fitxategiak kopiatzea, script arruntarekin ezingo litzateke egin, baina nahiko erraz egin daiteke beste script bat."
+    },
+    "steam:257850": {
+        "title": "Hyper Light Drifter",
+        "maintainer": "translator",
+        "scriptGenerator": true,
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:26800": {
+        "title": "Braid",
+        "scriptGenerator": true,
+        "notes": "Fitxategiak kopiatzea da egin behar den bakarra. Script sortzailearekin egin daiteke."
+    },
+    "steam:274520": {
+        "title": "Darkwood",
+        "unityEngine": true,
+        "scriptGenerator": true,
+        "notes": "resources.assets oso bat dago deskargatzeko, baina EMIP bat lortu beharko litzateke (arinagoa eta arazo legalak + teknikoak ekiditeko)"
+    },
+    "steam:284050": {
+        "title": "Sanitarium",
+        "maintainer": "translator"
+    },
+    "steam:297130": {
+        "title": "Titan Souls",
+        "maintainer": "translator",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:304430": {
+        "title": "INSIDE",
+        "maintainer": "translator",
+        "scriptGenerator": true,
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:314660": {
+        "title": "Oddworld: New 'n' Tasty",
+        "maintainer": "translator",
+        "notes": "Ezin da ItzulTool erabili, Unity formatu zaharra darabil, eta oraingoz UABE zaharra behar du (eta ezin da erabili terminaletik+Linuxen+.Net aparte gehitu gabe)"
+    },
+    "steam:367520": {
+        "title": "Hollow Knight",
+        "maintainer": "translator",
+        "scriptGenerator": true,
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true,
+        "testedDroidDeck": true
+    },
+    "steam:399820": {
+        "title": "Kopanito All-Stars Soccer",
+        "maintainer": "translator",
+        "scriptGenerator": true,
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:418240": {
+        "title": "Shadow Tactics: Blades of the Shogun",
+        "notes": "Nik sortu nuen instalatzaile zaharra, Tfek eskatuta. Berria sortu eta oraingoa dagoen lekura (Tferen bloga) / GE zerbitzarira igo behar da.",
+        "unityEngine": true,
+        "scriptGenerator": true
+    },
+    "steam:435400": {
+        "title": "Hidden Folks",
+        "maintainer": "translator",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:447150": {
+        "title": "APE OUT",
+        "maintainer": "translator",
+        "ezDeckInstaller": true
+    },
+    "steam:448510": {
+        "title": "Overcooked",
+        "maintainer": "erauntsia",
+        "notes": "Nik sortu nuen instalatzaile zaharra, Landerrek eskatuta. Berria sortu eta GEren zerbitzarira igo behar da."
+    },
+    "steam:493540": {
+        "title": "Figment",
+        "maintainer": "translator"
+    },
+    "steam:504230": {
+        "title": "Celeste",
+        "maintainer": "translator",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:553420": {
+        "title": "TUNIC",
+        "maintainer": "translator",
+        "scriptGenerator": true,
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:57300": {
+        "title": "Amnesia: The Dark Descent",
+        "scriptGenerator": true,
+        "notes": "Fitxategiak kopiatzea da egin behar den bakarra. Script sortzailearekin egin daiteke."
+    },
+    "steam:588650": {
+        "title": "Dead Cells",
+        "maintainer": "translator"
+    },
+    "steam:609490": {
+        "title": "Minit",
+        "maintainer": "translator"
+    },
+    "steam:653530": {
+        "title": "Return of the Obra Dinn",
+        "maintainer": "translator",
+        "scriptGenerator": true,
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:837470": {
+        "title": "Untitled Goose Game",
+        "maintainer": "translator",
+        "scriptGenerator": true,
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:880940": {
+        "title": "Pummel Party",
+        "maintainer": "translator",
+        "scriptGenerator": true,
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:894020": {
+        "title": "Death's Door",
+        "maintainer": "translator",
+        "scriptGenerator": true,
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
+    },
+    "steam:905340": {
+        "title": "Heave Ho",
+        "maintainer": "erauntsia",
+        "notes": "Nik sortu nuen instalatzaile zaharra, Landerrek eskatuta. Berria sortu eta GEren zerbitzarira igo behar da."
+    },
+    "steam:945360": {
+        "title": "Among Us",
+        "notes": "Fitxategiak eta instalatzeko pausoak ez ditut inon aurkitzen. Euskaraz dago??"
+    }
+}

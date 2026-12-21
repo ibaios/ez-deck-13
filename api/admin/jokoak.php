@@ -490,6 +490,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
     <a class="brand" href="jokoak.php">Ez Deck <span>13</span><small>admin</small></a>
     <ul>
       <li><a href="jokoak.php" aria-current="page">Jokoak</a></li>
+      <li><a href="jarraipena.php">Jarraipena</a></li>
       <li><a href="hub.php">Hubak</a></li>
       <li><a href="instalazio-sortzailea.php">Script sortzailea</a></li>
       <li><a href="egitekoak.php">Egitekoak</a></li>

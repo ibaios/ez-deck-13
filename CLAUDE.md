@@ -53,6 +53,7 @@ These are PHP pages with inline JS that edit the JSON files directly:
 - `dendak-bilatu.php`: looks up a game's ids in the other stores.
 - `rom-bilaketa.php`: searches the `rom-dats` lists.
 - `estatistikak.php`: download stats.
+- `jarraipena.php`: a spreadsheet-like tracking table for the non-official games of `all-games.json` (translator, who maintains it, installer and test status, notes). Each cell is saved on change to `api/data/jarraipena.json`, keyed by game id.
 - `egitekoak.php`: a to-do list.
 
 ### Plugin frontend (`plugin/src/`)
