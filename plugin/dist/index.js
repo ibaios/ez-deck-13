@@ -18,6 +18,7 @@ if (api._version != API_VERSION) {
 const call = api.call;
 const routerHook = api.routerHook;
 const toaster = api.toaster;
+const fetchNoCors = api.fetchNoCors;
 const definePlugin = (fn) => {
     return (...args) => {
         return fn(...args);
@@ -258,9 +259,9 @@ const FEATURE_LABELS = {
     emudeck: "EmuDeck-eko jokoekin integrazioa",
 };
 const disabled = new Map();
-const listeners$3 = new Set();
-function notify$2() {
-    listeners$3.forEach(cb => { try {
+const listeners$4 = new Set();
+function notify$3() {
+    listeners$4.forEach(cb => { try {
         cb();
     }
     catch { } });
@@ -272,8 +273,8 @@ function getDisabledFeatures() {
     return Array.from(disabled.entries());
 }
 function onSafetyChange(cb) {
-    listeners$3.add(cb);
-    return () => { listeners$3.delete(cb); };
+    listeners$4.add(cb);
+    return () => { listeners$4.delete(cb); };
 }
 function reportError(feature, error, where) {
     try {
@@ -290,7 +291,7 @@ function reportError(feature, error, where) {
     disabled.set(feature, msg);
     // Deferred: we may be in the middle of a Steam render right now.
     setTimeout(() => {
-        notify$2();
+        notify$3();
         try {
             toaster.toast({
                 title: "Ez Deck 13: errore bat gertatu da",
@@ -303,7 +304,7 @@ function reportError(feature, error, where) {
 }
 function resetFeatures() {
     disabled.clear();
-    setTimeout(notify$2, 0);
+    setTimeout(notify$3, 0);
 }
 /**
  * Runs `fn` unless the feature is disabled. On error, disables the feature and
@@ -397,14 +398,14 @@ const INSTALL_TYPE_UPDATE = 2; // Decky's InstallType.UPDATE
 const PROMPT_EVENT = "loader/add_plugin_install_prompt";
 const VERSION_KEY = "ezdeck13_version";
 let state = { phase: "idle" };
-const listeners$2 = new Set();
+const listeners$3 = new Set();
 let running = null;
 let disposed = false;
 let nextCheckAt = 0;
 const toastedErrors = new Set();
 function setState(next) {
     state = next;
-    listeners$2.forEach(cb => { try {
+    listeners$3.forEach(cb => { try {
         cb();
     }
     catch { } });
@@ -413,8 +414,8 @@ function useUpdateState() {
     const [s, setS] = SP_REACT.useState(state);
     SP_REACT.useEffect(() => {
         const cb = () => setS(state);
-        listeners$2.add(cb);
-        return () => { listeners$2.delete(cb); };
+        listeners$3.add(cb);
+        return () => { listeners$3.delete(cb); };
     }, []);
     return s;
 }
@@ -563,7 +564,7 @@ function stopUpdater() {
         f();
     }
     catch { } });
-    listeners$2.clear();
+    listeners$3.clear();
 }
 /**
  * Once per load: learn the installed version. Resolves true if it changed
@@ -621,9 +622,9 @@ let games = new Map();
 let snapshot$1 = "";
 let loadPromise$1 = null;
 let lastLoadAt$1 = 0;
-const listeners$1 = new Set();
-function notify$1() {
-    listeners$1.forEach(cb => { try {
+const listeners$2 = new Set();
+function notify$2() {
+    listeners$2.forEach(cb => { try {
         cb();
     }
     catch (e) {
@@ -636,8 +637,8 @@ function configureUnifideck(opts) {
 }
 /** Called when the integration's data (or its on/off state) changes. */
 function onUnifideckChange(cb) {
-    listeners$1.add(cb);
-    return () => { listeners$1.delete(cb); };
+    listeners$2.add(cb);
+    return () => { listeners$2.delete(cb); };
 }
 /** Is the Unifideck plugin installed? null until known. */
 function isUnifideckPresent() {
@@ -692,11 +693,11 @@ function loadUnifideck(maxAgeMs = 0) {
             snapshot$1 = nextSnapshot;
             present$1 = nextPresent;
             games = new Map(list.map(g => [g.appId, g]));
-            notify$1();
+            notify$2();
         }
         catch (e) {
             reportError("unifideck", e, "load");
-            notify$1(); // the integration just went off: drop its games everywhere
+            notify$2(); // the integration just went off: drop its games everywhere
         }
         finally {
             loadPromise$1 = null;
@@ -707,9 +708,9 @@ function loadUnifideck(maxAgeMs = 0) {
 /** The setting was switched on or off: reload and tell everyone. */
 function unifideckSettingChanged() {
     if (isEnabledCb$1())
-        loadUnifideck(0).then(notify$1);
+        loadUnifideck(0).then(notify$2);
     else
-        notify$1();
+        notify$2();
 }
 
 // Integration with EmuDeck: console games (ROMs) that Steam ROM Manager added
@@ -746,9 +747,9 @@ let loadPromise = null;
 let lastLoadAt = 0;
 let freshPromise = null;
 let dataReadAt = 0;
-const listeners = new Set();
-function notify() {
-    listeners.forEach(cb => { try {
+const listeners$1 = new Set();
+function notify$1() {
+    listeners$1.forEach(cb => { try {
         cb();
     }
     catch (e) {
@@ -761,8 +762,8 @@ function configureEmudeck(opts) {
 }
 /** Called when the integration's data (or its on/off state) changes. */
 function onEmudeckChange(cb) {
-    listeners.add(cb);
-    return () => { listeners.delete(cb); };
+    listeners$1.add(cb);
+    return () => { listeners$1.delete(cb); };
 }
 /** Is EmuDeck installed? null until known. */
 function isEmudeckPresent() {
@@ -818,11 +819,11 @@ function loadEmudeck(maxAgeMs = 0) {
             snapshot = nextSnapshot;
             present = nextPresent;
             roms = new Map(list.map(r => [r.appId, r]));
-            notify();
+            notify$1();
         }
         catch (e) {
             reportError("emudeck", e, "load");
-            notify(); // the integration just went off: drop its games everywhere
+            notify$1(); // the integration just went off: drop its games everywhere
         }
         finally {
             loadPromise = null;
@@ -837,9 +838,9 @@ function emudeckDataReadAt() {
 /** The setting was switched on or off: reload and tell everyone. */
 function emudeckSettingChanged() {
     if (isEnabledCb())
-        loadEmudeck(0).then(notify);
+        loadEmudeck(0).then(notify$1);
     else
-        notify();
+        notify$1();
 }
 const ROM_INSTALLS_KEY = "ezdeck13_rom_installs";
 /** Installed translations by shortcut app id. */
@@ -893,10 +894,118 @@ function clearRomInstalls() {
     catch { }
 }
 
+// Steam store discounts for translated games the user hasn't bought.
+//
+// Prices come from the store's public appdetails API: with
+// filters=price_overview it answers for many App IDs in one request. Steam's
+// UI can't call the store itself (CORS), so the request goes through Decky
+// (fetchNoCors). The price is in the currency of the country Steam sees the
+// request coming from: the Deck's own connection.
+const SEEN_KEY = "ezdeck13_discounts_seen";
+// App IDs per request: keeps the URL short
+const CHUNK = 100;
+// Steam App ID -> its current discount (only discounted games)
+let discounts = new Map();
+const listeners = new Set();
+function notify() {
+    listeners.forEach(cb => { try {
+        cb();
+    }
+    catch (e) {
+        console.error("[Ez Deck 13] discounts listener:", e);
+    } });
+}
+function getDiscount(steamId) {
+    return discounts.get(steamId);
+}
+function onDiscountsChange(cb) {
+    listeners.add(cb);
+    return () => { listeners.delete(cb); };
+}
+/** Forget the discounts (setting switched off): the badges go away. */
+function clearDiscounts() {
+    if (discounts.size === 0)
+        return;
+    discounts = new Map();
+    notify();
+}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function formatPrice(p) {
+    if (p.currency === "EUR" && Number.isFinite(p.final)) {
+        return `${(p.final / 100).toFixed(2).replace(".", ",")} €`;
+    }
+    return String(p.final_formatted ?? "");
+}
+/**
+ * Asks the store for the discounts of these games and keeps them. Returns
+ * them, or null if any request failed (the previous discounts are kept).
+ */
+async function loadDiscounts(steamIds) {
+    const ids = Array.from(new Set(steamIds.filter(id => /^\d+$/.test(id))));
+    const found = new Map();
+    try {
+        for (let i = 0; i < ids.length; i += CHUNK) {
+            const chunk = ids.slice(i, i + CHUNK);
+            const url = `https://store.steampowered.com/api/appdetails?appids=${chunk.join(",")}&filters=price_overview`;
+            const resp = await fetchNoCors(url, { method: "GET" });
+            if (!resp.ok)
+                throw new Error(`HTTP ${resp.status}`);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const json = await resp.json();
+            for (const id of chunk) {
+                // Free and unreleased games have no price_overview (data is [])
+                const p = json?.[id]?.success ? json[id].data?.price_overview : undefined;
+                const percent = Number(p?.discount_percent);
+                if (!p || !(percent > 0))
+                    continue;
+                found.set(id, { percent, price: formatPrice(p) });
+            }
+        }
+    }
+    catch (e) {
+        console.warn("[Ez Deck 13] Could not read store discounts:", e);
+        return null;
+    }
+    discounts = found;
+    notify();
+    return found;
+}
+/**
+ * The games in `current` whose discount is new since the last call: they
+ * weren't discounted then, or now have a bigger discount. Remembers `current`
+ * for next time, so a discount that ends and comes back counts as new again.
+ */
+function takeNewDiscounts(current) {
+    let seen = {};
+    try {
+        seen = JSON.parse(localStorage.getItem(SEEN_KEY) || "{}") ?? {};
+    }
+    catch { }
+    const fresh = [];
+    const next = {};
+    for (const [id, d] of current) {
+        next[id] = d.percent;
+        if (!(Number(seen[id]) >= d.percent))
+            fresh.push(id);
+    }
+    try {
+        localStorage.setItem(SEEN_KEY, JSON.stringify(next));
+    }
+    catch { }
+    return fresh;
+}
+/** "Garbitu datuak": every current discount will count as new again. */
+function forgetSeenDiscounts() {
+    try {
+        localStorage.removeItem(SEEN_KEY);
+    }
+    catch { }
+}
+
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
 const REGISTRY_KEY = 'ezdeck13_registry';
 const CONFIG_KEY = 'ezdeck13_config';
-const defaultConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true, unifideckIntegration: true, emudeckIntegration: true };
+const defaultConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true, unifideckIntegration: true, emudeckIntegration: true, showDiscounts: true };
 function loadConfig() {
     try {
         const raw = localStorage.getItem(CONFIG_KEY);
@@ -1351,6 +1460,7 @@ function clearPluginData() {
     localizedGamesMap.clear();
     allGames = [];
     clearRomInstalls();
+    forgetSeenDiscounts();
     rebuildUnifideckMatches();
     rebuildEmudeckMatches();
     initPromise = null;
@@ -2414,23 +2524,6 @@ function patchGameDetailsRoute() {
     }));
 }
 // --- Sidebar panel ---
-function getInstalledFromCache() {
-    if (allGames.length === 0)
-        return null;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const allApps = window.appStore?.allApps ?? [];
-    const installedIds = new Set(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    allApps.filter(isAppFullyInstalled).map((app) => String(app.appid)));
-    const targets = Array.from(localizedGamesMap.values())
-        .filter(g => installedIds.has(steamIdOf(g)))
-        .map(g => ({ appId: steamIdOf(g), game: g }));
-    for (const m of installedUnifideckMatches())
-        targets.push({ appId: m.uf.appId, game: m.game, store: m.uf.store });
-    for (const m of emudeckMatchList())
-        targets.push({ appId: m.rom.appId, game: m.game, system: m.rom.system });
-    return targets;
-}
 function updateStatusText(u) {
     switch (u.phase) {
         case "checking": return "Eguneratzeak bilatzen...";
@@ -2522,7 +2615,7 @@ function ConfigView({ onClose }) {
         saveConfig(next);
         notifyConfigUpdate();
     };
-    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs(DFL.PanelSection, { title: "Ezarpenak", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi jakinarazpenak", checked: cfg.showNotifications, onChange: (v) => updateCfg({ showNotifications: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "Burbuilaren posizioa", childrenLayout: "below", children: SP_JSX.jsxs(DFL.Focusable, { "flow-children": "row", style: { display: "flex", gap: "6px" }, children: [SP_JSX.jsx("style", { children: `.ez13-badge-position-btn:focus { background: #fff !important; color: #23262e !important; }` }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-badge-position-btn", onClick: () => updateCfg({ badgeOnRight: false }), style: {
+    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs(DFL.PanelSection, { title: "Ezarpenak", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "Burbuilaren posizioa", childrenLayout: "below", children: SP_JSX.jsxs(DFL.Focusable, { "flow-children": "row", style: { display: "flex", gap: "6px" }, children: [SP_JSX.jsx("style", { children: `.ez13-badge-position-btn:focus { background: #fff !important; color: #23262e !important; }` }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-badge-position-btn", onClick: () => updateCfg({ badgeOnRight: false }), style: {
                                             flex: 1, fontSize: "0.75em", padding: "6px 4px", minWidth: 0,
                                             background: !cfg.badgeOnRight ? "#1a9fff" : "rgba(255,255,255,0.05)",
                                             borderTop: !cfg.badgeOnRight ? `1px solid rgba(255,255,255,0.45)` : "1px solid rgba(255,255,255,0.1)",
@@ -2532,22 +2625,212 @@ function ConfigView({ onClose }) {
                                             background: cfg.badgeOnRight ? "#1a9fff" : "rgba(255,255,255,0.05)",
                                             borderTop: cfg.badgeOnRight ? `1px solid rgba(255,255,255,0.45)` : "1px solid rgba(255,255,255,0.1)",
                                             color: cfg.badgeOnRight ? "#23262e" : "#fff",
-                                        }, children: "Eskuinean" })] }) }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "Liburutegia", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi 'Euskaraz' atala", checked: cfg.showEuskarazSection, onChange: (v) => updateCfg({ showEuskarazSection: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi instalatu gabeak', checked: cfg.euskarazShowNotInstalled, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazShowNotInstalled: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi erosi gabeak', checked: cfg.euskarazShowUnowned, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazShowUnowned: v }) }) })] }), SP_JSX.jsx(IntegrationsSection, { cfg: cfg, updateCfg: updateCfg }), SP_JSX.jsx(UpdateSection, { cfg: cfg, updateCfg: updateCfg }), SP_JSX.jsx(DFL.PanelSection, { title: "Garbitu datuak", children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", description: "Jokoen zerrenda eta itzulpenen instalazioei buruzko datu guztiak ezabatzen ditu. Ezarpenak ez dira aldatzen.", onClick: () => DFL.showModal(SP_JSX.jsx(DFL.ConfirmModal, { strTitle: "Garbitu datuak", strDescription: "Ez Deck 13-k gordetako datu guztiak ezabatuko dira, eta joko guztiak itzulpena instalatu gabe balego bezala agertuko dira. Ziur zaude?", strOKButtonText: "Garbitu", strCancelButtonText: "Utzi", bDestructiveWarning: true, onOK: () => {
+                                        }, children: "Eskuinean" })] }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi jakinarazpenak", checked: cfg.showNotifications, onChange: (v) => updateCfg({ showNotifications: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi Steam-eko beherapenak", checked: cfg.showDiscounts, onChange: (v) => {
+                                updateCfg({ showDiscounts: v });
+                                if (v)
+                                    refreshDiscounts();
+                                else
+                                    clearDiscounts();
+                            } }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "Liburutegia", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Erakutsi 'Euskaraz' atala", checked: cfg.showEuskarazSection, onChange: (v) => updateCfg({ showEuskarazSection: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi instalatu gabeak', checked: cfg.euskarazShowNotInstalled, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazShowNotInstalled: v }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: 'Erakutsi erosi gabeak', checked: cfg.euskarazShowUnowned, disabled: !cfg.showEuskarazSection, onChange: (v) => updateCfg({ euskarazShowUnowned: v }) }) })] }), SP_JSX.jsx(IntegrationsSection, { cfg: cfg, updateCfg: updateCfg }), SP_JSX.jsx(UpdateSection, { cfg: cfg, updateCfg: updateCfg }), SP_JSX.jsx(DFL.PanelSection, { title: "Garbitu datuak", children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", description: "Jokoen zerrenda eta itzulpenen instalazioei buruzko datu guztiak ezabatzen ditu. Ezarpenak ez dira aldatzen.", onClick: () => DFL.showModal(SP_JSX.jsx(DFL.ConfirmModal, { strTitle: "Garbitu datuak", strDescription: "Ez Deck 13-k gordetako datu guztiak ezabatuko dira, eta joko guztiak itzulpena instalatu gabe balego bezala agertuko dira. Ziur zaude?", strOKButtonText: "Garbitu", strCancelButtonText: "Utzi", bDestructiveWarning: true, onOK: () => {
                                 attempt("core", "clearPluginData", undefined, clearPluginData);
                                 toaster.toast({ title: "Ez Deck 13", body: "Datuak garbitu dira", duration: 4000 });
                             } })), children: "Garbitu datuak" }) }) }), SP_JSX.jsx(DFL.PanelSection, { children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onClose, children: "\u2190 Itzuli" }) }) })] }));
 }
+const storeSubtitle = (owned, unowned) => `${owned.length} liburutegian, ${unowned.length} erosi gabe`;
+const UNIFIDECK_CATEGORIES = [
+    ["itchio", "Itch.io-ko jokoak"],
+    ["gog", "GOG-eko jokoak"],
+    ["epic", "EPIC-eko jokoak"],
+];
+function buildPanelCategories() {
+    const byTitle = (a, b) => a.game.title.localeCompare(b.game.title);
+    const unownedEntry = (g, key) => ({ key, game: g, installed: false });
+    const ownedSteam = getOwnedSteamIds();
+    const installedIds = getInstalledIds();
+    const unownedSteam = findUnownedGames().map(g => unownedEntry(g, steamIdOf(g))).sort(byTitle);
+    const categories = [];
+    if (pluginConfig.showDiscounts) {
+        const discounted = unownedSteam.filter(pg => getDiscount(steamIdOf(pg.game)));
+        categories.push({
+            id: "discounts", title: "Beherapendun jokoak", owned: [], unowned: discounted,
+            subtitle: `${discounted.length} joko beherapenekin`,
+        });
+    }
+    const steamGames = Array.from(localizedGamesMap.values())
+        .filter(g => ownedSteam.has(steamIdOf(g)))
+        .map(g => ({ key: steamIdOf(g), game: g, appId: steamIdOf(g), installed: installedIds.has(steamIdOf(g)) }))
+        .sort(byTitle);
+    categories.push({ id: "steam", title: "Steam-eko jokoak", owned: steamGames, unowned: unownedSteam, subtitle: storeSubtitle(steamGames, unownedSteam) });
+    if (guard("unifideck", "panelActive", false, isUnifideckActive)) {
+        const matches = guard("unifideck", "panelMatches", [], () => Array.from(unifideckMatches.values()));
+        const ownedElsewhere = getUnifideckOwnedIds();
+        for (const [store, title] of UNIFIDECK_CATEGORIES) {
+            const owned = matches
+                .filter(m => m.uf.store === store)
+                .map(m => ({ key: m.uf.appId, game: m.game, appId: m.uf.appId, installed: m.uf.installed }))
+                .sort(byTitle);
+            // Not owned in any store. Unknown until Steam's library has loaded.
+            const unowned = ownedSteam.size === 0 ? [] : allGames
+                .filter(g => g.storeIds[store] && !ownedSteam.has(steamIdOf(g)) && !ownedElsewhere.has(g.id))
+                .map(g => unownedEntry(g, `${store}:${g.storeIds[store]}`))
+                .sort(byTitle);
+            categories.push({ id: store, title, owned, unowned, subtitle: storeSubtitle(owned, unowned) });
+        }
+    }
+    if (guard("emudeck", "panelActive", false, isEmudeckActive)) {
+        const roms = emudeckMatchList()
+            .map(m => ({ key: m.rom.appId, game: m.game, appId: m.rom.appId, installed: true, system: m.rom.system }))
+            .sort(byTitle);
+        categories.push({ id: "roms", title: "Kontsoletarako ROMak", owned: roms, unowned: [], subtitle: `${roms.length} liburutegian` });
+    }
+    return categories;
+}
+// Steam's landscape image of a library app (its custom one for a shortcut),
+// else the store's header image (same shape) of a game with a Steam App ID.
+function panelImageUrl(pg) {
+    if (pg.appId) {
+        try {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const store = window.appStore;
+            const overview = store?.GetAppOverviewByAppID?.(Number(pg.appId));
+            const url = overview ? store.GetLandscapeImageURLForApp?.(overview) : null;
+            if (typeof url === "string" && url)
+                return url;
+        }
+        catch { }
+    }
+    const steamId = steamIdOf(pg.game);
+    return steamId ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${steamId}/header.jpg` : null;
+}
+// A game as its landscape image filling the whole button, with the library's
+// labels on it (top left) and the discount badge (bottom right); its title
+// only when there is no image.
+function PanelGameRow({ pg, category }) {
+    const steamId = steamIdOf(pg.game);
+    const discount = useDiscount(steamId);
+    const img = panelImageUrl(pg);
+    const [imgFailed, setImgFailed] = SP_REACT.useState(false);
+    SP_REACT.useEffect(() => setImgFailed(false), [img]);
+    const storePage = !pg.appId && (category === "steam" || category === "discounts") && steamId !== "";
+    const onClick = pg.appId
+        ? () => openGamePage(pg.appId)
+        : storePage
+            ? () => attempt("panel", "openStore", undefined, () => { DFL.Navigation.CloseSideMenus(); openStorePage(steamId); })
+            : undefined;
+    const labels = pg.appId ? tileLabelsFor(pg.appId, getInstalledIds()) : [];
+    return (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { className: "ez13-panel-game", children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onClick, children: SP_JSX.jsxs("div", { style: {
+                        position: "relative", width: "100%", aspectRatio: "460 / 215",
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                    }, children: [img && !imgFailed ? (SP_JSX.jsx("img", { className: "ez13-panel-img", src: img, loading: "lazy", decoding: "async", onError: () => setImgFailed(true) })) : (SP_JSX.jsx("span", { style: { padding: "8px", textAlign: "center", fontSize: "0.9em" }, children: pg.game.title })), labels.length > 0 && (SP_JSX.jsx("div", { style: tileLabelBoxStyle, children: labels.map(l => SP_JSX.jsx("span", { style: { ...tileLabelStyle, color: l.color }, children: l.text }, l.text)) })), storePage && discount && SP_JSX.jsx(DiscountBadge, { discount: discount })] }) }) }) }));
+}
+// ButtonItem takes no className: these style the button inside a wrapper.
+// A game's image is the button's whole background; when focused it shrinks
+// a little, so Steam's focus colour shows around it. The discounts block is
+// green until focused (then Steam's own focus look).
+// A function: the colours are declared further down the file.
+const panelCss = () => `
+  .ez13-panel-game .DialogButton { padding: 0 !important; overflow: hidden; }
+  .ez13-panel-img {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    object-fit: cover; display: block; transition: all 0.1s ease-out;
+  }
+  .ez13-panel-game .DialogButton.gpfocus .ez13-panel-img, .ez13-panel-game .DialogButton:focus .ez13-panel-img {
+    top: 3px; left: 3px; width: calc(100% - 6px); height: calc(100% - 6px);
+  }
+  .ez13-panel-discounts .DialogButton:not(.gpfocus):not(:focus) { background: ${DISCOUNT_BG} !important; color: #fff !important; }
+`;
+// A library game's page in Steam (its badge opens the install popup there)
+function openGamePage(appId) {
+    attempt("panel", "openGamePage", undefined, () => {
+        DFL.Navigation.CloseSideMenus();
+        DFL.Navigation.Navigate(`/library/app/${appId}`);
+    });
+}
+// "EROSI GABEAK", "NINTENDO 64"…: a heading between the games of a category
+function PanelHeading({ text, first }) {
+    return (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: {
+                fontSize: "0.85em", fontWeight: "bold", textTransform: "uppercase", letterSpacing: "0.04em",
+                opacity: 0.85, marginTop: first ? "4px" : "16px", marginBottom: "4px",
+            }, children: text }) }));
+}
+// ROM games grouped by console, in SYSTEM_LABELS' order (unknown ones last)
+function romsBySystem(roms) {
+    const groups = new Map();
+    for (const pg of roms) {
+        const system = pg.system ?? "";
+        groups.set(system, [...(groups.get(system) ?? []), pg]);
+    }
+    const order = Object.keys(SYSTEM_LABELS);
+    const rank = (system) => { const i = order.indexOf(system); return i < 0 ? order.length : i; };
+    return Array.from(groups.entries()).sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b));
+}
+// A ROM game: Steam has no landscape image for these shortcuts, so a compact
+// text button (title and labels) instead of an image one
+function PanelRomRow({ pg }) {
+    const labels = pg.appId ? tileLabelsFor(pg.appId, getInstalledIds()) : [];
+    return (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => { if (pg.appId)
+                openGamePage(pg.appId); }, children: SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: "6px", textAlign: "left", padding: "6px 0" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }, children: pg.game.title }), labels.map(l => (SP_JSX.jsx("span", { style: { ...tileLabelStyle, color: l.color, flexShrink: 0 }, children: l.text }, l.text)))] }) }) }));
+}
+function PanelCategoryView({ category, onBack }) {
+    const empty = category.owned.length === 0 && category.unowned.length === 0;
+    const rootRef = SP_REACT.useRef(null);
+    // Steam keeps the focus at the same position as in the blocks list (the
+    // 4th block → the 3rd game): start on the first game (or "Itzuli" if none)
+    SP_REACT.useEffect(() => {
+        const r = requestAnimationFrame(() => {
+            try {
+                const buttons = rootRef.current?.querySelectorAll(".DialogButton");
+                (buttons?.[1] ?? buttons?.[0])?.focus();
+            }
+            catch { }
+        });
+        return () => cancelAnimationFrame(r);
+    }, [category.id]);
+    return (SP_JSX.jsx(DFL.PanelSection, { title: category.title, children: SP_JSX.jsxs("div", { ref: rootRef, children: [SP_JSX.jsx("style", { children: panelCss() }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onBack, children: "\u2190 Itzuli" }) }), empty && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: category.id === "discounts" ? "Ez dago beherapenik une honetan." : "Ez dago jokorik." }) })), category.id === "roms"
+                    ? romsBySystem(category.owned).map(([system, roms], i) => (SP_JSX.jsxs(SP_REACT.Fragment, { children: [SP_JSX.jsx(PanelHeading, { text: SYSTEM_LABELS[system] ?? system, first: i === 0 }), roms.map(pg => SP_JSX.jsx(PanelRomRow, { pg: pg }, pg.key))] }, system)))
+                    : category.owned.map(pg => SP_JSX.jsx(PanelGameRow, { pg: pg, category: category.id }, pg.key)), category.id !== "discounts" && category.unowned.length > 0 && (SP_JSX.jsx(PanelHeading, { text: "Erosi gabeak", first: category.owned.length === 0 })), category.unowned.map(pg => SP_JSX.jsx(PanelGameRow, { pg: pg, category: category.id }, pg.key))] }) }));
+}
 function Content() {
-    const [localizedGames, setLocalizedGames] = SP_REACT.useState(getInstalledFromCache);
     const [loading, setLoading] = SP_REACT.useState(false);
     const [error, setError] = SP_REACT.useState(null);
     const [showConfig, setShowConfig] = SP_REACT.useState(false);
-    // Keep the list in sync with the cache (e.g. emptied by "Garbitu datuak")
+    const [openCategory, setOpenCategory] = SP_REACT.useState(null);
+    const [, setTick] = SP_REACT.useState(0);
+    const blocksRef = SP_REACT.useRef(null);
+    const lastCategory = SP_REACT.useRef(null);
+    // Back from a category ("Itzuli"): focus its block again, not whatever
+    // sits at the position the focus had in the games list
     SP_REACT.useEffect(() => {
-        const refresh = () => setLocalizedGames(getInstalledFromCache());
+        if (openCategory !== null) {
+            lastCategory.current = openCategory;
+            return;
+        }
+        const id = lastCategory.current;
+        if (!id)
+            return;
+        const r = requestAnimationFrame(() => {
+            try {
+                blocksRef.current?.querySelector(`[data-ez13-cat="${id}"] .DialogButton`)?.focus();
+            }
+            catch { }
+        });
+        return () => cancelAnimationFrame(r);
+    }, [openCategory]);
+    // Redraw when the games, the integrations' data, the settings or the
+    // discounts change (e.g. emptied by "Garbitu datuak")
+    SP_REACT.useEffect(() => {
+        const refresh = () => setTick(t => t + 1);
         registryUpdateListeners.add(refresh);
-        return () => { registryUpdateListeners.delete(refresh); };
+        configListeners.add(refresh);
+        const offDiscounts = onDiscountsChange(refresh);
+        return () => {
+            registryUpdateListeners.delete(refresh);
+            configListeners.delete(refresh);
+            offDiscounts();
+        };
     }, []);
+    const loaded = allGames.length > 0;
+    const categories = loaded ? guard("panel", "categories", [], buildPanelCategories) : [];
     const analyzeGames = async () => {
         setLoading(true);
         setError(null);
@@ -2563,7 +2846,8 @@ function Content() {
             setGamesData(json.data);
             // Force re-run on next startup so fresh data is used next time
             initPromise = null;
-            setLocalizedGames(updateRegistryFromData());
+            updateRegistryFromData(); // redraws through registryUpdateListeners
+            refreshDiscounts();
         }
         catch (e) {
             setError(e instanceof Error ? e.message : "Errore ezezaguna");
@@ -2575,10 +2859,11 @@ function Content() {
     if (showConfig) {
         return SP_JSX.jsx(ConfigView, { onClose: () => setShowConfig(false) });
     }
-    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px" }, "flow-children": "horizontal", children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0 }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: analyzeGames, disabled: loading, style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }, children: loading ? (SP_JSX.jsx("span", { children: "Aztertzen..." })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [localizedGames !== null ? SP_JSX.jsx(FaSync, {}) : SP_JSX.jsx(FaEye, {}), SP_JSX.jsx("span", { children: localizedGames !== null ? "Berritu zerrenda" : "Aztertu jokoak" })] })) }) }), SP_JSX.jsx("div", { style: { flexShrink: 0, display: "flex" }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: () => setShowConfig(true), style: { minWidth: "unset", padding: "8px 12px", height: "100%" }, children: SP_JSX.jsx(FaCog, {}) }) })] })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), localizedGames !== null && localizedGames.length === 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Ez da euskarazko itzulpenik aurkitu instalatuta dituzun jokoentzako." }) })), localizedGames !== null && localizedGames.length > 0 && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: [localizedGames.length, " jokok dute euskarazko itzulpena erabilgarri:"] }) })), localizedGames?.map(({ appId, game, store, system }) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => {
-                        DFL.Navigation.CloseSideMenus();
-                        openInstallPopup(game, appId);
-                    }, children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: game.title }), SP_JSX.jsxs("span", { style: { fontSize: "0.75em", opacity: 0.6 }, children: [store && SP_JSX.jsxs(SP_JSX.Fragment, { children: [STORE_LABELS[store] ?? store, " \u00B7 "] }), system && SP_JSX.jsxs(SP_JSX.Fragment, { children: [SYSTEM_LABELS[system] ?? system, " \u00B7 "] }), "Azken eguneratzea: ", game.lastUpdated] })] }) }) }, appId)))] }));
+    const category = categories.find(c => c.id === openCategory);
+    if (category) {
+        return SP_JSX.jsx(PanelCategoryView, { category: category, onBack: () => setOpenCategory(null) });
+    }
+    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px", marginBottom: "12px" }, "flow-children": "horizontal", children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0 }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: analyzeGames, disabled: loading, style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }, children: loading ? (SP_JSX.jsx("span", { children: "Aztertzen..." })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [loaded ? SP_JSX.jsx(FaSync, {}) : SP_JSX.jsx(FaEye, {}), SP_JSX.jsx("span", { children: loaded ? "Berritu zerrenda" : "Aztertu jokoak" })] })) }) }), SP_JSX.jsx("div", { style: { flexShrink: 0, display: "flex" }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: () => setShowConfig(true), style: { minWidth: "unset", padding: "8px 12px", height: "100%" }, children: SP_JSX.jsx(FaCog, {}) }) })] })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), categories.length > 0 && SP_JSX.jsx("style", { children: panelCss() }), SP_JSX.jsx("div", { ref: blocksRef, children: categories.map(c => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { "data-ez13-cat": c.id, className: c.id === "discounts" ? "ez13-panel-discounts" : undefined, children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => setOpenCategory(c.id), children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px", textAlign: "left" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: c.title }), SP_JSX.jsx("span", { style: { fontSize: "0.75em", opacity: c.id === "discounts" ? 0.85 : 0.6 }, children: c.subtitle })] }) }) }) }, c.id))) })] }));
 }
 // --- Library section: "Euskaraz" tab ---
 let cachedTabAppGrid = undefined;
@@ -2685,6 +2970,30 @@ function buildEuskarazCollection() {
 function getUnownedGames() {
     if (!pluginConfig.euskarazShowUnowned)
         return [];
+    const games = findUnownedGames();
+    // Same games as last time: return the same array (no re-sort, no re-render)
+    if (unownedCache && sameItems(unownedCache.unsorted, games))
+        return unownedCache.sorted;
+    const sorted = [...games].sort((a, b) => a.title.localeCompare(b.title));
+    unownedCache = { unsorted: games, sorted };
+    return sorted;
+}
+let unownedCache = null;
+// The translated Steam games the user doesn't own, whether the tab is shown
+// or not (the discount check uses them too). Empty until Steam's library loads.
+function findUnownedGames() {
+    const owned = getOwnedSteamIds();
+    // An empty library means Steam hasn't loaded it yet: don't call everything unowned
+    if (owned.size === 0)
+        return [];
+    // Owned in another store through Unifideck (installed or not): not "unbought"
+    const ownedElsewhere = getUnifideckOwnedIds();
+    return Array.from(localizedGamesMap.values())
+        .filter(g => !owned.has(steamIdOf(g)) && !ownedElsewhere.has(g.id));
+}
+// App ids of Steam's library (installed or not; non-Steam shortcuts too).
+// Empty until Steam has loaded it.
+function getOwnedSteamIds() {
     const owned = new Set();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const w = window;
@@ -2696,21 +3005,56 @@ function getUnownedGames() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     for (const app of (allGames?.allApps ?? []))
         owned.add(String(app.appid));
-    // An empty library means Steam hasn't loaded it yet: don't call everything unowned
-    if (owned.size === 0)
-        return [];
-    // Owned in another store through Unifideck (installed or not): not "unbought"
-    const ownedElsewhere = getUnifideckOwnedIds();
-    const games = Array.from(localizedGamesMap.values())
-        .filter(g => !owned.has(steamIdOf(g)) && !ownedElsewhere.has(g.id));
-    // Same games as last time: return the same array (no re-sort, no re-render)
-    if (unownedCache && sameItems(unownedCache.unsorted, games))
-        return unownedCache.sorted;
-    const sorted = [...games].sort((a, b) => a.title.localeCompare(b.title));
-    unownedCache = { unsorted: games, sorted };
-    return sorted;
+    return owned;
 }
-let unownedCache = null;
+// --- Steam discounts of the unbought games (see discounts.ts) ---
+// Checked at startup and every few hours: the tiles of "Erosi gabeak" get a
+// badge, and a toast lists the discounts that are new since the last check.
+const DISCOUNT_CHECK_MS = 6 * 60 * 60 * 1000;
+const DISCOUNT_TOAST_MAX = 5;
+let discountCheck = null;
+function refreshDiscounts() {
+    if (!discountCheck) {
+        discountCheck = checkDiscounts()
+            .catch(e => console.error("[Ez Deck 13] Discount check failed:", e))
+            .finally(() => { discountCheck = null; });
+    }
+    return discountCheck;
+}
+async function checkDiscounts() {
+    if (!pluginConfig.showDiscounts)
+        return;
+    const games = guard("library", "unownedForDiscounts", [], findUnownedGames);
+    // Nothing to ask (or the games list isn't loaded): keep what was seen before
+    if (games.length === 0)
+        return;
+    const found = await loadDiscounts(games.map(steamIdOf));
+    if (!found)
+        return;
+    if (!pluginConfig.showDiscounts) {
+        clearDiscounts();
+        return;
+    }
+    const fresh = takeNewDiscounts(found);
+    if (fresh.length === 0 || !pluginConfig.showNotifications)
+        return;
+    const items = fresh.map(id => {
+        const d = found.get(id);
+        return `${localizedGamesMap.get(id)?.title ?? id} (-${formatPercent(d.percent)}, ${d.price})`;
+    });
+    const shown = items.slice(0, DISCOUNT_TOAST_MAX);
+    if (items.length > shown.length)
+        shown.push(`eta beste ${items.length - shown.length}`);
+    toaster.toast({ title: "Beherapenak euskarazko jokoetan", body: shown.join(", "), duration: 7000 });
+}
+function useDiscount(steamId) {
+    const [discount, setDiscount] = SP_REACT.useState(() => getDiscount(steamId));
+    SP_REACT.useEffect(() => {
+        setDiscount(getDiscount(steamId));
+        return onDiscountsChange(() => setDiscount(getDiscount(steamId)));
+    }, [steamId]);
+    return pluginConfig.showDiscounts ? discount : undefined;
+}
 function openStorePage(steamId) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const url = window.SteamClient?.URL;
@@ -2735,6 +3079,10 @@ const tileLabelStyle = {
 };
 const LABEL_GRAY = "rgba(255, 255, 255, 0.6)";
 const LABEL_GREEN = "#4caf50";
+// Discount badge: white text needs a darker green than LABEL_GREEN to read well
+const DISCOUNT_BG = "#5a9e1a";
+// The discounted price, right next to the percentage
+const PRICE_BG = "#0d1620";
 // --- Labels on Steam's own tiles in the "Euskaraz" tab ---
 // Steam renders those tiles, so the labels are added to its DOM: each tile's
 // game is recognised from its cover image URL, and a MutationObserver keeps
@@ -2881,9 +3229,14 @@ function GridTileLabels({ children }) {
     }, []);
     return SP_JSX.jsx("div", { ref: ref, children: children });
 }
+// Bottom right of a game's image: "-%50" on green, then the price on near-black
+function DiscountBadge({ discount }) {
+    return (SP_JSX.jsxs("div", { style: { ...tileLabelBoxStyle, top: "auto", left: "auto", bottom: "6px", right: "6px", flexDirection: "row", gap: 0 }, children: [SP_JSX.jsxs("span", { style: { ...tileLabelStyle, background: DISCOUNT_BG, color: PRICE_BG, borderRadius: "2px 0 0 2px", whiteSpace: "nowrap" }, children: ["-", formatPercent(discount.percent)] }), SP_JSX.jsx("span", { style: { ...tileLabelStyle, background: PRICE_BG, color: "#fff", borderRadius: "0 2px 2px 0", textTransform: "none", whiteSpace: "nowrap" }, children: discount.price })] }));
+}
 function UnownedGameTile({ game }) {
     const [imgFailed, setImgFailed] = SP_REACT.useState(false);
     const steamId = steamIdOf(game);
+    const discount = useDiscount(steamId);
     const cdn = `https://cdn.cloudflare.steamstatic.com/steam/apps/${steamId}`;
     const open = () => attempt("library", "openStore", undefined, () => openStorePage(steamId));
     return (SP_JSX.jsx(DFL.Focusable, { className: "ez13-unowned-tile", onActivate: open, onClick: open, 
@@ -2891,7 +3244,7 @@ function UnownedGameTile({ game }) {
         style: { display: "flex", flexDirection: "column", cursor: "pointer", width: "calc(100% - 6px)", justifySelf: "center" }, children: SP_JSX.jsxs("div", { style: {
                 position: "relative", aspectRatio: "2 / 3", overflow: "hidden",
                 background: "rgba(255,255,255,0.06)", display: "flex", alignItems: "center", justifyContent: "center",
-            }, children: [!imgFailed ? (SP_JSX.jsx("img", { src: `${cdn}/library_600x900.jpg`, loading: "lazy", decoding: "async", onError: () => setImgFailed(true), style: { width: "100%", height: "100%", objectFit: "cover" } })) : (SP_JSX.jsx("span", { style: { padding: "8px", textAlign: "center", fontSize: "0.85em", color: "rgba(255,255,255,0.8)" }, children: game.title })), SP_JSX.jsxs("div", { style: tileLabelBoxStyle, children: [SP_JSX.jsx("span", { style: { ...tileLabelStyle, color: LABEL_GRAY }, children: "Erosi gabe" }), game.official && SP_JSX.jsx("span", { style: { ...tileLabelStyle, color: LABEL_GREEN }, children: "Ofiziala" })] })] }) }));
+            }, children: [!imgFailed ? (SP_JSX.jsx("img", { src: `${cdn}/library_600x900.jpg`, loading: "lazy", decoding: "async", onError: () => setImgFailed(true), style: { width: "100%", height: "100%", objectFit: "cover" } })) : (SP_JSX.jsx("span", { style: { padding: "8px", textAlign: "center", fontSize: "0.85em", color: "rgba(255,255,255,0.8)" }, children: game.title })), SP_JSX.jsxs("div", { style: tileLabelBoxStyle, children: [SP_JSX.jsx("span", { style: { ...tileLabelStyle, color: LABEL_GRAY }, children: "Erosi gabe" }), game.official && SP_JSX.jsx("span", { style: { ...tileLabelStyle, color: LABEL_GREEN }, children: "Ofiziala" })] }), discount && SP_JSX.jsx(DiscountBadge, { discount: discount })] }) }));
 }
 function UnownedGamesSection({ games }) {
     return (SP_JSX.jsxs("div", { style: { padding: "16px 12px 48px" }, children: [SP_JSX.jsx("style", { children: `
@@ -3161,6 +3514,11 @@ var index = definePlugin(() => {
             loadEmudeck(0);
     }, 60000);
     let initTriggered = false;
+    // Sales start and end while the Deck runs (or sleeps) for days
+    const discountInterval = setInterval(() => {
+        if (initTriggered)
+            refreshDiscounts();
+    }, DISCOUNT_CHECK_MS);
     const interval = setInterval(() => {
         attempt("core", "initInterval", undefined, () => {
             if (!initTriggered) {
@@ -3169,7 +3527,9 @@ var index = definePlugin(() => {
                 if (allApps.length > 0) {
                     initTriggered = true;
                     clearInterval(interval);
-                    initPlugin().catch(e => reportError("core", e, "initPlugin"));
+                    initPlugin()
+                        .then(() => refreshDiscounts())
+                        .catch(e => reportError("core", e, "initPlugin"));
                     announceVersion().then(updated => { if (updated)
                         askSteamRestart(); });
                 }
@@ -3197,6 +3557,10 @@ var index = definePlugin(() => {
             catch { }
             try {
                 clearInterval(edInterval);
+            }
+            catch { }
+            try {
+                clearInterval(discountInterval);
             }
             catch { }
             try {

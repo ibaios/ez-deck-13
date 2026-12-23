@@ -22,7 +22,7 @@ import {
 } from "@decky/ui";
 import type { GamepadEvent } from "@decky/ui";
 import { call, definePlugin, routerHook, toaster } from "@decky/api";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Fragment } from "react";
 import { ImEllo } from "react-icons/im";
 import { FaEye, FaSync, FaCog } from "react-icons/fa";
 import { SteamLaunch, canLaunchViaSteam, launchViaSteam, endSteamLaunch, endAllSteamLaunches } from "./steamLaunch";
@@ -37,6 +37,7 @@ import {
   getEmudeckRoms, loadEmudeck, emudeckSettingChanged, emudeckDataReadAt, loadRomInstalls, saveRomInstall,
   forgetRomInstall, romInstallPresent, canUninstallRom, clearRomInstalls,
 } from "./emudeck";
+import { Discount, getDiscount, onDiscountsChange, clearDiscounts, loadDiscounts, takeNewDiscounts, forgetSeenDiscounts } from "./discounts";
 
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
 
@@ -121,9 +122,12 @@ interface PluginConfig {
   unifideckIntegration: boolean;
   /** Also handle EmuDeck's ROMs added by Steam ROM Manager (only if EmuDeck is installed) */
   emudeckIntegration: boolean;
+  /** Steam discounts of the translated games not bought: a badge in the
+   *  "Erosi gabeak" tab, and a toast when a discount is new */
+  showDiscounts: boolean;
 }
 
-const defaultConfig: PluginConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true, unifideckIntegration: true, emudeckIntegration: true };
+const defaultConfig: PluginConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true, unifideckIntegration: true, emudeckIntegration: true, showDiscounts: true };
 
 function loadConfig(): PluginConfig {
   try {
@@ -339,7 +343,7 @@ function installedUnifideckMatches(): UnifideckMatch[] {
     isUnifideckActive() ? Array.from(unifideckMatches.values()).filter(m => m.uf.installed) : []);
 }
 
-/** A translated game in the user's library, as the sidebar lists it. */
+/** A translated game installed in the user's library (see updateRegistryFromData). */
 interface LibraryTarget {
   appId: string;
   game: LocalizedGame;
@@ -570,6 +574,7 @@ function clearPluginData(): void {
   localizedGamesMap.clear();
   allGames = [];
   clearRomInstalls();
+  forgetSeenDiscounts();
   rebuildUnifideckMatches();
   rebuildEmudeckMatches();
   initPromise = null;
@@ -1977,22 +1982,6 @@ function patchGameDetailsRoute(): any {
 
 // --- Sidebar panel ---
 
-function getInstalledFromCache(): LibraryTarget[] | null {
-  if (allGames.length === 0) return null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const allApps: any[] = (window as any).appStore?.allApps ?? [];
-  const installedIds = new Set<string>(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    allApps.filter(isAppFullyInstalled).map((app: any) => String(app.appid))
-  );
-  const targets: LibraryTarget[] = Array.from(localizedGamesMap.values())
-    .filter(g => installedIds.has(steamIdOf(g)))
-    .map(g => ({ appId: steamIdOf(g), game: g }));
-  for (const m of installedUnifideckMatches()) targets.push({ appId: m.uf.appId, game: m.game, store: m.uf.store });
-  for (const m of emudeckMatchList()) targets.push({ appId: m.rom.appId, game: m.game, system: m.rom.system });
-  return targets;
-}
-
 function updateStatusText(u: UpdateState): string {
   switch (u.phase) {
     case "checking": return "Eguneratzeak bilatzen...";
@@ -2125,13 +2114,6 @@ function ConfigView({ onClose }: { onClose: () => void }) {
     <>
       <PanelSection title="Ezarpenak">
         <PanelSectionRow>
-          <ToggleField
-            label="Erakutsi jakinarazpenak"
-            checked={cfg.showNotifications}
-            onChange={(v: boolean) => updateCfg({ showNotifications: v })}
-          />
-        </PanelSectionRow>
-        <PanelSectionRow>
           <Field label="Burbuilaren posizioa" childrenLayout="below">
             <Focusable flow-children="row" style={{ display: "flex", gap: "6px" }}>
               <style>{`.ez13-badge-position-btn:focus { background: #fff !important; color: #23262e !important; }`}</style>
@@ -2161,6 +2143,23 @@ function ConfigView({ onClose }: { onClose: () => void }) {
               </DialogButton>
             </Focusable>
           </Field>
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <ToggleField
+            label="Erakutsi jakinarazpenak"
+            checked={cfg.showNotifications}
+            onChange={(v: boolean) => updateCfg({ showNotifications: v })}
+          />
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <ToggleField
+            label="Erakutsi Steam-eko beherapenak"
+            checked={cfg.showDiscounts}
+            onChange={(v: boolean) => {
+              updateCfg({ showDiscounts: v });
+              if (v) refreshDiscounts(); else clearDiscounts();
+            }}
+          />
         </PanelSectionRow>
       </PanelSection>
       <PanelSection title="Liburutegia">
@@ -2224,18 +2223,305 @@ function ConfigView({ onClose }: { onClose: () => void }) {
   );
 }
 
+// --- Sidebar: the translated games, by category ---
+// Under "Berritu zerrenda" there is a block per category; opening one lists
+// its games, each with Steam's small landscape image (as Steam's search
+// results show them). Store categories list the games in the library
+// (installed or not: they open the install popup) and then the unbought ones.
+
+type PanelCategoryId = "discounts" | "steam" | "itchio" | "gog" | "epic" | "roms";
+
+interface PanelGame {
+  key: string;
+  game: LocalizedGame;
+  /** App id in Steam's library (owned games): opens the install popup */
+  appId?: string;
+  installed: boolean;
+  /** Console, for EmuDeck's ROMs */
+  system?: string;
+}
+
+interface PanelCategory {
+  id: PanelCategoryId;
+  title: string;
+  owned: PanelGame[];
+  unowned: PanelGame[];
+  /** Under the block's title, e.g. "X liburutegian, Y erosi gabe" */
+  subtitle: string;
+}
+
+const storeSubtitle = (owned: PanelGame[], unowned: PanelGame[]) =>
+  `${owned.length} liburutegian, ${unowned.length} erosi gabe`;
+
+const UNIFIDECK_CATEGORIES: [PanelCategoryId, string][] = [
+  ["itchio", "Itch.io-ko jokoak"],
+  ["gog", "GOG-eko jokoak"],
+  ["epic", "EPIC-eko jokoak"],
+];
+
+function buildPanelCategories(): PanelCategory[] {
+  const byTitle = (a: PanelGame, b: PanelGame) => a.game.title.localeCompare(b.game.title);
+  const unownedEntry = (g: LocalizedGame, key: string): PanelGame => ({ key, game: g, installed: false });
+  const ownedSteam = getOwnedSteamIds();
+  const installedIds = getInstalledIds();
+  const unownedSteam = findUnownedGames().map(g => unownedEntry(g, steamIdOf(g))).sort(byTitle);
+  const categories: PanelCategory[] = [];
+
+  if (pluginConfig.showDiscounts) {
+    const discounted = unownedSteam.filter(pg => getDiscount(steamIdOf(pg.game)));
+    categories.push({
+      id: "discounts", title: "Beherapendun jokoak", owned: [], unowned: discounted,
+      subtitle: `${discounted.length} joko beherapenekin`,
+    });
+  }
+
+  const steamGames = Array.from(localizedGamesMap.values())
+    .filter(g => ownedSteam.has(steamIdOf(g)))
+    .map(g => ({ key: steamIdOf(g), game: g, appId: steamIdOf(g), installed: installedIds.has(steamIdOf(g)) }))
+    .sort(byTitle);
+  categories.push({ id: "steam", title: "Steam-eko jokoak", owned: steamGames, unowned: unownedSteam, subtitle: storeSubtitle(steamGames, unownedSteam) });
+
+  if (guard("unifideck", "panelActive", false, isUnifideckActive)) {
+    const matches = guard("unifideck", "panelMatches", [] as UnifideckMatch[], () => Array.from(unifideckMatches.values()));
+    const ownedElsewhere = getUnifideckOwnedIds();
+    for (const [store, title] of UNIFIDECK_CATEGORIES) {
+      const owned = matches
+        .filter(m => m.uf.store === store)
+        .map(m => ({ key: m.uf.appId, game: m.game, appId: m.uf.appId, installed: m.uf.installed }))
+        .sort(byTitle);
+      // Not owned in any store. Unknown until Steam's library has loaded.
+      const unowned = ownedSteam.size === 0 ? [] : allGames
+        .filter(g => g.storeIds[store] && !ownedSteam.has(steamIdOf(g)) && !ownedElsewhere.has(g.id))
+        .map(g => unownedEntry(g, `${store}:${g.storeIds[store]}`))
+        .sort(byTitle);
+      categories.push({ id: store, title, owned, unowned, subtitle: storeSubtitle(owned, unowned) });
+    }
+  }
+
+  if (guard("emudeck", "panelActive", false, isEmudeckActive)) {
+    const roms = emudeckMatchList()
+      .map(m => ({ key: m.rom.appId, game: m.game, appId: m.rom.appId, installed: true, system: m.rom.system }))
+      .sort(byTitle);
+    categories.push({ id: "roms", title: "Kontsoletarako ROMak", owned: roms, unowned: [], subtitle: `${roms.length} liburutegian` });
+  }
+  return categories;
+}
+
+// Steam's landscape image of a library app (its custom one for a shortcut),
+// else the store's header image (same shape) of a game with a Steam App ID.
+function panelImageUrl(pg: PanelGame): string | null {
+  if (pg.appId) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const store = (window as any).appStore;
+      const overview = store?.GetAppOverviewByAppID?.(Number(pg.appId));
+      const url = overview ? store.GetLandscapeImageURLForApp?.(overview) : null;
+      if (typeof url === "string" && url) return url;
+    } catch {}
+  }
+  const steamId = steamIdOf(pg.game);
+  return steamId ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${steamId}/header.jpg` : null;
+}
+
+// A game as its landscape image filling the whole button, with the library's
+// labels on it (top left) and the discount badge (bottom right); its title
+// only when there is no image.
+function PanelGameRow({ pg, category }: { pg: PanelGame; category: PanelCategoryId }) {
+  const steamId = steamIdOf(pg.game);
+  const discount = useDiscount(steamId);
+  const img = panelImageUrl(pg);
+  const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => setImgFailed(false), [img]);
+
+  const storePage = !pg.appId && (category === "steam" || category === "discounts") && steamId !== "";
+  const onClick = pg.appId
+    ? () => openGamePage(pg.appId as string)
+    : storePage
+      ? () => attempt("panel", "openStore", undefined, () => { Navigation.CloseSideMenus(); openStorePage(steamId); })
+      : undefined;
+  const labels = pg.appId ? tileLabelsFor(pg.appId, getInstalledIds()) : [];
+
+  return (
+    <PanelSectionRow>
+      <div className="ez13-panel-game">
+        <ButtonItem layout="below" onClick={onClick}>
+          <div style={{
+            position: "relative", width: "100%", aspectRatio: "460 / 215",
+            display: "flex", alignItems: "center", justifyContent: "center",
+          }}>
+            {img && !imgFailed ? (
+              <img
+                className="ez13-panel-img"
+                src={img}
+                loading="lazy"
+                decoding="async"
+                onError={() => setImgFailed(true)}
+              />
+            ) : (
+              <span style={{ padding: "8px", textAlign: "center", fontSize: "0.9em" }}>{pg.game.title}</span>
+            )}
+            {labels.length > 0 && (
+              <div style={tileLabelBoxStyle}>
+                {labels.map(l => <span key={l.text} style={{ ...tileLabelStyle, color: l.color }}>{l.text}</span>)}
+              </div>
+            )}
+            {storePage && discount && <DiscountBadge discount={discount} />}
+          </div>
+        </ButtonItem>
+      </div>
+    </PanelSectionRow>
+  );
+}
+
+// ButtonItem takes no className: these style the button inside a wrapper.
+// A game's image is the button's whole background; when focused it shrinks
+// a little, so Steam's focus colour shows around it. The discounts block is
+// green until focused (then Steam's own focus look).
+// A function: the colours are declared further down the file.
+const panelCss = () => `
+  .ez13-panel-game .DialogButton { padding: 0 !important; overflow: hidden; }
+  .ez13-panel-img {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    object-fit: cover; display: block; transition: all 0.1s ease-out;
+  }
+  .ez13-panel-game .DialogButton.gpfocus .ez13-panel-img, .ez13-panel-game .DialogButton:focus .ez13-panel-img {
+    top: 3px; left: 3px; width: calc(100% - 6px); height: calc(100% - 6px);
+  }
+  .ez13-panel-discounts .DialogButton:not(.gpfocus):not(:focus) { background: ${DISCOUNT_BG} !important; color: #fff !important; }
+`;
+
+// A library game's page in Steam (its badge opens the install popup there)
+function openGamePage(appId: string): void {
+  attempt("panel", "openGamePage", undefined, () => {
+    Navigation.CloseSideMenus();
+    Navigation.Navigate(`/library/app/${appId}`);
+  });
+}
+
+// "EROSI GABEAK", "NINTENDO 64"…: a heading between the games of a category
+function PanelHeading({ text, first }: { text: string; first: boolean }) {
+  return (
+    <PanelSectionRow>
+      <div style={{
+        fontSize: "0.85em", fontWeight: "bold", textTransform: "uppercase", letterSpacing: "0.04em",
+        opacity: 0.85, marginTop: first ? "4px" : "16px", marginBottom: "4px",
+      }}>{text}</div>
+    </PanelSectionRow>
+  );
+}
+
+// ROM games grouped by console, in SYSTEM_LABELS' order (unknown ones last)
+function romsBySystem(roms: PanelGame[]): [string, PanelGame[]][] {
+  const groups = new Map<string, PanelGame[]>();
+  for (const pg of roms) {
+    const system = pg.system ?? "";
+    groups.set(system, [...(groups.get(system) ?? []), pg]);
+  }
+  const order = Object.keys(SYSTEM_LABELS);
+  const rank = (system: string) => { const i = order.indexOf(system); return i < 0 ? order.length : i; };
+  return Array.from(groups.entries()).sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b));
+}
+
+// A ROM game: Steam has no landscape image for these shortcuts, so a compact
+// text button (title and labels) instead of an image one
+function PanelRomRow({ pg }: { pg: PanelGame }) {
+  const labels = pg.appId ? tileLabelsFor(pg.appId, getInstalledIds()) : [];
+  return (
+    <PanelSectionRow>
+      <ButtonItem layout="below" onClick={() => { if (pg.appId) openGamePage(pg.appId); }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px", textAlign: "left", padding: "6px 0" }}>
+          <span style={{ fontSize: "0.9em", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{pg.game.title}</span>
+          {labels.map(l => (
+            <span key={l.text} style={{ ...tileLabelStyle, color: l.color, flexShrink: 0 }}>{l.text}</span>
+          ))}
+        </div>
+      </ButtonItem>
+    </PanelSectionRow>
+  );
+}
+
+function PanelCategoryView({ category, onBack }: { category: PanelCategory; onBack: () => void }) {
+  const empty = category.owned.length === 0 && category.unowned.length === 0;
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Steam keeps the focus at the same position as in the blocks list (the
+  // 4th block → the 3rd game): start on the first game (or "Itzuli" if none)
+  useEffect(() => {
+    const r = requestAnimationFrame(() => {
+      try {
+        const buttons = rootRef.current?.querySelectorAll<HTMLElement>(".DialogButton");
+        (buttons?.[1] ?? buttons?.[0])?.focus();
+      } catch {}
+    });
+    return () => cancelAnimationFrame(r);
+  }, [category.id]);
+  return (
+    <PanelSection title={category.title}>
+      <div ref={rootRef}>
+        <style>{panelCss()}</style>
+        <PanelSectionRow>
+          <ButtonItem layout="below" onClick={onBack}>← Itzuli</ButtonItem>
+        </PanelSectionRow>
+        {empty && (
+          <PanelSectionRow>
+            <div style={{ opacity: 0.7, fontSize: "0.85em" }}>
+              {category.id === "discounts" ? "Ez dago beherapenik une honetan." : "Ez dago jokorik."}
+            </div>
+          </PanelSectionRow>
+        )}
+        {category.id === "roms"
+          ? romsBySystem(category.owned).map(([system, roms], i) => (
+            <Fragment key={system}>
+              <PanelHeading text={SYSTEM_LABELS[system] ?? system} first={i === 0} />
+              {roms.map(pg => <PanelRomRow key={pg.key} pg={pg} />)}
+            </Fragment>
+          ))
+          : category.owned.map(pg => <PanelGameRow key={pg.key} pg={pg} category={category.id} />)}
+        {category.id !== "discounts" && category.unowned.length > 0 && (
+          <PanelHeading text="Erosi gabeak" first={category.owned.length === 0} />
+        )}
+        {category.unowned.map(pg => <PanelGameRow key={pg.key} pg={pg} category={category.id} />)}
+      </div>
+    </PanelSection>
+  );
+}
+
 function Content() {
-  const [localizedGames, setLocalizedGames] = useState<LibraryTarget[] | null>(getInstalledFromCache);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showConfig, setShowConfig] = useState(false);
+  const [openCategory, setOpenCategory] = useState<PanelCategoryId | null>(null);
+  const [, setTick] = useState(0);
+  const blocksRef = useRef<HTMLDivElement>(null);
+  const lastCategory = useRef<PanelCategoryId | null>(null);
 
-  // Keep the list in sync with the cache (e.g. emptied by "Garbitu datuak")
+  // Back from a category ("Itzuli"): focus its block again, not whatever
+  // sits at the position the focus had in the games list
   useEffect(() => {
-    const refresh = () => setLocalizedGames(getInstalledFromCache());
+    if (openCategory !== null) { lastCategory.current = openCategory; return; }
+    const id = lastCategory.current;
+    if (!id) return;
+    const r = requestAnimationFrame(() => {
+      try { blocksRef.current?.querySelector<HTMLElement>(`[data-ez13-cat="${id}"] .DialogButton`)?.focus(); } catch {}
+    });
+    return () => cancelAnimationFrame(r);
+  }, [openCategory]);
+
+  // Redraw when the games, the integrations' data, the settings or the
+  // discounts change (e.g. emptied by "Garbitu datuak")
+  useEffect(() => {
+    const refresh = () => setTick(t => t + 1);
     registryUpdateListeners.add(refresh);
-    return () => { registryUpdateListeners.delete(refresh); };
+    configListeners.add(refresh);
+    const offDiscounts = onDiscountsChange(refresh);
+    return () => {
+      registryUpdateListeners.delete(refresh);
+      configListeners.delete(refresh);
+      offDiscounts();
+    };
   }, []);
+
+  const loaded = allGames.length > 0;
+  const categories = loaded ? guard("panel", "categories", [] as PanelCategory[], buildPanelCategories) : [];
 
   const analyzeGames = async () => {
     setLoading(true);
@@ -2252,7 +2538,8 @@ function Content() {
       setGamesData(json.data);
       // Force re-run on next startup so fresh data is used next time
       initPromise = null;
-      setLocalizedGames(updateRegistryFromData());
+      updateRegistryFromData(); // redraws through registryUpdateListeners
+      refreshDiscounts();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Errore ezezaguna");
     } finally {
@@ -2264,13 +2551,18 @@ function Content() {
     return <ConfigView onClose={() => setShowConfig(false)} />;
   }
 
+  const category = categories.find(c => c.id === openCategory);
+  if (category) {
+    return <PanelCategoryView category={category} onBack={() => setOpenCategory(null)} />;
+  }
+
   return (
     <PanelSection title="Euskarazko jokoak">
       <PanelSectionRow>
         <div style={{ opacity: 0.7, fontSize: "0.85em" }}>
           Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea.
         </div>
-        <Focusable style={{ display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px" }} flow-children="horizontal">
+        <Focusable style={{ display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px", marginBottom: "12px" }} flow-children="horizontal">
           <div style={{ flex: 1, minWidth: 0 }}>
             <DialogButton
               onClick={analyzeGames}
@@ -2281,8 +2573,8 @@ function Content() {
                 <span>Aztertzen...</span>
               ) : (
                 <>
-                  {localizedGames !== null ? <FaSync /> : <FaEye />}
-                  <span>{localizedGames !== null ? "Berritu zerrenda" : "Aztertu jokoak"}</span>
+                  {loaded ? <FaSync /> : <FaEye />}
+                  <span>{loaded ? "Berritu zerrenda" : "Aztertu jokoak"}</span>
                 </>
               )}
             </DialogButton>
@@ -2304,37 +2596,21 @@ function Content() {
         </PanelSectionRow>
       )}
 
-      {localizedGames !== null && localizedGames.length === 0 && (
-        <PanelSectionRow>
-          <div style={{ opacity: 0.7, fontSize: "0.85em" }}>
-            Ez da euskarazko itzulpenik aurkitu instalatuta dituzun jokoentzako.
-          </div>
-        </PanelSectionRow>
-      )}
-
-      {localizedGames !== null && localizedGames.length > 0 && (
-        <PanelSectionRow>
-          <div style={{ opacity: 0.7, fontSize: "0.85em" }}>
-            {localizedGames.length} jokok dute euskarazko itzulpena erabilgarri:
-          </div>
-        </PanelSectionRow>
-      )}
-
-      {localizedGames?.map(({ appId, game, store, system }) => (
-        <PanelSectionRow key={appId}>
-          <ButtonItem layout="below" onClick={() => {
-            Navigation.CloseSideMenus();
-            openInstallPopup(game, appId);
-          }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-              <span style={{ fontSize: "0.9em" }}>{game.title}</span>
-              <span style={{ fontSize: "0.75em", opacity: 0.6 }}>
-                {store && <>{STORE_LABELS[store] ?? store} · </>}{system && <>{SYSTEM_LABELS[system] ?? system} · </>}Azken eguneratzea: {game.lastUpdated}
-              </span>
+      {categories.length > 0 && <style>{panelCss()}</style>}
+      <div ref={blocksRef}>
+        {categories.map(c => (
+          <PanelSectionRow key={c.id}>
+            <div data-ez13-cat={c.id} className={c.id === "discounts" ? "ez13-panel-discounts" : undefined}>
+              <ButtonItem layout="below" onClick={() => setOpenCategory(c.id)}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "2px", textAlign: "left" }}>
+                  <span style={{ fontSize: "0.9em" }}>{c.title}</span>
+                  <span style={{ fontSize: "0.75em", opacity: c.id === "discounts" ? 0.85 : 0.6 }}>{c.subtitle}</span>
+                </div>
+              </ButtonItem>
             </div>
-          </ButtonItem>
-        </PanelSectionRow>
-      ))}
+          </PanelSectionRow>
+        ))}
+      </div>
     </PanelSection>
   );
 }
@@ -2443,6 +2719,31 @@ function buildEuskarazCollection() {
 
 function getUnownedGames(): LocalizedGame[] {
   if (!pluginConfig.euskarazShowUnowned) return [];
+  const games = findUnownedGames();
+  // Same games as last time: return the same array (no re-sort, no re-render)
+  if (unownedCache && sameItems(unownedCache.unsorted, games)) return unownedCache.sorted;
+  const sorted = [...games].sort((a, b) => a.title.localeCompare(b.title));
+  unownedCache = { unsorted: games, sorted };
+  return sorted;
+}
+
+let unownedCache: { unsorted: LocalizedGame[]; sorted: LocalizedGame[] } | null = null;
+
+// The translated Steam games the user doesn't own, whether the tab is shown
+// or not (the discount check uses them too). Empty until Steam's library loads.
+function findUnownedGames(): LocalizedGame[] {
+  const owned = getOwnedSteamIds();
+  // An empty library means Steam hasn't loaded it yet: don't call everything unowned
+  if (owned.size === 0) return [];
+  // Owned in another store through Unifideck (installed or not): not "unbought"
+  const ownedElsewhere = getUnifideckOwnedIds();
+  return Array.from(localizedGamesMap.values())
+    .filter(g => !owned.has(steamIdOf(g)) && !ownedElsewhere.has(g.id));
+}
+
+// App ids of Steam's library (installed or not; non-Steam shortcuts too).
+// Empty until Steam has loaded it.
+function getOwnedSteamIds(): Set<string> {
   const owned = new Set<string>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const w = window as any;
@@ -2452,20 +2753,53 @@ function getUnownedGames(): LocalizedGame[] {
   const allGames = cs?.appTypeCollectionMap?.get("type-games") ?? cs?.GetCollection?.("type-games");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   for (const app of (allGames?.allApps ?? []) as any[]) owned.add(String(app.appid));
-  // An empty library means Steam hasn't loaded it yet: don't call everything unowned
-  if (owned.size === 0) return [];
-  // Owned in another store through Unifideck (installed or not): not "unbought"
-  const ownedElsewhere = getUnifideckOwnedIds();
-  const games = Array.from(localizedGamesMap.values())
-    .filter(g => !owned.has(steamIdOf(g)) && !ownedElsewhere.has(g.id));
-  // Same games as last time: return the same array (no re-sort, no re-render)
-  if (unownedCache && sameItems(unownedCache.unsorted, games)) return unownedCache.sorted;
-  const sorted = [...games].sort((a, b) => a.title.localeCompare(b.title));
-  unownedCache = { unsorted: games, sorted };
-  return sorted;
+  return owned;
 }
 
-let unownedCache: { unsorted: LocalizedGame[]; sorted: LocalizedGame[] } | null = null;
+// --- Steam discounts of the unbought games (see discounts.ts) ---
+// Checked at startup and every few hours: the tiles of "Erosi gabeak" get a
+// badge, and a toast lists the discounts that are new since the last check.
+
+const DISCOUNT_CHECK_MS = 6 * 60 * 60 * 1000;
+const DISCOUNT_TOAST_MAX = 5;
+let discountCheck: Promise<void> | null = null;
+
+function refreshDiscounts(): Promise<void> {
+  if (!discountCheck) {
+    discountCheck = checkDiscounts()
+      .catch(e => console.error("[Ez Deck 13] Discount check failed:", e))
+      .finally(() => { discountCheck = null; });
+  }
+  return discountCheck;
+}
+
+async function checkDiscounts(): Promise<void> {
+  if (!pluginConfig.showDiscounts) return;
+  const games = guard("library", "unownedForDiscounts", [] as LocalizedGame[], findUnownedGames);
+  // Nothing to ask (or the games list isn't loaded): keep what was seen before
+  if (games.length === 0) return;
+  const found = await loadDiscounts(games.map(steamIdOf));
+  if (!found) return;
+  if (!pluginConfig.showDiscounts) { clearDiscounts(); return; }
+  const fresh = takeNewDiscounts(found);
+  if (fresh.length === 0 || !pluginConfig.showNotifications) return;
+  const items = fresh.map(id => {
+    const d = found.get(id) as Discount;
+    return `${localizedGamesMap.get(id)?.title ?? id} (-${formatPercent(d.percent)}, ${d.price})`;
+  });
+  const shown = items.slice(0, DISCOUNT_TOAST_MAX);
+  if (items.length > shown.length) shown.push(`eta beste ${items.length - shown.length}`);
+  toaster.toast({ title: "Beherapenak euskarazko jokoetan", body: shown.join(", "), duration: 7000 });
+}
+
+function useDiscount(steamId: string): Discount | undefined {
+  const [discount, setDiscount] = useState(() => getDiscount(steamId));
+  useEffect(() => {
+    setDiscount(getDiscount(steamId));
+    return onDiscountsChange(() => setDiscount(getDiscount(steamId)));
+  }, [steamId]);
+  return pluginConfig.showDiscounts ? discount : undefined;
+}
 
 function openStorePage(steamId: string): void {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -2491,6 +2825,10 @@ const tileLabelStyle = {
 } as const;
 const LABEL_GRAY = "rgba(255, 255, 255, 0.6)";
 const LABEL_GREEN = "#4caf50";
+// Discount badge: white text needs a darker green than LABEL_GREEN to read well
+const DISCOUNT_BG = "#5a9e1a";
+// The discounted price, right next to the percentage
+const PRICE_BG = "#0d1620";
 
 // --- Labels on Steam's own tiles in the "Euskaraz" tab ---
 // Steam renders those tiles, so the labels are added to its DOM: each tile's
@@ -2619,9 +2957,24 @@ function GridTileLabels({ children }: { children: React.ReactNode }) {
   return <div ref={ref}>{children}</div>;
 }
 
+// Bottom right of a game's image: "-%50" on green, then the price on near-black
+function DiscountBadge({ discount }: { discount: Discount }) {
+  return (
+    <div style={{ ...tileLabelBoxStyle, top: "auto", left: "auto", bottom: "6px", right: "6px", flexDirection: "row", gap: 0 }}>
+      <span style={{ ...tileLabelStyle, background: DISCOUNT_BG, color: PRICE_BG, borderRadius: "2px 0 0 2px", whiteSpace: "nowrap" }}>
+        -{formatPercent(discount.percent)}
+      </span>
+      <span style={{ ...tileLabelStyle, background: PRICE_BG, color: "#fff", borderRadius: "0 2px 2px 0", textTransform: "none", whiteSpace: "nowrap" }}>
+        {discount.price}
+      </span>
+    </div>
+  );
+}
+
 function UnownedGameTile({ game }: { game: LocalizedGame }) {
   const [imgFailed, setImgFailed] = useState(false);
   const steamId = steamIdOf(game);
+  const discount = useDiscount(steamId);
   const cdn = `https://cdn.cloudflare.steamstatic.com/steam/apps/${steamId}`;
   const open = () => attempt("library", "openStore", undefined, () => openStorePage(steamId));
   return (
@@ -2651,6 +3004,7 @@ function UnownedGameTile({ game }: { game: LocalizedGame }) {
           <span style={{ ...tileLabelStyle, color: LABEL_GRAY }}>Erosi gabe</span>
           {game.official && <span style={{ ...tileLabelStyle, color: LABEL_GREEN }}>Ofiziala</span>}
         </div>
+        {discount && <DiscountBadge discount={discount} />}
       </div>
     </Focusable>
   );
@@ -3008,6 +3362,10 @@ export default definePlugin(() => {
   }, 60000);
 
   let initTriggered = false;
+  // Sales start and end while the Deck runs (or sleeps) for days
+  const discountInterval = setInterval(() => {
+    if (initTriggered) refreshDiscounts();
+  }, DISCOUNT_CHECK_MS);
   const interval = setInterval(() => {
     attempt("core", "initInterval", undefined, () => {
       if (!initTriggered) {
@@ -3016,7 +3374,9 @@ export default definePlugin(() => {
         if (allApps.length > 0) {
           initTriggered = true;
           clearInterval(interval);
-          initPlugin().catch(e => reportError("core", e, "initPlugin"));
+          initPlugin()
+            .then(() => refreshDiscounts())
+            .catch(e => reportError("core", e, "initPlugin"));
           announceVersion().then(updated => { if (updated) askSteamRestart(); });
         }
       }
@@ -3033,6 +3393,7 @@ export default definePlugin(() => {
       try { clearInterval(ufInterval); } catch {}
       try { offUnifideck(); offUfSafety(); } catch {}
       try { clearInterval(edInterval); } catch {}
+      try { clearInterval(discountInterval); } catch {}
       try { offEmudeck(); offEdSafety(); } catch {}
       try { stopUpdater(); } catch {}
       try { endAllSteamLaunches(); } catch {}
