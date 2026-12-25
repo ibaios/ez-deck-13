@@ -2718,7 +2718,7 @@ function PanelGameRow({ pg, category }) {
             ? () => attempt("panel", "openStore", undefined, () => { DFL.Navigation.CloseSideMenus(); openStorePage(steamId); })
             : undefined;
     const labels = pg.appId ? tileLabelsFor(pg.appId, getInstalledIds()) : [];
-    return (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { className: "ez13-panel-game", children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onClick, children: SP_JSX.jsxs("div", { style: {
+    return (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { className: "ez13-panel-game", "data-ez13-key": `game:${pg.key}`, children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onClick, children: SP_JSX.jsxs("div", { style: {
                         position: "relative", width: "100%", aspectRatio: "460 / 215",
                         display: "flex", alignItems: "center", justifyContent: "center",
                     }, children: [img && !imgFailed ? (SP_JSX.jsx("img", { className: "ez13-panel-img", src: img, loading: "lazy", decoding: "async", onError: () => setImgFailed(true) })) : (SP_JSX.jsx("span", { style: { padding: "8px", textAlign: "center", fontSize: "0.9em" }, children: pg.game.title })), labels.length > 0 && (SP_JSX.jsx("div", { style: tileLabelBoxStyle, children: labels.map(l => SP_JSX.jsx("span", { style: { ...tileLabelStyle, color: l.color }, children: l.text }, l.text)) })), storePage && discount && SP_JSX.jsx(DiscountBadge, { discount: discount })] }) }) }) }));
@@ -2768,8 +2768,8 @@ function romsBySystem(roms) {
 // text button (title and labels) instead of an image one
 function PanelRomRow({ pg }) {
     const labels = pg.appId ? tileLabelsFor(pg.appId, getInstalledIds()) : [];
-    return (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => { if (pg.appId)
-                openGamePage(pg.appId); }, children: SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: "6px", textAlign: "left", padding: "6px 0" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }, children: pg.game.title }), labels.map(l => (SP_JSX.jsx("span", { style: { ...tileLabelStyle, color: l.color, flexShrink: 0 }, children: l.text }, l.text)))] }) }) }));
+    return (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { "data-ez13-key": `game:${pg.key}`, children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => { if (pg.appId)
+                    openGamePage(pg.appId); }, children: SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: "6px", textAlign: "left", padding: "6px 0" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }, children: pg.game.title }), labels.map(l => (SP_JSX.jsx("span", { style: { ...tileLabelStyle, color: l.color, flexShrink: 0 }, children: l.text }, l.text)))] }) }) }) }));
 }
 function PanelCategoryView({ category, onBack }) {
     const empty = category.owned.length === 0 && category.unowned.length === 0;
@@ -2790,11 +2790,122 @@ function PanelCategoryView({ category, onBack }) {
                     ? romsBySystem(category.owned).map(([system, roms], i) => (SP_JSX.jsxs(SP_REACT.Fragment, { children: [SP_JSX.jsx(PanelHeading, { text: SYSTEM_LABELS[system] ?? system, first: i === 0 }), roms.map(pg => SP_JSX.jsx(PanelRomRow, { pg: pg }, pg.key))] }, system)))
                     : category.owned.map(pg => SP_JSX.jsx(PanelGameRow, { pg: pg, category: category.id }, pg.key)), category.id !== "discounts" && category.unowned.length > 0 && (SP_JSX.jsx(PanelHeading, { text: "Erosi gabeak", first: category.owned.length === 0 })), category.unowned.map(pg => SP_JSX.jsx(PanelGameRow, { pg: pg, category: category.id }, pg.key))] }) }));
 }
+// --- Where the panel was when the sidebar closed ---
+// Closing the sidebar unmounts the panel. The open screen and the focused item
+// are kept here, so reopening it continues in the same place (until the plugin
+// reloads).
+const panelPlace = { showConfig: false, openCategory: null, focusKey: null };
+// Goes back to the initial screen; null when already there
+let panelBack = null;
+// One press must not go back twice (our screen, then Decky's plugin list)
+const PANEL_BACK_GUARD_MS = 300;
+const PANEL_FOCUSABLE = "button, [tabindex]";
+// Steam may set its own focus while the sidebar opens: check again after it
+const PANEL_RESTORE_RECHECK_MS = 250;
+// An item's data-ez13-key, or its position ("#2") for the fixed buttons
+function panelFocusKeyOf(root, target) {
+    const key = target.closest("[data-ez13-key]")?.getAttribute("data-ez13-key");
+    if (key)
+        return key;
+    const i = Array.from(root.querySelectorAll(PANEL_FOCUSABLE)).indexOf(target);
+    return i < 0 ? null : `#${i}`;
+}
+function findPanelItem(root, key) {
+    if (key.startsWith("#")) {
+        return root.querySelectorAll(PANEL_FOCUSABLE)[Number(key.slice(1))] ?? null;
+    }
+    const item = Array.from(root.querySelectorAll("[data-ez13-key]")).find(e => e.getAttribute("data-ez13-key") === key);
+    return item?.querySelector(".DialogButton") ?? null;
+}
+/**
+ * Remembers the panel's focused item, and focuses it again on mount. Also makes
+ * B go back to the initial screen before leaving the plugin.
+ */
+function PanelPlaceKeeper({ children }) {
+    const rootRef = SP_REACT.useRef(null);
+    // Until the old focus is back, Steam's own initial focus must not replace it
+    const restoring = SP_REACT.useRef(panelPlace.focusKey !== null);
+    SP_REACT.useEffect(() => {
+        const key = panelPlace.focusKey;
+        if (key === null)
+            return;
+        const restore = () => {
+            try {
+                const root = rootRef.current;
+                if (!root)
+                    return;
+                // Item gone: a category has already focused its first game by itself
+                const target = findPanelItem(root, key)
+                    ?? (panelPlace.openCategory ? null : root.querySelector(PANEL_FOCUSABLE));
+                // The sidebar is another window: ask its own document
+                if (target && target.ownerDocument.activeElement !== target)
+                    target.focus();
+            }
+            catch { }
+        };
+        const r = requestAnimationFrame(restore);
+        const t = setTimeout(() => {
+            // Not if the user has already gone to another screen
+            if (restoring.current && panelPlace.focusKey === key)
+                restore();
+            restoring.current = false;
+        }, PANEL_RESTORE_RECHECK_MS);
+        return () => { cancelAnimationFrame(r); clearTimeout(t); };
+    }, []);
+    // Steam sends B to the node it thinks is focused, which may be outside our
+    // content (Decky's title bar), so a handler on our own screens can miss it.
+    // Listen on Decky's whole plugin view (view > padding div > our root), in the
+    // capture phase: before Decky's handler there, which closes the plugin.
+    SP_REACT.useEffect(() => {
+        const root = rootRef.current;
+        const view = root?.parentElement?.parentElement ?? root;
+        if (!view)
+            return;
+        let lastBackAt = -Infinity;
+        const onCancel = (evt) => attempt("panel", "back", undefined, () => {
+            const back = panelBack;
+            if (!back && performance.now() - lastBackAt > PANEL_BACK_GUARD_MS)
+                return; // Decky's turn
+            evt.stopPropagation();
+            evt.preventDefault(); // else Steam takes B as unhandled
+            if (!back)
+                return;
+            lastBackAt = performance.now();
+            back();
+        });
+        view.addEventListener("vgp_oncancel", onCancel, true);
+        return () => view.removeEventListener("vgp_oncancel", onCancel, true);
+    }, []);
+    return (SP_JSX.jsx("div", { ref: rootRef, onFocusCapture: e => {
+            try {
+                // A screen change clears the key: from then on the new focus counts
+                if (restoring.current && panelPlace.focusKey !== null)
+                    return;
+                restoring.current = false;
+                if (rootRef.current)
+                    panelPlace.focusKey = panelFocusKeyOf(rootRef.current, e.target);
+            }
+            catch { }
+        }, children: children }));
+}
 function Content() {
+    return SP_JSX.jsx(PanelPlaceKeeper, { children: SP_JSX.jsx(PanelScreens, {}) });
+}
+function PanelScreens() {
     const [loading, setLoading] = SP_REACT.useState(false);
     const [error, setError] = SP_REACT.useState(null);
-    const [showConfig, setShowConfig] = SP_REACT.useState(false);
-    const [openCategory, setOpenCategory] = SP_REACT.useState(null);
+    const [showConfig, setShowConfigState] = SP_REACT.useState(panelPlace.showConfig);
+    const [openCategory, setOpenCategoryState] = SP_REACT.useState(panelPlace.openCategory);
+    const setShowConfig = (show) => {
+        panelPlace.showConfig = show;
+        panelPlace.focusKey = null;
+        setShowConfigState(show);
+    };
+    const setOpenCategory = (id) => {
+        panelPlace.openCategory = id;
+        panelPlace.focusKey = null;
+        setOpenCategoryState(id);
+    };
     const [, setTick] = SP_REACT.useState(0);
     const blocksRef = SP_REACT.useRef(null);
     const lastCategory = SP_REACT.useRef(null);
@@ -2831,6 +2942,21 @@ function Content() {
     }, []);
     const loaded = allGames.length > 0;
     const categories = loaded ? guard("panel", "categories", [], buildPanelCategories) : [];
+    const category = categories.find(c => c.id === openCategory);
+    // The open category is gone (e.g. no discounts left): the initial screen is
+    // shown, so forget it instead of jumping back in if it returns later
+    const categoryGone = openCategory !== null && !category;
+    SP_REACT.useEffect(() => {
+        if (!categoryGone)
+            return;
+        panelPlace.openCategory = null;
+        setOpenCategoryState(null);
+    }, [categoryGone]);
+    // What B does here (see PanelPlaceKeeper); nothing on the initial screen
+    SP_REACT.useEffect(() => {
+        panelBack = showConfig ? () => setShowConfig(false) : category ? () => setOpenCategory(null) : null;
+        return () => { panelBack = null; };
+    });
     const analyzeGames = async () => {
         setLoading(true);
         setError(null);
@@ -2859,11 +2985,10 @@ function Content() {
     if (showConfig) {
         return SP_JSX.jsx(ConfigView, { onClose: () => setShowConfig(false) });
     }
-    const category = categories.find(c => c.id === openCategory);
     if (category) {
         return SP_JSX.jsx(PanelCategoryView, { category: category, onBack: () => setOpenCategory(null) });
     }
-    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px", marginBottom: "12px" }, "flow-children": "horizontal", children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0 }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: analyzeGames, disabled: loading, style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }, children: loading ? (SP_JSX.jsx("span", { children: "Aztertzen..." })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [loaded ? SP_JSX.jsx(FaSync, {}) : SP_JSX.jsx(FaEye, {}), SP_JSX.jsx("span", { children: loaded ? "Berritu zerrenda" : "Aztertu jokoak" })] })) }) }), SP_JSX.jsx("div", { style: { flexShrink: 0, display: "flex" }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: () => setShowConfig(true), style: { minWidth: "unset", padding: "8px 12px", height: "100%" }, children: SP_JSX.jsx(FaCog, {}) }) })] })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), categories.length > 0 && SP_JSX.jsx("style", { children: panelCss() }), SP_JSX.jsx("div", { ref: blocksRef, children: categories.map(c => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { "data-ez13-cat": c.id, className: c.id === "discounts" ? "ez13-panel-discounts" : undefined, children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => setOpenCategory(c.id), children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px", textAlign: "left" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: c.title }), SP_JSX.jsx("span", { style: { fontSize: "0.75em", opacity: c.id === "discounts" ? 0.85 : 0.6 }, children: c.subtitle })] }) }) }) }, c.id))) })] }));
+    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px", marginBottom: "12px" }, "flow-children": "horizontal", children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0 }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: analyzeGames, disabled: loading, style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }, children: loading ? (SP_JSX.jsx("span", { children: "Aztertzen..." })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [loaded ? SP_JSX.jsx(FaSync, {}) : SP_JSX.jsx(FaEye, {}), SP_JSX.jsx("span", { children: loaded ? "Berritu zerrenda" : "Aztertu jokoak" })] })) }) }), SP_JSX.jsx("div", { style: { flexShrink: 0, display: "flex" }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: () => setShowConfig(true), style: { minWidth: "unset", padding: "8px 12px", height: "100%" }, children: SP_JSX.jsx(FaCog, {}) }) })] })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), categories.length > 0 && SP_JSX.jsx("style", { children: panelCss() }), SP_JSX.jsx("div", { ref: blocksRef, children: categories.map(c => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { "data-ez13-cat": c.id, "data-ez13-key": `cat:${c.id}`, className: c.id === "discounts" ? "ez13-panel-discounts" : undefined, children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => setOpenCategory(c.id), children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px", textAlign: "left" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: c.title }), SP_JSX.jsx("span", { style: { fontSize: "0.75em", opacity: c.id === "discounts" ? 0.85 : 0.6 }, children: c.subtitle })] }) }) }) }, c.id))) })] }));
 }
 // --- Library section: "Euskaraz" tab ---
 let cachedTabAppGrid = undefined;

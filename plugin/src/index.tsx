@@ -2343,7 +2343,7 @@ function PanelGameRow({ pg, category }: { pg: PanelGame; category: PanelCategory
 
   return (
     <PanelSectionRow>
-      <div className="ez13-panel-game">
+      <div className="ez13-panel-game" data-ez13-key={`game:${pg.key}`}>
         <ButtonItem layout="below" onClick={onClick}>
           <div style={{
             position: "relative", width: "100%", aspectRatio: "460 / 215",
@@ -2428,14 +2428,16 @@ function PanelRomRow({ pg }: { pg: PanelGame }) {
   const labels = pg.appId ? tileLabelsFor(pg.appId, getInstalledIds()) : [];
   return (
     <PanelSectionRow>
-      <ButtonItem layout="below" onClick={() => { if (pg.appId) openGamePage(pg.appId); }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "6px", textAlign: "left", padding: "6px 0" }}>
-          <span style={{ fontSize: "0.9em", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{pg.game.title}</span>
-          {labels.map(l => (
-            <span key={l.text} style={{ ...tileLabelStyle, color: l.color, flexShrink: 0 }}>{l.text}</span>
-          ))}
-        </div>
-      </ButtonItem>
+      <div data-ez13-key={`game:${pg.key}`}>
+        <ButtonItem layout="below" onClick={() => { if (pg.appId) openGamePage(pg.appId); }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px", textAlign: "left", padding: "6px 0" }}>
+            <span style={{ fontSize: "0.9em", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{pg.game.title}</span>
+            {labels.map(l => (
+              <span key={l.text} style={{ ...tileLabelStyle, color: l.color, flexShrink: 0 }}>{l.text}</span>
+            ))}
+          </div>
+        </ButtonItem>
+      </div>
     </PanelSectionRow>
   );
 }
@@ -2485,11 +2487,129 @@ function PanelCategoryView({ category, onBack }: { category: PanelCategory; onBa
   );
 }
 
+// --- Where the panel was when the sidebar closed ---
+// Closing the sidebar unmounts the panel. The open screen and the focused item
+// are kept here, so reopening it continues in the same place (until the plugin
+// reloads).
+
+const panelPlace: { showConfig: boolean; openCategory: PanelCategoryId | null; focusKey: string | null } =
+  { showConfig: false, openCategory: null, focusKey: null };
+
+// Goes back to the initial screen; null when already there
+let panelBack: (() => void) | null = null;
+// One press must not go back twice (our screen, then Decky's plugin list)
+const PANEL_BACK_GUARD_MS = 300;
+
+const PANEL_FOCUSABLE = "button, [tabindex]";
+// Steam may set its own focus while the sidebar opens: check again after it
+const PANEL_RESTORE_RECHECK_MS = 250;
+
+// An item's data-ez13-key, or its position ("#2") for the fixed buttons
+function panelFocusKeyOf(root: HTMLElement, target: Element): string | null {
+  const key = target.closest("[data-ez13-key]")?.getAttribute("data-ez13-key");
+  if (key) return key;
+  const i = Array.from(root.querySelectorAll(PANEL_FOCUSABLE)).indexOf(target);
+  return i < 0 ? null : `#${i}`;
+}
+
+function findPanelItem(root: HTMLElement, key: string): HTMLElement | null {
+  if (key.startsWith("#")) {
+    return root.querySelectorAll<HTMLElement>(PANEL_FOCUSABLE)[Number(key.slice(1))] ?? null;
+  }
+  const item = Array.from(root.querySelectorAll("[data-ez13-key]")).find(e => e.getAttribute("data-ez13-key") === key);
+  return item?.querySelector<HTMLElement>(".DialogButton") ?? null;
+}
+
+/**
+ * Remembers the panel's focused item, and focuses it again on mount. Also makes
+ * B go back to the initial screen before leaving the plugin.
+ */
+function PanelPlaceKeeper({ children }: { children: React.ReactNode }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Until the old focus is back, Steam's own initial focus must not replace it
+  const restoring = useRef(panelPlace.focusKey !== null);
+
+  useEffect(() => {
+    const key = panelPlace.focusKey;
+    if (key === null) return;
+    const restore = () => {
+      try {
+        const root = rootRef.current;
+        if (!root) return;
+        // Item gone: a category has already focused its first game by itself
+        const target = findPanelItem(root, key)
+          ?? (panelPlace.openCategory ? null : root.querySelector<HTMLElement>(PANEL_FOCUSABLE));
+        // The sidebar is another window: ask its own document
+        if (target && target.ownerDocument.activeElement !== target) target.focus();
+      } catch {}
+    };
+    const r = requestAnimationFrame(restore);
+    const t = setTimeout(() => {
+      // Not if the user has already gone to another screen
+      if (restoring.current && panelPlace.focusKey === key) restore();
+      restoring.current = false;
+    }, PANEL_RESTORE_RECHECK_MS);
+    return () => { cancelAnimationFrame(r); clearTimeout(t); };
+  }, []);
+
+  // Steam sends B to the node it thinks is focused, which may be outside our
+  // content (Decky's title bar), so a handler on our own screens can miss it.
+  // Listen on Decky's whole plugin view (view > padding div > our root), in the
+  // capture phase: before Decky's handler there, which closes the plugin.
+  useEffect(() => {
+    const root = rootRef.current;
+    const view = root?.parentElement?.parentElement ?? root;
+    if (!view) return;
+    let lastBackAt = -Infinity;
+    const onCancel = (evt: Event) => attempt("panel", "back", undefined, () => {
+      const back = panelBack;
+      if (!back && performance.now() - lastBackAt > PANEL_BACK_GUARD_MS) return; // Decky's turn
+      evt.stopPropagation();
+      evt.preventDefault(); // else Steam takes B as unhandled
+      if (!back) return;
+      lastBackAt = performance.now();
+      back();
+    });
+    view.addEventListener("vgp_oncancel", onCancel, true);
+    return () => view.removeEventListener("vgp_oncancel", onCancel, true);
+  }, []);
+
+  return (
+    <div
+      ref={rootRef}
+      onFocusCapture={e => {
+        try {
+          // A screen change clears the key: from then on the new focus counts
+          if (restoring.current && panelPlace.focusKey !== null) return;
+          restoring.current = false;
+          if (rootRef.current) panelPlace.focusKey = panelFocusKeyOf(rootRef.current, e.target as Element);
+        } catch {}
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 function Content() {
+  return <PanelPlaceKeeper><PanelScreens /></PanelPlaceKeeper>;
+}
+
+function PanelScreens() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showConfig, setShowConfig] = useState(false);
-  const [openCategory, setOpenCategory] = useState<PanelCategoryId | null>(null);
+  const [showConfig, setShowConfigState] = useState(panelPlace.showConfig);
+  const [openCategory, setOpenCategoryState] = useState(panelPlace.openCategory);
+  const setShowConfig = (show: boolean) => {
+    panelPlace.showConfig = show;
+    panelPlace.focusKey = null;
+    setShowConfigState(show);
+  };
+  const setOpenCategory = (id: PanelCategoryId | null) => {
+    panelPlace.openCategory = id;
+    panelPlace.focusKey = null;
+    setOpenCategoryState(id);
+  };
   const [, setTick] = useState(0);
   const blocksRef = useRef<HTMLDivElement>(null);
   const lastCategory = useRef<PanelCategoryId | null>(null);
@@ -2523,6 +2643,23 @@ function Content() {
   const loaded = allGames.length > 0;
   const categories = loaded ? guard("panel", "categories", [] as PanelCategory[], buildPanelCategories) : [];
 
+  const category = categories.find(c => c.id === openCategory);
+
+  // The open category is gone (e.g. no discounts left): the initial screen is
+  // shown, so forget it instead of jumping back in if it returns later
+  const categoryGone = openCategory !== null && !category;
+  useEffect(() => {
+    if (!categoryGone) return;
+    panelPlace.openCategory = null;
+    setOpenCategoryState(null);
+  }, [categoryGone]);
+
+  // What B does here (see PanelPlaceKeeper); nothing on the initial screen
+  useEffect(() => {
+    panelBack = showConfig ? () => setShowConfig(false) : category ? () => setOpenCategory(null) : null;
+    return () => { panelBack = null; };
+  });
+
   const analyzeGames = async () => {
     setLoading(true);
     setError(null);
@@ -2551,7 +2688,6 @@ function Content() {
     return <ConfigView onClose={() => setShowConfig(false)} />;
   }
 
-  const category = categories.find(c => c.id === openCategory);
   if (category) {
     return <PanelCategoryView category={category} onBack={() => setOpenCategory(null)} />;
   }
@@ -2600,7 +2736,7 @@ function Content() {
       <div ref={blocksRef}>
         {categories.map(c => (
           <PanelSectionRow key={c.id}>
-            <div data-ez13-cat={c.id} className={c.id === "discounts" ? "ez13-panel-discounts" : undefined}>
+            <div data-ez13-cat={c.id} data-ez13-key={`cat:${c.id}`} className={c.id === "discounts" ? "ez13-panel-discounts" : undefined}>
               <ButtonItem layout="below" onClick={() => setOpenCategory(c.id)}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "2px", textAlign: "left" }}>
                   <span style={{ fontSize: "0.9em" }}>{c.title}</span>
