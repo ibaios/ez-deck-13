@@ -35,7 +35,7 @@ The type-check always reports two errors that come from dependencies (react-rout
 
 ### Data flow
 
-The plugin fetches `GET /api/hub/hub-ofiziala`. A hub (`api/data/hub-*.json`) is a list of `sources`, which are URLs of game JSON files. `load_hub()` in `api/index.php` downloads them, merges them and normalizes them. The official hub's source is `api/data/games.json`. After an installer is downloaded, the plugin sends `POST /api/stats/download`. The download counts live only on the server, in `api/stats/` (gitignored and not served).
+The plugin fetches `GET /api/hub/hub-ofiziala`. A hub (`api/data/hub-*.json`) is a list of `sources`, which are URLs of game JSON files. `load_hub()` in `api/index.php` downloads them, merges them and normalizes them. The official hub's source is `api/data/games.json`. In the settings the user can add one extra games JSON by its URL (`src/extraList.ts`): the plugin downloads it itself and merges its games with the hub's. A game in both is taken from the extra list, and the extra list's downloads are not reported. After an installer is downloaded, the plugin sends `POST /api/stats/download`. The download counts live only on the server, in `api/stats/` (gitignored and not served).
 
 `api/README.md` is the reference for the game schema and the endpoints. Read it before you change either one. Key points:
 

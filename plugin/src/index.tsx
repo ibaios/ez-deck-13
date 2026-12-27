@@ -19,6 +19,7 @@ import {
   ModalRoot,
   ConfirmModal,
   showModal,
+  TextField,
 } from "@decky/ui";
 import type { GamepadEvent } from "@decky/ui";
 import { call, definePlugin, routerHook, toaster } from "@decky/api";
@@ -37,6 +38,7 @@ import {
   getEmudeckRoms, loadEmudeck, emudeckSettingChanged, emudeckDataReadAt, loadRomInstalls, saveRomInstall,
   forgetRomInstall, romInstallPresent, canUninstallRom, clearRomInstalls,
 } from "./emudeck";
+import { fetchExtraList, parseListUrl } from "./extraList";
 import { Discount, getDiscount, onDiscountsChange, clearDiscounts, loadDiscounts, takeNewDiscounts, forgetSeenDiscounts } from "./discounts";
 
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
@@ -125,9 +127,11 @@ interface PluginConfig {
   /** Steam discounts of the translated games not bought: a badge in the
    *  "Erosi gabeak" tab, and a toast when a discount is new */
   showDiscounts: boolean;
+  /** URL of a games JSON whose games are added to the hub's; "" for none */
+  extraListUrl: string;
 }
 
-const defaultConfig: PluginConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true, unifideckIntegration: true, emudeckIntegration: true, showDiscounts: true };
+const defaultConfig: PluginConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true, unifideckIntegration: true, emudeckIntegration: true, showDiscounts: true, extraListUrl: "" };
 
 function loadConfig(): PluginConfig {
   try {
@@ -196,6 +200,9 @@ function installerFits(installer: Installer, host: string | null): boolean {
 const localizedGamesMap = new Map<string, LocalizedGame>();
 // Every game of the hub, with or without a Steam App ID
 let allGames: LocalizedGame[] = [];
+// Where allGames comes from: the official hub, and the user's extra list
+let hubGames: LocalizedGame[] = [];
+let extraGames: LocalizedGame[] = [];
 let initPromise: Promise<void> | null = null;
 
 function steamIdOf(game: LocalizedGame): string {
@@ -218,6 +225,68 @@ function setGamesData(data: Array<LocalizedGame & { steamId?: string }>): void {
   for (const game of allGames) if (steamIdOf(game) !== "") localizedGamesMap.set(steamIdOf(game), game);
   rebuildUnifideckMatches();
   rebuildEmudeckMatches();
+}
+
+// What identifies a game across lists: its id, store ids and ROMs
+function gameKeys(game: LocalizedGame): string[] {
+  return [
+    game.id,
+    ...Object.entries(game.storeIds).map(([store, id]) => `${store}:${id}`),
+    ...(game.roms ?? []).map(r => `${r.system}:${r.crc32.toLowerCase()}`),
+  ];
+}
+
+// The hub's games plus the extra list's; a game in both is taken from the extra list
+function mergeGames(): void {
+  const extra = new Set(extraGames.flatMap(gameKeys));
+  setGamesData([...hubGames.filter(g => !gameKeys(g).some(k => extra.has(k))), ...extraGames]);
+}
+
+interface LoadedGames {
+  hub: LocalizedGame[];
+  extraUrl: string;
+  /** null: the extra list couldn't be read (see extraError) */
+  extra: LocalizedGame[] | null;
+  extraError?: string;
+}
+
+// Read the official hub (throws if it can't) and the extra list, if there is one
+async function loadGames(): Promise<LoadedGames> {
+  const extraUrl = pluginConfig.extraListUrl;
+  let extraError: string | undefined;
+  const extraRead: Promise<LocalizedGame[] | null> = !extraUrl ? Promise.resolve([]) : fetchExtraList(extraUrl).catch(e => {
+    extraError = `Ezin izan da zerrenda gehigarria irakurri. ${e instanceof Error ? e.message : String(e)}`;
+    return null;
+  });
+  const resp = await fetch(`${API_BASE}/hub/hub-ofiziala`, { cache: 'no-store' });
+  if (!resp.ok) throw new Error(`APIko errorea: ${resp.status}`);
+  const json = await resp.json() as { success: boolean; data: LocalizedGame[] };
+  if (!json.success) throw new Error("APIak errore bat itzuli du");
+  const extra = await extraRead;
+  return { hub: json.data, extraUrl, extra, extraError };
+}
+
+function applyLoadedGames(loaded: LoadedGames): void {
+  hubGames = (Array.isArray(loaded.hub) ? loaded.hub : []).map(normalizeGame);
+  // Not if it failed (the games read before are kept), or if the user changed
+  // the list meanwhile (setExtraList has already put the new one)
+  if (loaded.extra && loaded.extraUrl === pluginConfig.extraListUrl) extraGames = loaded.extra.map(normalizeGame);
+  mergeGames();
+}
+
+// Use another extra list, already read ("" and no games: none)
+function setExtraList(url: string, games: LocalizedGame[]): void {
+  pluginConfig = { ...pluginConfig, extraListUrl: url };
+  saveConfig(pluginConfig);
+  extraGames = games.map(normalizeGame);
+  // Hub not loaded (yet): the games are merged when it is
+  if (hubGames.length > 0) {
+    mergeGames();
+    updateRegistryFromData();
+    // A check already running doesn't know the new games
+    (discountCheck ?? Promise.resolve()).then(() => refreshDiscounts());
+  }
+  notifyConfigUpdate(); // settings, library tabs
 }
 
 // --- Unifideck integration: games from other stores ---
@@ -573,6 +642,8 @@ function clearPluginData(): void {
   }
   localizedGamesMap.clear();
   allGames = [];
+  hubGames = [];
+  extraGames = [];
   clearRomInstalls();
   forgetSeenDiscounts();
   rebuildUnifideckMatches();
@@ -650,13 +721,11 @@ function initPlugin(): Promise<void> {
         // Not awaited: the first read hashes every ROM. Its data syncs the
         // registry when it arrives (onEmudeckData).
         loadEmudeck(0); // never rejects
-        const resp = await fetch(`${API_BASE}/hub/hub-ofiziala`, { cache: 'no-store' });
-        if (!resp.ok) return;
-        const json = await resp.json() as { success: boolean; data: LocalizedGame[] };
-        if (!json.success) return;
+        const games = await loadGames();
         await withRegistrySyncHeld(() => loadUnifideck(0)); // never rejects
-        setGamesData(json.data);
+        applyLoadedGames(games);
         updateRegistryFromData();
+        if (games.extraError && pluginConfig.showNotifications) toaster.toast({ title: "Ez Deck 13", body: games.extraError, duration: 7000 });
       } catch {}
     })();
   }
@@ -754,9 +823,9 @@ const NAV_REPEAT_MS = 100;
 let lastNavFocusAt = 0;
 function markNavFocus(): void { lastNavFocusAt = Date.now(); }
 
-/** Visible, enabled `.ez13-nav` items inside the popup, in DOM order */
+/** Visible, enabled `.ez13-nav` items (and `.ez13-nav-input` text fields) inside the popup, in DOM order */
 function navItems(root: HTMLElement): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>(".ez13-nav"))
+  return Array.from(root.querySelectorAll<HTMLElement>(".ez13-nav, .ez13-nav-input input"))
     .filter(el => el.offsetParent !== null && !el.hasAttribute("disabled"));
 }
 
@@ -928,7 +997,8 @@ function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
  *  downloads per game). Best effort: never waited for, errors ignored.
  *  Sent as a form, not JSON, so the browser needs no CORS preflight. */
 function reportDownload(gameId: string): void {
-  if (!gameId) return;
+  // Only the hub's games are counted, not the extra list's
+  if (!gameId || extraGames.some(g => g.id === gameId)) return;
   fetch(`${API_BASE}/stats/download`, {
     method: "POST",
     body: new URLSearchParams({ hub: "hub-ofiziala", id: gameId }),
@@ -2099,16 +2169,95 @@ function IntegrationsSection({ cfg, updateCfg }: { cfg: PluginConfig; updateCfg:
   );
 }
 
+// --- Extra games list window (opened from the settings) ---
+
+function ExtraListModal({ closeModal }: { closeModal?: () => void }) {
+  const close = () => closeModal?.();
+  return (
+    <ModalRoot closeModal={close} onCancel={close}>
+      <SafeBoundary feature="panel">
+        <ExtraListForm onClose={close} />
+      </SafeBoundary>
+    </ModalRoot>
+  );
+}
+
+function ExtraListForm({ onClose }: { onClose: () => void }) {
+  const [url, setUrl] = useState(() => pluginConfig.extraListUrl);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Closed while the list was being read: nothing is changed
+  const closedRef = useRef(false);
+  useEffect(() => {
+    closedRef.current = false;
+    return () => { closedRef.current = true; };
+  }, []);
+
+  const accept = async () => {
+    const listUrl = parseListUrl(url);
+    if (!listUrl) { setError("Idatzi baliozko helbide bat (https://...)."); return; }
+    setLoading(true);
+    setError(null);
+    try {
+      const games = await fetchExtraList(listUrl);
+      if (closedRef.current) return;
+      setExtraList(listUrl, games);
+      toaster.toast({ title: "Ez Deck 13", body: `Zerrenda gehitu da. Joko kopurua: ${games.length}`, duration: 4000 });
+      onClose();
+    } catch (e) {
+      if (closedRef.current) return;
+      setError(`Ezin izan da zerrenda gehitu. ${e instanceof Error ? e.message : String(e)}`);
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Focusable
+      ref={rootRef}
+      onGamepadDirection={(evt: GamepadEvent) => linearNavFallback(rootRef.current, evt)}
+      onFocusCapture={markNavFocus}
+      style={{ display: "flex", flexDirection: "column", gap: "10px" }}
+    >
+      <h3 style={{ margin: 0 }}>Zerrenda gehigarria</h3>
+      <div className="ez13-nav-input">
+        <TextField
+          label="Joko-zerrendaren URLa (JSON)"
+          value={url}
+          disabled={loading}
+          description="Kontuz: zerrendako instalatzaileek programak exekutatzen dituzte zure gailuan. Gehitu fidagarriak diren zerrendak bakarrik."
+          onChange={e => { setUrl(e.target.value); setError(null); }}
+        />
+      </div>
+      {error && <div style={{ color: "#ff6b6b", fontSize: "0.9em", overflowWrap: "anywhere" }}>{error}</div>}
+      <Focusable flow-children="row" style={{ display: "flex", gap: "10px", marginTop: "6px" }}>
+        <DialogButton className="ez13-nav" disabled={loading} onClick={accept} style={{ flex: 1 }}>
+          {loading ? "Kargatzen..." : "Onartu"}
+        </DialogButton>
+        <DialogButton className="ez13-nav" onClick={onClose} style={{ flex: 1 }}>Utzi</DialogButton>
+      </Focusable>
+    </Focusable>
+  );
+}
+
 function ConfigView({ onClose }: { onClose: () => void }) {
   const [cfg, setCfg] = useState<PluginConfig>(loadConfig);
 
   const updateCfg = (partial: Partial<PluginConfig>) => {
-    const next = { ...cfg, ...partial };
+    const next = { ...pluginConfig, ...partial };
     setCfg(next);
     pluginConfig = next;
     saveConfig(next);
     notifyConfigUpdate();
   };
+
+  // The extra list is changed from its own window
+  useEffect(() => {
+    const refresh = () => setCfg(pluginConfig);
+    refresh();
+    configListeners.add(refresh);
+    return () => { configListeners.delete(refresh); };
+  }, []);
 
   return (
     <>
@@ -2153,7 +2302,8 @@ function ConfigView({ onClose }: { onClose: () => void }) {
         </PanelSectionRow>
         <PanelSectionRow>
           <ToggleField
-            label="Erakutsi Steam-eko beherapenak"
+            label="Erakutsi beherapenak"
+            description="Steam dendakoak soilik"
             checked={cfg.showDiscounts}
             onChange={(v: boolean) => {
               updateCfg({ showDiscounts: v });
@@ -2188,6 +2338,36 @@ function ConfigView({ onClose }: { onClose: () => void }) {
         </PanelSectionRow>
       </PanelSection>
       <IntegrationsSection cfg={cfg} updateCfg={updateCfg} />
+      <PanelSection title="Zerrenda gehigarria">
+        <PanelSectionRow>
+          <ButtonItem
+            layout="below"
+            label={<span style={{ overflowWrap: "anywhere" }}>{cfg.extraListUrl || "Bat ere ez"}</span>}
+            description="Beste joko-zerrenda bat (JSON), ofizialari gehitzeko."
+            onClick={() => showModal(<ExtraListModal />)}
+          >
+            {cfg.extraListUrl ? "Aldatu" : "Gehitu"}
+          </ButtonItem>
+        </PanelSectionRow>
+        {cfg.extraListUrl && (
+          <PanelSectionRow>
+            <ButtonItem
+              layout="below"
+              onClick={() => showModal(
+                <ConfirmModal
+                  strTitle="Kendu zerrenda gehigarria"
+                  strDescription="Zerrenda horretako jokoak ez dira gehiago agertuko. Instalatutako itzulpenak ez dira ukituko."
+                  strOKButtonText="Kendu"
+                  strCancelButtonText="Utzi"
+                  onOK={() => attempt("core", "removeExtraList", undefined, () => setExtraList("", []))}
+                />
+              )}
+            >
+              Kendu
+            </ButtonItem>
+          </PanelSectionRow>
+        )}
+      </PanelSection>
       <UpdateSection cfg={cfg} updateCfg={updateCfg} />
       <PanelSection title="Garbitu datuak">
         <PanelSectionRow>
@@ -2226,7 +2406,7 @@ function ConfigView({ onClose }: { onClose: () => void }) {
 // --- Sidebar: the translated games, by category ---
 // Under "Berritu zerrenda" there is a block per category; opening one lists
 // its games, each with Steam's small landscape image (as Steam's search
-// results show them). Store categories list the games in the library
+// results show them), or the portrait cover and names for ROMs. Store categories list the games in the library
 // (installed or not: they open the install popup) and then the unbought ones.
 
 type PanelCategoryId = "discounts" | "steam" | "itchio" | "gog" | "epic" | "roms";
@@ -2239,6 +2419,8 @@ interface PanelGame {
   installed: boolean;
   /** Console, for EmuDeck's ROMs */
   system?: string;
+  /** The ROM's file name, without its extension */
+  romName?: string;
 }
 
 interface PanelCategory {
@@ -2300,11 +2482,33 @@ function buildPanelCategories(): PanelCategory[] {
 
   if (guard("emudeck", "panelActive", false, isEmudeckActive)) {
     const roms = emudeckMatchList()
-      .map(m => ({ key: m.rom.appId, game: m.game, appId: m.rom.appId, installed: true, system: m.rom.system }))
+      .map(m => ({ key: m.rom.appId, game: m.game, appId: m.rom.appId, installed: true, system: m.rom.system, romName: romNameOf(m.rom) }))
       .sort(byTitle);
     categories.push({ id: "roms", title: "Kontsoletarako ROMak", owned: roms, unowned: [], subtitle: `${roms.length} liburutegian` });
   }
   return categories;
+}
+
+// The ROM's file name (the one inside a .zip/.7z), without folder and extension
+function romNameOf(rom: EmudeckRom): string {
+  const file = (rom.inner || rom.romPath || "").split("/").pop() ?? "";
+  return file.replace(/\.[a-z0-9]{1,5}$/i, "");
+}
+
+// Steam's portrait covers for a ROM shortcut, best first: the custom one (set
+// by Steam ROM Manager; Steam gives a URL per possible file type), then its own
+function romCoverUrls(appId: string): string[] {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const store = (window as any).appStore;
+    const overview = store?.GetAppOverviewByAppID?.(Number(appId));
+    if (!overview) return [];
+    const urls = [
+      ...(store.GetCustomVerticalCapsuleURLs?.(overview) ?? []),
+      store.GetVerticalCapsuleURLForApp?.(overview),
+    ].filter((u): u is string => typeof u === "string" && u !== "");
+    return Array.from(new Set(urls));
+  } catch { return []; }
 }
 
 // Steam's landscape image of a library app (its custom one for a shortcut),
@@ -2380,6 +2584,7 @@ function PanelGameRow({ pg, category }: { pg: PanelGame; category: PanelCategory
 // A function: the colours are declared further down the file.
 const panelCss = () => `
   .ez13-panel-game .DialogButton { padding: 0 !important; overflow: hidden; }
+  .ez13-panel-rom .DialogButton { padding: 4px 8px 4px 4px !important; }
   .ez13-panel-img {
     position: absolute; top: 0; left: 0; width: 100%; height: 100%;
     object-fit: cover; display: block; transition: all 0.1s ease-out;
@@ -2422,19 +2627,39 @@ function romsBySystem(roms: PanelGame[]): [string, PanelGame[]][] {
   return Array.from(groups.entries()).sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b));
 }
 
-// A ROM game: Steam has no landscape image for these shortcuts, so a compact
-// text button (title and labels) instead of an image one
+const twoLines = {
+  display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", overflowWrap: "anywhere",
+} as const;
+
+// A ROM game: Steam has no landscape image for these shortcuts, so its portrait
+// cover, small, on the left, and the title, ROM name and labels on the right
 function PanelRomRow({ pg }: { pg: PanelGame }) {
   const labels = pg.appId ? tileLabelsFor(pg.appId, getInstalledIds()) : [];
+  const covers = pg.appId ? romCoverUrls(pg.appId) : [];
+  // Covers that failed to load: the next one is tried
+  const [failed, setFailed] = useState<string[]>([]);
+  const cover = covers.find(u => !failed.includes(u));
   return (
     <PanelSectionRow>
-      <div data-ez13-key={`game:${pg.key}`}>
+      <div className="ez13-panel-rom" data-ez13-key={`game:${pg.key}`}>
         <ButtonItem layout="below" onClick={() => { if (pg.appId) openGamePage(pg.appId); }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "6px", textAlign: "left", padding: "6px 0" }}>
-            <span style={{ fontSize: "0.9em", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{pg.game.title}</span>
-            {labels.map(l => (
-              <span key={l.text} style={{ ...tileLabelStyle, color: l.color, flexShrink: 0 }}>{l.text}</span>
-            ))}
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", textAlign: "left" }}>
+            <div style={{ width: "48px", height: "72px", flexShrink: 0, background: "rgba(0,0,0,0.25)" }}>
+              {cover && (
+                <img
+                  src={cover}
+                  loading="lazy"
+                  decoding="async"
+                  onError={() => setFailed(f => [...f, cover])}
+                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                />
+              )}
+            </div>
+            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "3px", lineHeight: 1.25 }}>
+              <span style={{ ...twoLines, fontSize: "0.9em" }}>{pg.game.title}</span>
+              {pg.romName && <span style={{ ...twoLines, fontSize: "0.7em", opacity: 0.7 }}>{pg.romName}</span>}
+              {labels.map(l => <span key={l.text} style={{ ...tileLabelStyle, color: l.color }}>{l.text}</span>)}
+            </div>
           </div>
         </ButtonItem>
       </div>
@@ -2665,14 +2890,12 @@ function PanelScreens() {
     setError(null);
 
     try {
-      const resp = await fetch(`${API_BASE}/hub/hub-ofiziala`, { cache: 'no-store' });
-      if (!resp.ok) throw new Error(`APIko errorea: ${resp.status}`);
-      const json = await resp.json() as { success: boolean; data: LocalizedGame[] };
-      if (!json.success) throw new Error("APIak errore bat itzuli du");
+      const games = await loadGames();
 
       // Never reject. EmuDeck's first read can be slow (every ROM is hashed once).
       await withRegistrySyncHeld(() => Promise.all([loadUnifideck(0), loadEmudeck(0)]));
-      setGamesData(json.data);
+      applyLoadedGames(games);
+      if (games.extraError) setError(games.extraError); // the hub's games are shown anyway
       // Force re-run on next startup so fresh data is used next time
       initPromise = null;
       updateRegistryFromData(); // redraws through registryUpdateListeners
