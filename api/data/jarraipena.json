@@ -8,7 +8,8 @@
     "mastersystem:17a40e29": {
         "title": "Alex Kidd in Miracle World",
         "notes": "Teorian IPS adabakiarekin funtzionatzeko sortu nuen, ez dut ikusi testurik jokoan oraindik.",
-        "ezDeckInstaller": true
+        "ezDeckInstaller": true,
+        "testedDroidDeck": false
     },
     "n64:32120c23": {
         "title": "The Legend of Zelda - Ocarina of Time",
@@ -78,16 +79,23 @@
     "steam:115800": {
         "title": "Owlboy",
         "maintainer": "translator",
-        "scriptGenerator": true,
+        "scriptGenerator": false,
         "ezDeckInstaller": true,
         "testedSteamDeck": true
     },
     "steam:1262350": {
         "title": "SIGNALIS",
         "maintainer": "translator",
-        "scriptGenerator": true,
+        "scriptGenerator": false,
         "ezDeckInstaller": true,
         "testedSteamDeck": true
+    },
+    "steam:1332010": {
+        "title": "Stray",
+        "maintainer": "translator",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true,
+        "notes": "Instalatzaile propioa dauka, bidea argumentu moduan pasatzea ahalbidetzen duena-> ED13-rako balio du."
     },
     "steam:1337010": {
         "title": "Alba: A Wildlife Adventure",
@@ -101,7 +109,7 @@
     "steam:1390350": {
         "title": "Webbed",
         "maintainer": "translator",
-        "scriptGenerator": true,
+        "scriptGenerator": false,
         "ezDeckInstaller": true,
         "testedSteamDeck": true,
         "testedDroidDeck": true
@@ -135,9 +143,10 @@
     "steam:257850": {
         "title": "Hyper Light Drifter",
         "maintainer": "translator",
-        "scriptGenerator": true,
+        "scriptGenerator": false,
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "testedDroidDeck": true
     },
     "steam:26800": {
         "title": "Braid",
@@ -163,7 +172,7 @@
     "steam:304430": {
         "title": "INSIDE",
         "maintainer": "translator",
-        "scriptGenerator": true,
+        "scriptGenerator": false,
         "ezDeckInstaller": true,
         "testedSteamDeck": true
     },
@@ -175,7 +184,7 @@
     "steam:367520": {
         "title": "Hollow Knight",
         "maintainer": "translator",
-        "scriptGenerator": true,
+        "scriptGenerator": false,
         "ezDeckInstaller": true,
         "testedSteamDeck": true,
         "testedDroidDeck": true
@@ -183,7 +192,7 @@
     "steam:399820": {
         "title": "Kopanito All-Stars Soccer",
         "maintainer": "translator",
-        "scriptGenerator": true,
+        "scriptGenerator": false,
         "ezDeckInstaller": true,
         "testedSteamDeck": true
     },
@@ -207,7 +216,11 @@
     "steam:448510": {
         "title": "Overcooked",
         "maintainer": "erauntsia",
-        "notes": "Nik sortu nuen instalatzaile zaharra, Landerrek eskatuta. Berria sortu eta GEren zerbitzarira igo behar da."
+        "notes": "Nik sortu nuen instalatzaile zaharra, Landerrek eskatuta. Berria sortu dut, GEren zerbitzarira igo behar da.",
+        "testedSteamDeck": true,
+        "ezDeckInstaller": true,
+        "unityEngine": true,
+        "scriptGenerator": true
     },
     "steam:493540": {
         "title": "Figment",
@@ -222,7 +235,7 @@
     "steam:553420": {
         "title": "TUNIC",
         "maintainer": "translator",
-        "scriptGenerator": true,
+        "scriptGenerator": false,
         "ezDeckInstaller": true,
         "testedSteamDeck": true
     },
@@ -242,28 +255,28 @@
     "steam:653530": {
         "title": "Return of the Obra Dinn",
         "maintainer": "translator",
-        "scriptGenerator": true,
+        "scriptGenerator": false,
         "ezDeckInstaller": true,
         "testedSteamDeck": true
     },
     "steam:837470": {
         "title": "Untitled Goose Game",
         "maintainer": "translator",
-        "scriptGenerator": true,
+        "scriptGenerator": false,
         "ezDeckInstaller": true,
         "testedSteamDeck": true
     },
     "steam:880940": {
         "title": "Pummel Party",
         "maintainer": "translator",
-        "scriptGenerator": true,
+        "scriptGenerator": false,
         "ezDeckInstaller": true,
         "testedSteamDeck": true
     },
     "steam:894020": {
         "title": "Death's Door",
         "maintainer": "translator",
-        "scriptGenerator": true,
+        "scriptGenerator": false,
         "ezDeckInstaller": true,
         "testedSteamDeck": true
     },
@@ -274,6 +287,9 @@
     },
     "steam:945360": {
         "title": "Among Us",
-        "notes": "Fitxategiak eta instalatzeko pausoak ez ditut inon aurkitzen. Euskaraz dago??"
+        "notes": "Fitxategiak eta instalatzeko pausoak ez ditut inon aurkitzen. Euskaraz dago??",
+        "testedDroidDeck": false,
+        "ezDeckInstaller": false,
+        "testedSteamDeck": false
     }
 }

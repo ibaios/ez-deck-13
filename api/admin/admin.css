@@ -802,3 +802,32 @@ input.tick:checked::after { transform: rotate(45deg) scale(1); }
 .track-table tr.row-untested { background: var(--row-untested); }
 .track-table { --row-unassigned: color-mix(in srgb, var(--red-soft) 75%, var(--surface)); }
 .track-table tr.row-unassigned { background: var(--row-unassigned); }
+
+/* Itzultzaileak mantentzen badu, Unity eta script sortzailearen gelaxkak ezkutatu (balioak gordeta geratzen dira) */
+.track-table tr:has(input[value="translator"]:checked) td.cell-erauntsia { background: none; }
+.track-table tr:has(input[value="translator"]:checked) td.cell-erauntsia label { visibility: hidden; }
+
+/* Aurrerapen-barra (progressState() jarraipena.php-n) */
+.progress-card {
+  --p-done: #0a7d3e;
+  --p-partial: #55b87d;
+  --p-created: #b3e2c5;
+  --p-assigned: #ee9330;
+  --p-unassigned: #cf3a2e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .progress-card { --p-done: #45dc86; --p-partial: #2f9a5f; --p-created: #235a3d; }
+}
+:root[data-theme="dark"] .progress-card { --p-done: #45dc86; --p-partial: #2f9a5f; --p-created: #235a3d; }
+.progress-bar { display: flex; gap: 2px; height: 22px; border-radius: 6px; overflow: hidden; background: var(--surface-2); }
+.progress-bar span { flex: 0 1 0; min-width: 4px; }
+.progress-bar span[hidden] { display: none; }
+.progress-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.85rem; color: var(--ink-soft); }
+.progress-legend b { color: var(--ink); }
+.progress-legend i { display: inline-block; width: 12px; height: 12px; margin-right: 7px; border-radius: 3px; vertical-align: -1px; }
+.progress-legend li { text-transform: lowercase; }
+.progress-done { background: var(--p-done); }
+.progress-partial { background: var(--p-partial); }
+.progress-created { background: var(--p-created); }
+.progress-assigned { background: var(--p-assigned); }
+.progress-unassigned { background: var(--p-unassigned); }

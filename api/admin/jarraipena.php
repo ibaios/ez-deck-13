@@ -137,7 +137,7 @@ function check_cell($field, $value, $checked, $label, $extraClass = '') {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="admin.css?v=14">
+<link rel="stylesheet" href="admin.css?v=15">
 </head>
 <body class="page-wide">
 
@@ -167,6 +167,13 @@ function check_cell($field, $value, $checked, $label, $extraClass = '') {
 <?php if ($games === null): ?>
   <div class="msg-err">Ezin da irakurri <code>all-games.json</code>.</div>
 <?php else: ?>
+
+<!-- Overall progress: filled in by updateProgress() -->
+<div class="card progress-card">
+  <h2>Aurrerapena <span class="count" id="progress-total"></span></h2>
+  <div class="progress-bar" id="progress-bar" role="img"></div>
+  <ul class="progress-legend" id="progress-legend"></ul>
+</div>
 
 <div class="card">
   <h2>Joko ez-ofizialak <span class="count" id="row-count"><?= count($games) ?></span></h2>
@@ -209,8 +216,8 @@ function check_cell($field, $value, $checked, $label, $extraClass = '') {
         <td class="cell-text"><input type="text" class="cell-input" data-field="translator" value="<?= $h($translator) ?>" aria-label="Itzultzailea: <?= $h($title) ?>"></td>
         <?= check_cell('maintainer', 'translator', $maintainer === 'translator', 'Itzultzaileak mantenduko du', ' group-start') ?>
         <?= check_cell('maintainer', 'erauntsia', $maintainer === 'erauntsia', 'Game Erauntsiak mantenduko du') ?>
-        <?= check_cell('unityEngine', '', !empty($t['unityEngine']), 'Unity motorra', ' group-start') ?>
-        <?= check_cell('scriptGenerator', '', !empty($t['scriptGenerator']), 'Instalazio-script sortzailea erabil daiteke') ?>
+        <?= check_cell('unityEngine', '', !empty($t['unityEngine']), 'Unity motorra', ' group-start cell-erauntsia') ?>
+        <?= check_cell('scriptGenerator', '', !empty($t['scriptGenerator']), 'Instalazio-script sortzailea erabil daiteke', ' cell-erauntsia') ?>
         <?= check_cell('ezDeckInstaller', '', !empty($t['ezDeckInstaller']), 'Ez Deck 13rako instalatzailea sortuta') ?>
         <?= check_cell('testedSteamDeck', '', !empty($t['testedSteamDeck']), 'Steam Deckean probatuta', ' group-start') ?>
         <?= check_cell('testedDroidDeck', '', !empty($t['testedDroidDeck']), 'DroidDeckean probatuta') ?>
@@ -239,14 +246,20 @@ function check_cell($field, $value, $checked, $label, $extraClass = '') {
         statusEl.classList.toggle('is-error', !!isError);
     }
 
-    // Column totals in the header: checked rows / all rows.
+    // When the translator maintains the game, its Unity and script generator cells are
+    // hidden (admin.css, .cell-erauntsia), so those columns do not count that row.
+    const HIDDEN_BY_TRANSLATOR = ['unityEngine', 'scriptGenerator'];
+    const byTranslator = tr => tr.querySelector('input[data-field="maintainer"][value="translator"]').checked;
+
+    // Column totals in the header: checked rows / all rows where the cell is shown.
     function updateTallies() {
         document.querySelectorAll('[data-tally]').forEach(el => {
             const [field, value] = el.dataset.tally.split(':');
             const sel = value
                 ? `input[data-field="${field}"][value="${value}"]:checked`
                 : `input[data-field="${field}"]:checked`;
-            el.textContent = body.querySelectorAll(sel).length + '/' + rows.length;
+            const counted = HIDDEN_BY_TRANSLATOR.includes(field) ? rows.filter(tr => !byTranslator(tr)) : rows;
+            el.textContent = counted.filter(tr => tr.querySelector(sel)).length + '/' + counted.length;
         });
     }
 
@@ -263,8 +276,62 @@ function check_cell($field, $value, $checked, $label, $extraClass = '') {
         tr.classList.add(['row-untested', 'row-partial', 'row-done'][tested]);
     }
 
+    // Progress bar states, from most to least complete. Without an installer,
+    // what matters is whether somebody is set to maintain the translation.
+    const PROGRESS = [
+        ['done', 'Bi gailuetan probatuta'],
+        ['partial', 'Gailu batean probatuta'],
+        ['created', 'Instalatzailea sortuta, probatu gabe'],
+        ['assigned', 'Instalatzailerik gabe, mantentzailea erabakita'],
+        ['unassigned', 'Instalatzailerik gabe, mantentzailea erabaki gabe'],
+    ];
+
+    function progressState(tr) {
+        const on = f => tr.querySelector(`input[data-field="${f}"]`).checked;
+        if (on('ezDeckInstaller')) {
+            return ['created', 'partial', 'done'][on('testedSteamDeck') + on('testedDroidDeck')];
+        }
+        return tr.querySelector('input[data-field="maintainer"]:checked') ? 'assigned' : 'unassigned';
+    }
+
+    const progressBar = document.getElementById('progress-bar');
+    const progressParts = PROGRESS.map(([state, label]) => {
+        const segment = document.createElement('span');
+        segment.className = 'progress-' + state;
+        progressBar.append(segment);
+        const item = document.createElement('li');
+        const swatch = document.createElement('i');
+        swatch.className = 'progress-' + state;
+        const count = document.createElement('b');
+        item.append(swatch, count, ' ' + label);
+        document.getElementById('progress-legend').append(item);
+        return { state, label, segment, count };
+    });
+
+    // Counts every game, whatever the search filter shows.
+    function updateProgress() {
+        const counts = {};
+        rows.forEach(tr => {
+            const state = progressState(tr);
+            counts[state] = (counts[state] || 0) + 1;
+        });
+        progressParts.forEach(({ state, label, segment, count }) => {
+            const n = counts[state] || 0;
+            segment.hidden = n === 0;
+            segment.style.flexGrow = n;
+            segment.title = label + ': ' + n;
+            count.textContent = n;
+        });
+        progressBar.setAttribute('aria-label',
+            progressParts.map(p => p.label + ': ' + (counts[p.state] || 0)).join('; '));
+        const done = counts.done || 0;
+        document.getElementById('progress-total').textContent =
+            done + '/' + rows.length + ' osatuta (%' + (rows.length ? Math.floor(done * 100 / rows.length) : 0) + ')';
+    }
+
     function refreshView() {
         updateTallies();
+        updateProgress();
         rows.forEach(rowState);
     }
 
