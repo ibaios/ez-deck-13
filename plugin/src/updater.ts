@@ -30,7 +30,7 @@ export interface UpdateState {
 interface CheckResult { ok: boolean; error?: string; current?: string; update?: { version: string } | null }
 interface DownloadResult { ok: boolean; error?: string; path?: string; sha256?: string; name?: string; version?: string }
 
-const FIRST_CHECK_DELAY_MS = 30_000;
+const FIRST_CHECK_DELAY_MS = 15_000;
 const TICK_MS = 5 * 60_000;
 const CHECK_INTERVAL_MS = 6 * 3600_000;
 const ERROR_RETRY_MS = 3600_000;
