@@ -60,6 +60,7 @@
 }
 
 * { box-sizing: border-box; }
+html { scrollbar-gutter: stable; } /* same width with and without a scrollbar */
 
 body {
   margin: 0;
@@ -140,7 +141,7 @@ h2 {
   letter-spacing: -0.01em;
   margin: 0 0 16px;
 }
-h2 .count { font-family: var(--f-mono); font-size: 0.85rem; font-weight: 400; color: var(--ink-soft); margin-left: 6px; }
+h2 .count, h3 .count { font-family: var(--f-mono); font-size: 0.85rem; font-weight: 400; color: var(--ink-soft); margin-left: 6px; }
 
 main.wrap { padding-bottom: 48px; display: flex; flex-direction: column; gap: 20px; }
 
@@ -153,29 +154,37 @@ main.wrap { padding-bottom: 48px; display: flex; flex-direction: column; gap: 20
   min-width: 0;
 }
 
-/* Formulario tolesgarria (games / hub) */
-.form-card > summary {
-  list-style: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border-radius: 6px;
+
+/* Gehitzeko / editatzeko formularioa, leiho modalean (modal.js) */
+.modal {
+  width: min(640px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.35);
+  overflow: hidden;
 }
-.form-card > summary::-webkit-details-marker { display: none; }
-.form-card > summary::before {
-  content: "+";
-  font-family: var(--f-mono);
-  font-weight: 700;
-  color: var(--accent);
-  width: 1em;
-  text-align: center;
+.modal-wide { width: min(900px, calc(100vw - 24px)); }
+.modal[open] { display: flex; flex-direction: column; }
+.modal::backdrop { background: rgb(8 14 22 / 0.6); }
+html:has(.modal[open]) { overflow: hidden; }
+.modal-head {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 22px; border-bottom: 1px solid var(--line);
 }
-.form-card[open] > summary::before { content: "−"; }
-.form-card > summary h2 { margin: 0; }
-.form-card > summary:hover h2 { color: var(--accent); }
-.form-card > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.form-card[open] > summary { margin-bottom: 16px; }
+.modal-head h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.modal-body { flex: 1 1 auto; min-height: 0; padding: 18px 22px 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: 80px; }
+.modal-body > .msg-err { margin-bottom: 16px; }
+/* The buttons stay in view while the form scrolls */
+.modal .form-actions {
+  position: sticky; bottom: 0; z-index: 1;
+  margin: 0 -22px; padding: 14px 22px;
+  background: var(--surface); border-top: 1px solid var(--line);
+}
 
 /* ── Mezuak ───────────────────────────────────────── */
 .msg-ok, .msg-err {
@@ -185,6 +194,8 @@ main.wrap { padding-bottom: 48px; display: flex; flex-direction: column; gap: 20
   overflow-wrap: anywhere;
 }
 .msg-ok { background: var(--green-soft); color: var(--green); }
+/* In view also when the page keeps its scroll position after saving */
+main > .msg-ok, main > .msg-err { position: sticky; top: 64px; z-index: 10; }
 .msg-err { background: var(--red-soft); color: var(--red); }
 .warn { color: var(--red); margin: 8px 0 0; }
 
@@ -296,6 +307,34 @@ td.inst-counts { white-space: nowrap; }
 .inst-count:last-child { margin-right: 0; }
 .inst-icon { width: 16px; height: 16px; flex: none; color: var(--ink); }
 
+/* Fixed columns: with automatic ones, their widths jump while the page loads
+   (each edit reloads it) and when the list is filtered. Narrower windows hide columns. */
+@media (min-width: 1100px) {
+  .games-table { table-layout: fixed; }
+  .games-table th:nth-child(2) { width: 200px; }
+  .games-table th:nth-child(3) { width: 19%; }
+  .games-table th:nth-child(4) { width: 66px; }
+  .games-table th:nth-child(5) { width: 130px; }
+  .games-table th:nth-child(6) { width: 132px; }
+  .games-table th:nth-child(7) { width: 100px; }
+  .games-table td { overflow-wrap: anywhere; }
+  .games-table td.platforms { white-space: normal; }
+}
+
+/* The same in hub.php and egitekoak.php */
+@media (min-width: 1000px) {
+  .hubs-table, .task-table { table-layout: fixed; }
+  .hubs-table td, .task-table td { overflow-wrap: anywhere; }
+  .hubs-table th:nth-child(1) { width: 190px; }
+  .hubs-table th:nth-child(2) { width: 140px; }
+  .hubs-table th:nth-child(4) { width: 36%; }
+  .hubs-table th:nth-child(5) { width: 100px; }
+  .task-table thead th:nth-child(1) { width: 56px; }
+  .task-table thead th:nth-child(3) { width: 132px; }
+  .task-table thead th:nth-child(4) { width: 196px; }
+  .task-table thead th:nth-child(5) { width: 100px; }
+}
+
 /* Leiho estuetan, garrantzi txikiko zutabeak ezkutatu, mailaka */
 @media (max-width: 900px) {
   .games-table .col-opt { display: none; }
@@ -322,6 +361,28 @@ td.inst-counts { white-space: nowrap; }
   color: var(--surface);
   white-space: nowrap;
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+}
+
+/* Jokoaren xehetasunak: lerroan klik egitean azpian irekitzen dira (jokoak.php) */
+.game { cursor: pointer; }
+.game.is-open td { border-bottom-color: transparent; }
+.game-detail td, .game-detail:hover td { padding: 0 14px 16px 36px; background: none; }
+/* Opening a row must not change the widths of the table's columns */
+.game-info { contain: inline-size; }
+.game-info h3 { margin: 16px 0 8px; font-size: 0.95rem; }
+.info-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 0; font-size: 0.85rem; }
+.info-list dt { color: var(--ink-soft); }
+.info-list dd { margin: 0; overflow-wrap: anywhere; }
+.info-item { display: inline-block; margin-right: 14px; }
+.info-text { max-width: 75ch; }
+.info-installer { padding: 10px 14px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+.info-installer + .info-installer { margin-top: 8px; }
+.info-installer h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 0.9rem; }
+.info-installer p { margin: 0 0 8px; font-size: 0.85rem; }
+@media (max-width: 640px) {
+  .game-detail td, .game-detail:hover td { padding-left: 14px; }
+  .info-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .info-list dd { margin-bottom: 6px; }
 }
 
 /* ── Zerrendaren iragazkia (jokoak.php) ────────────── */
@@ -533,7 +594,40 @@ td.inst-counts { white-space: nowrap; }
 /* ── Egitekoak (egitekoak.php) ────────────────────── */
 .badge-prio-high { background: var(--red-soft); color: var(--red); }
 .badge-prio-medium { background: var(--accent-soft); color: var(--accent); }
-.status-form select { width: auto; padding: 4px 8px; font-size: 0.85rem; }
+.status-form { margin: 0; }
+.status-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-2); }
+.status-switch button {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 28px; padding: 3px 7px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--ink-soft);
+  font: 600 0.8rem/1 var(--f-body); white-space: nowrap; cursor: pointer;
+}
+.status-switch .icon, .row-toggle .icon {
+  flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.status-switch button:hover { background: var(--surface); color: var(--ink); }
+.status-switch button[aria-pressed=true] { padding-inline: 9px 11px; background: var(--surface); color: var(--ink); cursor: default; }
+.status-switch .status-doing[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
+.status-switch .status-done[aria-pressed=true] { background: var(--green-soft); color: var(--green); }
+
+.task.has-desc { cursor: pointer; }
+.task-title { min-width: 220px; }
+.row-toggle {
+  display: flex; align-items: flex-start; gap: 6px; padding: 0; border: 0;
+  background: none; color: inherit; font: inherit; text-align: left; white-space: normal; cursor: pointer;
+}
+.row-toggle .icon { margin-top: 3px; color: var(--ink-soft); transition: transform 0.15s; }
+.is-open .row-toggle .icon { transform: rotate(90deg); }
+.task-plain { display: block; padding-left: 22px; }
+.task.is-open td { border-bottom-color: transparent; }
+.task-desc td { padding-top: 0; }
+.task-desc td + td { padding-left: 36px; color: var(--ink-soft); }
+.task-desc p { max-width: 75ch; margin: 0 0 8px; }
+tbody .task-divider th { padding-block: 7px; color: var(--green); }
+.is-done .task-name { text-decoration: line-through; color: var(--ink-soft); }
+.task.is-done .num, .task.is-done .badge { opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) { .row-toggle .icon { transition: none; } }
 td .hint { display: inline; margin-left: 4px; }
 
 /* jokoak.php: Steam-eko proposamenak jokoaren izenean eta denden IDen egoera */
@@ -582,7 +676,6 @@ td .hint { display: inline; margin-left: 4px; }
 }
 .help-panel::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; height: 9px; } /* keeps it open while the mouse moves into it */
 .help:hover .help-panel, .help:focus-within .help-panel { display: block; }
-.help.align-right .help-panel { left: auto; right: -8px; }
 .help-panel .help-title { font-family: var(--f-display); font-weight: 700; margin: 0 0 8px; }
 .help-panel p { margin: 0 0 8px; }
 .help-panel ol, .help-panel ul { margin: 0; padding-left: 20px; }

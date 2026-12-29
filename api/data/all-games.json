@@ -124,7 +124,7 @@
                 "label": "Instalatu gaztelania ordezkatuta",
                 "description": "Ordezkatu gaztelaniazko bertsioa",
                 "url": "https://ibaios.eus/itzulpenak/deathsdoor/deaths-door-eu.sh",
-                "checksum": "a9c205bcfba3726bbf0a49e51b0ec21d529427d6a28aa813fdbe33893e0fc5b4",
+                "checksum": "39a384ea374407a97d8960ad4170238e0186f4b3d78c88bb5f5fcdaacbb1a467",
                 "command": "./deaths-door-eu.sh es $(store) $(gamedir)",
                 "postInstallInstructions": "Jokoa gaztelaniaz konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
                 "platforms": [
@@ -137,7 +137,7 @@
                 "label": "Instalatu frantsesa ordezkatuta",
                 "description": "Ordezkatu frantsesezko bertsioa",
                 "url": "https://ibaios.eus/itzulpenak/deathsdoor/deaths-door-eu.sh",
-                "checksum": "a9c205bcfba3726bbf0a49e51b0ec21d529427d6a28aa813fdbe33893e0fc5b4",
+                "checksum": "39a384ea374407a97d8960ad4170238e0186f4b3d78c88bb5f5fcdaacbb1a467",
                 "command": "./deaths-door-eu.sh fr $(store) $(gamedir)",
                 "postInstallInstructions": "Jokoa frantsesez konfiguratuta bazeneukan, ez daukazu beste ezer egin beharrik. Bestela, ezarpenetan jokoaren hizkuntza aldatu beharko duzu.",
                 "platforms": [
@@ -146,7 +146,7 @@
                 ]
             }
         ],
-        "lastUpdated": "2026-12-13",
+        "lastUpdated": "2026-12-28",
         "id": "steam:894020"
     },
     {
@@ -778,7 +778,6 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": "steam:1332010",
         "storeIds": {
             "steam": "1332010",
             "epic": "e3ba176c3cea4155b8effce9d262a4ba"
@@ -788,9 +787,24 @@
         "dlc": false,
         "demo": false,
         "author": "Tfe naiz",
-        "instructions": "Linux / Steam:\nNola euskaratu Stray jokoa? Deskargatu: stray_euskaraz.sh fitxategia, eta exekutatu:\n$ bash stray_euskaraz.sh\n(Itzulpena fitxategi barruan dago. Jokoa aurkitzen du eta Steam bidez pizten du. Erabili bash stray_euskaraz.sh --kendu desinstalatzeko).\nBesteak:\nDeskargatu Hk_project-WindowsNoEditor_Override.pak\neta kopiatu jokoaren karpeta honetan:\n<Stray-ren instalazioa>\\Data\\Hk_project\\Content\\Paks\\\nInstalatu ondoren:\nJokoa ingelesez edo frantsesez baduzu, euskaraz aktibatuko da automatikoki. Bestela, hizkuntza-menuan aukeratu \"English\" (edo \"Français\").\n\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/stray",
-        "installers": [],
-        "lastUpdated": "2026-12-01"
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu",
+                "description": "Instalazio arrunta.",
+                "url": "https://gamerauntsia.eus/media/itzulpen_fitxategiak/stray_euskaraz.sh",
+                "checksum": "7ea0a998026d1782efa7250101c36dca94bc8eb2343f49d1f1bc6ac1c39f2c45",
+                "command": "./stray_euskaraz.sh --instalatu --bidea $(gamedir)",
+                "postInstallInstructions": "",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
+            }
+        ],
+        "lastUpdated": "2026-12-25",
+        "id": "steam:1332010"
     },
     {
         "id": "steam:4584840",
@@ -824,7 +838,6 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": "steam:1972440",
         "storeIds": {
             "steam": "1972440",
             "gog": "1935194845",
@@ -834,10 +847,11 @@
         "official": false,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "Asier Aranzasti",
         "instructions": "Informazio gehiago: https://gamerauntsia.eus/jokoak/shotgun-king-the-final-checkmate",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-29",
+        "id": "steam:1972440"
     },
     {
         "storeIds": {
@@ -1078,9 +1092,23 @@
         "dlc": false,
         "demo": false,
         "author": "Lander Unzueta",
-        "instructions": "Windows\r\nDeskargatu instalatzailea, eta jarraitu bere argibideak.\r\nInstalatzaileak ingelesezko bertsioa gainidatziko du euskarazko itzulpenarekin.\r\nJokoa exekutatu, eta, menu nagusian, joan ‘aukerak’ atalera.\r\nHizkuntza aukeretan, hautatu ‘euskara’.\r\nGNU/Linux + Steam Deck\r\nGNU/Linux eta Steam Deckerako, instalazioak lan gehiago eskatzen du, oraingoz. Jarraitu urrats hauek:\r\nDeskargatu instalazio scripta.\r\nIreki terminala, eta idatzi ondorengo komandoa: bash ./overcooked-eu.sh\r\nAukeratu gainidatzi beharreko hizkuntza, eta scriptak instalazioa amaitzean, Overcooked euskaraz izango duzu.\r\nJokoa exekutatu, eta, menu nagusian, joan ‘aukerak’ atalera.\r\nHizkuntza aukeretan, hautatu ‘euskara’.\r\nInstalatzeko argibideak (Hollow Knight-en adibidea jarraituta):\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/heave-ho",
-        "installers": [],
-        "lastUpdated": "2026-12-01",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu ingelesa ordezkatuta",
+                "description": "Ordezkatu ingelesezko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/heave-ho/heave-ho-eu.sh",
+                "checksum": "89b51d9e83a824ecb5a770f24b7c458746afdfae58175ea50a3351ddcee3a5a1",
+                "command": "./heave-ho-eu.sh $(store) $(gamedir)",
+                "postInstallInstructions": "Itzulpena instalatu da. Gozatu!",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
+            }
+        ],
+        "lastUpdated": "2026-12-28",
         "id": "steam:905340"
     },
     {
@@ -1094,9 +1122,23 @@
         "dlc": false,
         "demo": false,
         "author": "Lander Unzueta",
-        "instructions": "Hauek dira Overcooked euskaratzeko jarraibideak:\r\nWindows\r\nDeskargatu instalatzailea, eta jarraitu bere argibideak.\r\nInstalatzaileak gaztelaniazko bertsioa gainidatziko du euskarazko itzulpenarekin.\r\nOvercooked beste hizkuntzaren batean badago, jokoaren Steameko aukeretatik aldatu beharko duzu hizkuntza. Horretarako, Steam barruan, klik egin eskuineko botoiarekin Overcookeden ikur gainean (edo jokoaren Steameko menuan engranajeen ikurrean sakatu), ‘properties’ atalean sartu, eta, irekiko den leiho berrian, hizkuntzaz aldatzeko aukera ‘general’ erlaitzean agertuko zaizu.\r\nGNU/Linux + Steam Deck\r\nGNU/Linux eta Steam Deckerako, instalazioak lan gehiago eskatzen du, oraingoz. Jarraitu urrats hauek:\r\nDeskargatu instalazio scripta.\r\nIreki terminala, eta idatzi ondorengo komandoa:\r\nbash ./overcooked-eu.sh\r\nAukeratu gainidatzi beharreko hizkuntza, eta scriptak instalazioa amaitzean, Overcooked euskaraz izango duzu.\r\nInstalatzeko argibideak:\r\n\r\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/overcooked",
-        "installers": [],
-        "lastUpdated": "2026-12-01",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu gaztelania ordezkatuta",
+                "description": "Ordezkatu gaztelaniazko bertsioa",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/overcooked/overcooked-eu.sh",
+                "checksum": "570471da26210cff3396f928ff2eeac34c3477aecbbbe8a5963ec9e12b8e06d3",
+                "command": "./overcooked-eu.sh $(store) $(gamedir)",
+                "postInstallInstructions": "",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
+            }
+        ],
+        "lastUpdated": "2026-12-25",
         "id": "steam:448510"
     },
     {
@@ -1148,7 +1190,7 @@
                 "label": "Instalatu",
                 "description": "Instalazio arrunta.",
                 "url": "https://github.com/josuigoa/itzulpenak/raw/refs/heads/main/hidden_folks/instalatzailea/hidden_folks_euskaraz_linux",
-                "checksum": "27bf347f04bcc2041c8cc6e35ec5fa5019b31953cd4ee5e4ce7f7d18b1546ee0",
+                "checksum": "45d8c1171b3d30ee7bd127c52017df647e8c1c0be3d65a932bfe2afca8df3fb9",
                 "command": "./hidden_folks_euskaraz_linux $(gamedir)",
                 "postInstallInstructions": "Instalatu da. Gozatu!",
                 "platforms": [
@@ -1160,7 +1202,7 @@
                 "label": "Instalatu",
                 "description": "Instalazio arrunta.",
                 "url": "https://github.com/josuigoa/itzulpenak/raw/refs/heads/main/hidden_folks/instalatzailea/hidden_folks_euskaraz_arm_linux",
-                "checksum": "0adf39ca2cb58b5a924a7df288654ae2696b59e8853b0a8f42b67fc965e699ab",
+                "checksum": "c594fa14aeb59e345c4838188d979669c172521a084d5085e8ec89a48cdf8c69",
                 "command": "./hidden_folks_euskaraz_arm_linux $(gamedir)",
                 "postInstallInstructions": "Instalatu da. Gozatu!",
                 "platforms": [
@@ -1168,7 +1210,7 @@
                 ]
             }
         ],
-        "lastUpdated": "2026-12-17",
+        "lastUpdated": "2026-12-28",
         "id": "steam:435400"
     },
     {
@@ -2195,7 +2237,6 @@
         "id": "steam:2010170"
     },
     {
-        "id": "steam:753640",
         "storeIds": {
             "steam": "753640",
             "epic": "Starfish"
@@ -2204,10 +2245,11 @@
         "official": false,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "Eztainu",
         "instructions": "Informazio gehiago: https://gamerauntsia.eus/jokoak/outer-wilds",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-29",
+        "id": "steam:753640"
     },
     {
         "id": "steam:1243890",
@@ -2594,7 +2636,6 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": "steam:250900",
         "storeIds": {
             "steam": "250900",
             "gog": "1205572215",
@@ -2604,10 +2645,11 @@
         "official": false,
         "dlc": false,
         "demo": false,
-        "author": "Game Erauntsia",
+        "author": "Trikuxabi",
         "instructions": "Informazio gehiago: https://gamerauntsia.eus/jokoak/binding-isaac-rebirth",
         "installers": [],
-        "lastUpdated": "2026-12-01"
+        "lastUpdated": "2026-12-29",
+        "id": "steam:250900"
     },
     {
         "id": "steam:1572920",
@@ -2894,7 +2936,7 @@
                 "type": "patch",
                 "label": "Aplikatu Game Erauntsiaren itzulpena",
                 "description": "Aplikatu Game Erauntsiako talde motorrak egindako IPS adabakia.",
-                "url": "https://ibaios.eus/itzulpenak/besteenak/smb/smb-eu-game-erauntsia.ips",
+                "url": "https://gamerauntsia.eus/media/ips/Super_Mario_Bros._Europe_Rev_0A_EUS.ips",
                 "checksum": "3e035a0557d63c9ec3020c602d403770a7ae179a7dd9ab881c9bd4683ec75b5b",
                 "postInstallInstructions": ""
             },
@@ -2902,12 +2944,12 @@
                 "type": "patch",
                 "label": "Aplikatu FoRTuren itzulpena",
                 "description": "Aplikatu FoRTuk egindako IPS adabakia.",
-                "url": "https://ibaios.eus/itzulpenak/besteenak/smb/smb-eu-fortu.ips",
+                "url": "https://github.com/FoRTu/ROMhacking/raw/refs/heads/main/Euskera/Super%20Mario%20Bros.%20(Euskaraz)/Super_Mario_Bros._Euskarazko_Itzulpena.ips",
                 "checksum": "cd2fcb7d1ea503b0381032569f2a9e86d01e886c571b11d0e9fd5aa676a5a681",
                 "postInstallInstructions": ""
             }
         ],
-        "lastUpdated": "2026-12-10",
+        "lastUpdated": "2026-12-21",
         "id": "nes:9a2db086"
     },
     {
@@ -2931,12 +2973,12 @@
                 "type": "patch",
                 "label": "Aplikatu itzulpena",
                 "description": "Aplikatu IPS adabakia.",
-                "url": "https://ibaios.eus/itzulpenak/besteenak/zelda/zelda-eu.ips",
+                "url": "https://gamerauntsia.eus/media/ips/The_Legend_of_Zelda_U_PRG1_TEusBETA_gamerauntsia.ips",
                 "checksum": "42cddd9b097be1b01737e4d8a33b25d86f7db98391cef39186062a07217d9c9c",
-                "postInstallInstructions": ""
+                "postInstallInstructions": "Itzulpena instalatu da. Gozatu!"
             }
         ],
-        "lastUpdated": "2026-12-10",
+        "lastUpdated": "2026-12-21",
         "id": "nes:eaf7ed72"
     },
     {
@@ -2960,12 +3002,12 @@
                 "type": "patch",
                 "label": "Aplikatu itzulpena",
                 "description": "Aplikatu IPS adabakia.",
-                "url": "https://ibaios.eus/itzulpenak/besteenak/smb2/smb2-eu.ips",
+                "url": "https://github.com/FoRTu/ROMhacking/raw/refs/heads/main/Euskera/Super%20Mario%20Bros.%202%20(Euskaraz)/Super_Mario_Bros.2_Euskarazko_Itzulpena.ips",
                 "checksum": "86f62fe9199600db6f35ec2af1eca635c60763d5114757e6b44d3dc39824ce83",
                 "postInstallInstructions": ""
             }
         ],
-        "lastUpdated": "2026-12-11",
+        "lastUpdated": "2026-12-21",
         "id": "nes:ca594ace"
     },
     {
@@ -2989,12 +3031,12 @@
                 "type": "patch",
                 "label": "Aplikatu itzulpena",
                 "description": "Aplikatu IPS adabakia.",
-                "url": "https://ibaios.eus/itzulpenak/besteenak/smb3/smb3-eu.ips",
+                "url": "https://gamerauntsia.eus/media/itzulpen_fitxategiak/Super_Mario_Bros._3_Euskeraz_1.0.ips",
                 "checksum": "2fd793f4b4758da7e60b875dcab232e3a58b9262366b970314c3b6cd4d7c968e",
-                "postInstallInstructions": ""
+                "postInstallInstructions": "Itzulpena instalatu da. Gozatu!"
             }
         ],
-        "lastUpdated": "2026-12-11",
+        "lastUpdated": "2026-12-21",
         "id": "nes:a0b0b742"
     },
     {
@@ -3382,5 +3424,63 @@
         "installers": [],
         "lastUpdated": "2026-12-20",
         "id": "itchio:710143"
+    },
+    {
+        "storeIds": [],
+        "roms": [
+            {
+                "system": "nds",
+                "name": "George of the Jungle (Europe) (En,Fr,De,Es,It)",
+                "crc32": "51bc6e56",
+                "size": 33554432
+            }
+        ],
+        "title": "George of the Jungle",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "Nitro T",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "patch",
+                "label": "Aplikatu itzulpena",
+                "description": "Aplikatu BPS adabakia.",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/nds/george-of-the-jungle-eu.bps",
+                "checksum": "fc6c6e772dbebbb572be6059b7cd89592e276998328313fbc2a365dfd6ae12b6",
+                "postInstallInstructions": "Itzulpena instalatu da. Gozatu!"
+            }
+        ],
+        "lastUpdated": "2026-12-20",
+        "id": "nds:51bc6e56"
+    },
+    {
+        "storeIds": [],
+        "roms": [
+            {
+                "system": "nds",
+                "name": "Dementium II (Europe) (En,Fr,De,Es,It)",
+                "crc32": "435f6bad",
+                "size": 67108864
+            }
+        ],
+        "title": "Dementium II",
+        "official": false,
+        "dlc": false,
+        "demo": false,
+        "author": "Nitro T",
+        "instructions": "",
+        "installers": [
+            {
+                "type": "patch",
+                "label": "Aplikatu itzulpena",
+                "description": "Aplikatu BPS adabakia.",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/nds/dementium-2-eu.bps",
+                "checksum": "14c57994e3aea10bafd362cd9d5616a679683ff53d3ec76e22cfadc58e7116ef",
+                "postInstallInstructions": "Itzulpena instalatu da. Gozatu!"
+            }
+        ],
+        "lastUpdated": "2026-12-20",
+        "id": "nds:435f6bad"
     }
 ]

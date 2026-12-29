@@ -81,14 +81,26 @@
         "maintainer": "translator",
         "scriptGenerator": false,
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "notes": "DroidDeckean fitxategiak ondo kopiatzen dira, baina ez dabil."
+    },
+    "steam:1244460": {
+        "title": "Jurassic World Evolution 2",
+        "notes": "Nexusmods-en dago itzulpena, eta ezin da deskargatu saioa hasi gabe. Beste norabait mugitu behar da. Bestela, badirudi fitxategiak kopiatzea dela egin beharrekoa, script sortzailearekin egin daiteke.",
+        "scriptGenerator": true
     },
     "steam:1262350": {
         "title": "SIGNALIS",
         "maintainer": "translator",
         "scriptGenerator": false,
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "testedDroidDeck": true
+    },
+    "steam:1328840": {
+        "title": "Lost in Play",
+        "maintainer": "translator",
+        "ezDeckInstaller": true
     },
     "steam:1332010": {
         "title": "Stray",
@@ -120,25 +132,63 @@
         "ezDeckInstaller": true,
         "testedSteamDeck": true
     },
+    "steam:1841240": {
+        "title": "FOUNTAINS",
+        "notes": "Seguruenik script bidez egin daiteke, baina beste batzuk baino konplexuagoa da. Hemen dago azalduta: https://github.com/ZiTAL/JokoakEuskaraz/blob/main/Fountains/readme.md"
+    },
     "steam:1944430": {
         "title": "Amnesia: The Bunker",
         "scriptGenerator": true,
         "notes": "Fitxategiak kopiatzea da egin behar den bakarra. Script sortzailearekin egin daiteke."
     },
+    "steam:1972440": {
+        "title": "Shotgun King: The Final Checkmate",
+        "translator": "Asier Aranzasti",
+        "scriptGenerator": true,
+        "notes": "Fitxategi batzuk kopiatzea da egin beharreko guztia. Script sortzailea erabil daiteke."
+    },
+    "steam:2124490": {
+        "title": "SILENT HILL 2",
+        "notes": "Steameko Silent Hill2-ren gainean instalatzen da? Ez bada hala, beste joko libre batzuekin bezala gertatzen da, oraingoz ezin da ED13-n erakutsi, ez dakigulako itzulpena eta jokoaren arteko lotura nola egin."
+    },
     "steam:2138710": {
         "title": "Sifu",
-        "maintainer": "translator"
+        "maintainer": "translator",
+        "ezDeckInstaller": true
+    },
+    "steam:217200": {
+        "title": "Worms Armageddon",
+        "notes": "Amaituta dago itzulpena? Ez badago osatuta, ED13ko zerrendatik kendu beharko litzateke."
+    },
+    "steam:218740": {
+        "title": "pid",
+        "notes": "UABE zaharrarekin egindako instalatzaile bat dauka. Seguruenik ez dabil UABEA berriekin, eta Oddworlden arazo bera dauka."
     },
     "steam:224760": {
         "title": "FEZ",
         "maintainer": "translator",
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "testedDroidDeck": true
+    },
+    "steam:232770": {
+        "title": "POSTAL",
+        "maintainer": "translator"
     },
     "steam:2379780": {
         "title": "Balatro",
         "scriptGenerator": false,
         "notes": "Ez da nahikoa fitxategiak kopiatzea, script arruntarekin ezingo litzateke egin, baina nahiko erraz egin daiteke beste script bat."
+    },
+    "steam:242680": {
+        "title": "Nuclear Throne",
+        "scriptGenerator": true,
+        "notes": "Fitxategi batzuk kopiatzea da egin behar den bakarra. Script sortzailea erabil daiteke."
+    },
+    "steam:250900": {
+        "title": "The Binding of Isaac: Rebirth",
+        "translator": "Trikuxabi?",
+        "notes": "Steam Workshopean dago itzulpena, ez dakit automatizatzeko modurik dagoen."
     },
     "steam:257850": {
         "title": "Hyper Light Drifter",
@@ -147,6 +197,11 @@
         "ezDeckInstaller": true,
         "testedSteamDeck": true,
         "testedDroidDeck": true
+    },
+    "steam:258520": {
+        "title": "The Vanishing of Ethan Carter",
+        "scriptGenerator": true,
+        "notes": "Fitxategi batzuk kopiatzea da egin beharreko guztia. Script sortzailea erabil daiteke."
     },
     "steam:26800": {
         "title": "Braid",
@@ -159,9 +214,24 @@
         "scriptGenerator": true,
         "notes": "resources.assets oso bat dago deskargatzeko, baina EMIP bat lortu beharko litzateke (arinagoa eta arazo legalak + teknikoak ekiditeko)"
     },
+    "steam:282140": {
+        "title": "SOMA",
+        "scriptGenerator": true,
+        "notes": "Fitxategi batzuk kopiatzea da egin beharreko guztia. Script sortzailea erabil daiteke."
+    },
     "steam:284050": {
         "title": "Sanitarium",
-        "maintainer": "translator"
+        "maintainer": "translator",
+        "notes": "Ikusi dut Sanitarium bertsio \"klasikoa\" Steam-en ezin dela gehiago erosi, eta bertsio berriak dakartzala bai zaharra bai berria. Itzulpenak bietarako balio du? Hala bada, jokoen zerrendan bi sarrera jarri beharko dira, bietako edozein izanda ere agertzeko?"
+    },
+    "steam:287310": {
+        "title": "Re-Volt",
+        "notes": "Ofiziala da? Albiste batean fitxategiak deskargatzeko dio, baina itzulpenaren orrian hizkuntza aukeratu bakarrik egin behar dela. Argitu: ofiziala bada, hemendik kendu beharko da eta jokoen zerrendan zuzendu."
+    },
+    "steam:287980": {
+        "title": "Mini Metro",
+        "notes": ".exe bat dago, jokoaren karpeta esanda instalazioa osatzen duena. Ez dut lortu funtzionaraztea, baina seguruenik EMIP batekin ibiliko da, Unityko jokoa delako. Eta script sortzailea erabili ahalko da, hala bada.",
+        "unityEngine": true
     },
     "steam:297130": {
         "title": "Titan Souls",
@@ -174,12 +244,21 @@
         "maintainer": "translator",
         "scriptGenerator": false,
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "testedDroidDeck": true
     },
     "steam:314660": {
         "title": "Oddworld: New 'n' Tasty",
         "maintainer": "translator",
         "notes": "Ezin da ItzulTool erabili, Unity formatu zaharra darabil, eta oraingoz UABE zaharra behar du (eta ezin da erabili terminaletik+Linuxen+.Net aparte gehitu gabe)"
+    },
+    "steam:32370": {
+        "title": "Star Wars Knights of the Old Republic",
+        "notes": "Benetan existitzen da itzulpena? Ez badago osatuta, ED13ko zerrendatik kendu beharko litzateke."
+    },
+    "steam:341800": {
+        "title": "Keep Talking and Nobody Explodes",
+        "notes": "Gauza dexente daude: alde batetik, fitxategi bat kopiatu behar da, script sortzailearekin egin ahalko litzatekeena. Baina beste alde batetik, Steam Workshopeko mod bat instalatu behar da (ez dakit hau automatizatu daitekeen), eta gero eskuliburuaren PDFa deskargatu - Hau argibideetan joan daiteke."
     },
     "steam:367520": {
         "title": "Hollow Knight",
@@ -194,11 +273,20 @@
         "maintainer": "translator",
         "scriptGenerator": false,
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "notes": "DroidDeckean ondo instalatu da itzulpena, baina nire mugikorrak ezin du martxan jarri (edo jokoa ez dabil DroidDeckean)."
+    },
+    "steam:400430": {
+        "title": "The Vanishing of Ethan Carter Redux",
+        "notes": "Unreal motorrarekin egindako jokoa da. Ziurrenik badago automatizatzeko modurik, baina oraingoz ez script sortzailearekin."
+    },
+    "steam:413150": {
+        "title": "Stardew Valley",
+        "notes": "Ez dakit nola automatizatu daitekeen. SMAPI izeneko software batekin instalatu behar da mod-a, beste gauza batzuen artean."
     },
     "steam:418240": {
         "title": "Shadow Tactics: Blades of the Shogun",
-        "notes": "Nik sortu nuen instalatzaile zaharra, Tfek eskatuta. Berria sortu eta oraingoa dagoen lekura (Tferen bloga) / GE zerbitzarira igo behar da.",
+        "notes": "Nik sortu nuen instalatzaile zaharra, Tfek eskatuta. Berria sortu eta oraingoa dagoen lekura (Tferen bloga) / GE zerbitzarira igo behar da. Gainera, argitu beharko da, bere garaian 2 emip desberdin zituelako: Steamerako eta GOGerako. Hori beharrezkoa da?",
         "unityEngine": true,
         "scriptGenerator": true
     },
@@ -206,7 +294,8 @@
         "title": "Hidden Folks",
         "maintainer": "translator",
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "notes": "DroidDeckean ondo instalatu da itzulpena, baina nire mugikorrak ezin du martxan jarri."
     },
     "steam:447150": {
         "title": "APE OUT",
@@ -224,20 +313,28 @@
     },
     "steam:493540": {
         "title": "Figment",
-        "maintainer": "translator"
+        "maintainer": "translator",
+        "ezDeckInstaller": true
     },
     "steam:504230": {
         "title": "Celeste",
         "maintainer": "translator",
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "testedDroidDeck": true
+    },
+    "steam:543260": {
+        "title": "Wonder Boy: The Dragon's Trap",
+        "scriptGenerator": true,
+        "notes": "Fitxategi batzuk kopiatzea da egin beharreko guztia. Script sortzailea erabil daiteke."
     },
     "steam:553420": {
         "title": "TUNIC",
         "maintainer": "translator",
         "scriptGenerator": false,
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "testedDroidDeck": true
     },
     "steam:57300": {
         "title": "Amnesia: The Dark Descent",
@@ -250,40 +347,56 @@
     },
     "steam:609490": {
         "title": "Minit",
-        "maintainer": "translator"
+        "maintainer": "translator",
+        "ezDeckInstaller": true
     },
     "steam:653530": {
         "title": "Return of the Obra Dinn",
         "maintainer": "translator",
         "scriptGenerator": false,
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "testedDroidDeck": true
+    },
+    "steam:743330": {
+        "title": "Super Hyperactive Ninja",
+        "notes": "Badirudi nire Windowseko instalatzailearen estiloko bat erabiltzen dela, beraz agian Unityrako EMIP bat dago, eta script sortzailea erabil daiteke. Txarrenera, Oddworld-en arazo bera izango du."
+    },
+    "steam:753640": {
+        "title": "Outer Wilds",
+        "notes": "Outer Wilds Mod Manager erabiltzen du (https://outerwildsmods.com/mod-manager/). Ez dakit hau automatizatzeko modurik dagoen.",
+        "translator": "Eztainu"
     },
     "steam:837470": {
         "title": "Untitled Goose Game",
         "maintainer": "translator",
         "scriptGenerator": false,
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "testedDroidDeck": true
     },
     "steam:880940": {
         "title": "Pummel Party",
         "maintainer": "translator",
         "scriptGenerator": false,
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "testedDroidDeck": true
     },
     "steam:894020": {
         "title": "Death's Door",
         "maintainer": "translator",
         "scriptGenerator": false,
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "testedDroidDeck": true
     },
     "steam:905340": {
         "title": "Heave Ho",
         "maintainer": "erauntsia",
-        "notes": "Nik sortu nuen instalatzaile zaharra, Landerrek eskatuta. Berria sortu eta GEren zerbitzarira igo behar da."
+        "notes": "Nik sortu nuen instalatzaile zaharra, Landerrek eskatuta. Berria sortu dut eta nire webera igo. Badabil, GEren zerbitzarira igo behar da.",
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
     },
     "steam:945360": {
         "title": "Among Us",

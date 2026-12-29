@@ -184,6 +184,11 @@ function is_rom_game($g) {
     return (bool)game_roms($g);
 }
 
+// Plain text from the JSON → HTML, keeping its line breaks
+function text_html($text) {
+    return nl2br(htmlspecialchars(trim((string)$text)));
+}
+
 // The ROM from the form, as submitted (for re-rendering it after an error).
 function posted_rom() {
     $raw = is_array($_POST['rom'] ?? null) ? $_POST['rom'] : [];
@@ -468,6 +473,7 @@ $formRom = (is_array($formGame) ? game_roms($formGame) : [])[0] ?? [];
 
 $msg = htmlspecialchars($_GET['msg'] ?? '');
 $err = htmlspecialchars($error);
+$formOpen = $editGame || isset($failedGame); // the form's dialog opens on load
 
 // Installers for the current form, as JSON for JS
 $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? []) : [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT);
@@ -481,7 +487,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="admin.css?v=11">
+<link rel="stylesheet" href="admin.css?v=19">
 </head>
 <body>
 
@@ -509,7 +515,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <main class="wrap">
 
 <?php if ($msg): ?><div class="msg-ok"><?= $msg ?></div><?php endif; ?>
-<?php if ($err): ?><div class="msg-err"><?= $err ?></div><?php endif; ?>
+<?php if ($err && !$formOpen): ?><div class="msg-err"><?= $err ?></div><?php endif; ?>
 
 <!-- SOURCE SELECTOR -->
 <div class="card">
@@ -533,8 +539,13 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 </div>
 
 <!-- ADD / EDIT FORM -->
-<details class="card form-card"<?= ($editGame || isset($failedGame)) ? ' open' : '' ?>>
-  <summary><h2><?= $editGame ? 'Jokoa editatu (id: ' . htmlspecialchars($editGame['id']) . ')' : 'Joko berria gehitu' ?></h2></summary>
+<dialog class="modal modal-wide" aria-labelledby="modal-title"<?= $formOpen ? ' data-open' : '' ?><?= $editGame ? ' data-return="jokoak.php?source=' . $sourceIndex . '"' : '' ?><?= isset($failedGame) ? ' data-unsaved' : '' ?>>
+  <div class="modal-head">
+    <h2 id="modal-title"><?= $editGame ? 'Jokoa editatu <span class="count">' . htmlspecialchars($editGame['id']) . '</span>' : 'Joko berria gehitu' ?></h2>
+    <button type="button" class="btn btn-secondary btn-icon" data-modal-close title="Itxi" aria-label="Itxi"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="modal-body">
+  <?php if ($formOpen && $err): ?><div class="msg-err"><?= $err ?></div><?php endif; ?>
   <form method="POST" action="jokoak.php" id="game-form" data-kind="<?= $formKind ?>">
     <input type="hidden" name="action" value="<?= $editGame ? 'update' : 'add' ?>">
     <input type="hidden" name="source" value="<?= $sourceIndex ?>">
@@ -547,7 +558,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
       <label>Zer gehitu nahi duzu?</label>
       <div class="radio-group">
         <label class="radio-option">
-          <input type="radio" name="kind" value="pc" required <?= $formKind === 'pc' ? 'checked' : '' ?> <?= $editGame ? 'disabled' : '' ?>>
+          <input type="radio" name="kind" value="pc" required<?= $formOpen ? '' : ' autofocus' ?> <?= $formKind === 'pc' ? 'checked' : '' ?> <?= $editGame ? 'disabled' : '' ?>>
           Ordenagailurako jokoa
         </label>
         <label class="radio-option">
@@ -571,7 +582,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
     <div class="field game-search needs-kind">
       <label for="game-title">Jokoaren izena</label>
       <div class="combo">
-        <input type="text" id="game-title" name="title" value="<?= htmlspecialchars($formGame['title'] ?? '') ?>" required
+        <input type="text" id="game-title" name="title" value="<?= htmlspecialchars($formGame['title'] ?? '') ?>" required<?= $formOpen ? ' autofocus' : '' ?>
                autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"
                aria-controls="game-suggestions" placeholder="Idatzi izena Steam-en bilatzeko…">
         <ul id="game-suggestions" class="suggestions" role="listbox" aria-label="Proposatutako jokoak" hidden></ul>
@@ -665,17 +676,19 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 
     <div class="form-actions">
       <button type="submit" class="btn btn-primary"><?= $editGame ? 'Eguneratu' : 'Gehitu' ?></button>
-      <?php if ($editGame): ?>
-        <a href="jokoak.php?source=<?= $sourceIndex ?>" class="btn btn-secondary">Utzi</a>
-      <?php endif; ?>
+      <button type="button" class="btn btn-secondary" data-modal-close>Utzi</button>
     </div>
     </div>
   </form>
-</details>
+  </div>
+</dialog>
 
 <!-- GAMES LIST -->
 <div class="card">
-  <h2>Jokoen zerrenda <span class="count" id="games-count"><?= count($games) ?></span></h2>
+  <div class="card-head">
+    <h2>Jokoen zerrenda <span class="count" id="games-count"><?= count($games) ?></span></h2>
+    <button type="button" class="btn btn-primary" data-modal-open>+ Joko berria</button>
+  </div>
   <div class="filter-bar">
     <input type="search" id="filter-text" placeholder="Bilatu izena, dendako IDa, CRC32a, egilea…" aria-label="Bilatu">
     <select id="filter-flag" aria-label="Ezaugarria">
@@ -748,7 +761,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
       </tr>
     </thead>
     <tbody>
-    <?php foreach ($games as $g):
+    <?php foreach ($games as $gi => $g):
         $gPlatforms = [];
         foreach ($g['installers'] ?? [] as $inst) $gPlatforms = array_merge($gPlatforms, installer_platforms($inst));
         $gPlatforms = array_values(array_intersect(array_keys($PLATFORMS), $gPlatforms));
@@ -779,13 +792,13 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
         foreach ($gRoms as $r) $romWords = array_merge($romWords, [$r['system'] ?? '', $r['name'] ?? '', $r['crc32'] ?? '']);
         $search = implode(' ', array_merge([$g['id'] ?? '', $g['title'] ?? '', $g['author'] ?? ''], array_values($gStoreIds), array_keys($gStoreIds), $romWords));
     ?>
-      <tr data-search="<?= htmlspecialchars($search) ?>"
+      <tr class="game" data-search="<?= htmlspecialchars($search) ?>"
           data-flags="<?= implode(' ', $flags) ?>"
           data-kind="<?= is_rom_game($g) ? 'rom' : 'pc' ?>"
           data-stores="<?= htmlspecialchars(implode(' ', array_keys($gStoreIds))) ?>"
           data-platforms="<?= implode(' ', $gPlatforms) ?>"
           data-systems="<?= htmlspecialchars(implode(' ', array_unique(array_map(fn($r) => (string)($r['system'] ?? ''), $gRoms)))) ?>">
-        <td><?= htmlspecialchars($g['title'] ?? '') ?></td>
+        <td><button type="button" class="row-toggle" aria-expanded="false" aria-controls="game-info-<?= $gi ?>"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span><?= htmlspecialchars($g['title'] ?? '') ?></span></button></td>
         <td class="platforms col-stores"><?php foreach ($gStoreIds as $store => $sid): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars($sid) ?>"><?= htmlspecialchars($STORES[$store][0] ?? $store) ?></span><?php endforeach; ?><?php foreach ($gRoms as $r): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars(trim(($r['name'] ?? '') . ' · CRC32 ' . ($r['crc32'] ?? ''), ' ·')) ?>"><?= htmlspecialchars($ROM_SYSTEMS[$r['system'] ?? ''][1] ?? ($r['system'] ?? '?')) ?> ROMa</span><?php endforeach; ?></td>
         <td class="col-opt"><?= htmlspecialchars($g['author'] ?? '') ?></td>
         <td class="col-opt"><?= !empty($g['official']) ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
@@ -799,6 +812,53 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
             <input type="hidden" name="id" value="<?= htmlspecialchars($g['id'] ?? '') ?>">
             <button type="submit" class="btn btn-danger btn-icon" title="Ezabatu" aria-label="Ezabatu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
           </form>
+        </td>
+      </tr>
+      <tr class="game-detail" id="game-info-<?= $gi ?>" hidden>
+        <td colspan="7">
+          <div class="game-info">
+            <dl class="info-list">
+              <dt>IDa</dt><dd><code><?= htmlspecialchars($g['id'] ?? '') ?></code></dd>
+              <?php if ($gStoreIds): ?>
+              <dt>Dendak</dt>
+              <dd><?php foreach ($gStoreIds as $store => $sid): ?><span class="info-item"><?= htmlspecialchars($STORES[$store][0] ?? $store) ?> <code><?= htmlspecialchars($sid) ?></code></span> <?php endforeach; ?></dd>
+              <?php endif; ?>
+              <?php if ($gRoms): ?>
+              <dt>ROMak</dt>
+              <dd><?php foreach ($gRoms as $r): ?><div><?= htmlspecialchars($ROM_SYSTEMS[$r['system'] ?? ''][0] ?? ($r['system'] ?? '?')) ?> · <?= htmlspecialchars($r['name'] ?? '') ?> · CRC32 <code><?= htmlspecialchars($r['crc32'] ?? '') ?></code></div><?php endforeach; ?></dd>
+              <?php endif; ?>
+              <?php if (trim($g['author'] ?? '') !== ''): ?><dt>Egilea</dt><dd><?= htmlspecialchars($g['author']) ?></dd><?php endif; ?>
+              <dt>Itzulpena</dt>
+              <dd><?= !empty($g['official']) ? 'Ofiziala' : 'Ez ofiziala' ?><?= !empty($g['dlc']) ? ' · DLCa' : '' ?><?= !empty($g['demo']) ? ' · Demoa' : '' ?></dd>
+              <?php if (!empty($g['lastUpdated'])): ?><dt>Eguneratua</dt><dd><?= htmlspecialchars($g['lastUpdated']) ?></dd><?php endif; ?>
+              <?php if (trim($g['instructions'] ?? '') !== ''): ?><dt>Argibideak</dt><dd class="info-text"><?= text_html($g['instructions']) ?></dd><?php endif; ?>
+            </dl>
+
+            <h3>Instalatzaileak <span class="count"><?= count($g['installers'] ?? []) ?></span></h3>
+            <?php if (empty($g['installers'])): ?>
+            <p class="installer-empty">Ez du instalatzailerik.</p>
+            <?php endif; ?>
+            <?php foreach ($g['installers'] ?? [] as $inst):
+                $iUrl = trim($inst['url'] ?? '');
+                $iOrder = $inst['byteOrder'] ?? (($gRoms[0]['system'] ?? '') === 'n64' ? 'z64' : '');
+            ?>
+            <section class="info-installer">
+              <h4><?= htmlspecialchars(trim($inst['label'] ?? '') ?: '(etiketarik gabe)') ?>
+                <span class="badge"><?= htmlspecialchars($inst['type'] ?? 'shell') ?></span>
+                <?php foreach (installer_platforms($inst) as $pl): ?><span class="badge" data-tip="<?= htmlspecialchars($pl) ?>"><?= htmlspecialchars($PLATFORMS[$pl]) ?></span> <?php endforeach; ?>
+              </h4>
+              <?php if (trim($inst['description'] ?? '') !== ''): ?><p class="info-text"><?= text_html($inst['description']) ?></p><?php endif; ?>
+              <dl class="info-list">
+                <dt>URLa</dt>
+                <dd><?php if ($iUrl === ''): ?>—<?php elseif (preg_match('#^https?://#i', $iUrl)): ?><a href="<?= htmlspecialchars($iUrl) ?>" target="_blank" rel="noopener"><?= htmlspecialchars($iUrl) ?></a><?php else: ?><?= htmlspecialchars($iUrl) ?><?php endif; ?></dd>
+                <?php if (trim($inst['command'] ?? '') !== ''): ?><dt>Komandoa</dt><dd><code><?= htmlspecialchars($inst['command']) ?></code></dd><?php endif; ?>
+                <?php if ($iOrder !== ''): ?><dt>Byte-ordena</dt><dd><code><?= htmlspecialchars($iOrder) ?></code></dd><?php endif; ?>
+                <dt>SHA-256</dt><dd><?php if (!empty($inst['checksum'])): ?><code><?= htmlspecialchars($inst['checksum']) ?></code><?php else: ?>(kalkulatu gabe)<?php endif; ?></dd>
+                <?php if (trim($inst['postInstallInstructions'] ?? '') !== ''): ?><dt>Instalatu ondoren</dt><dd class="info-text"><?= text_html($inst['postInstallInstructions']) ?></dd><?php endif; ?>
+              </dl>
+            </section>
+            <?php endforeach; ?>
+          </div>
         </td>
       </tr>
     <?php endforeach; ?>
@@ -990,7 +1050,7 @@ document.getElementById('game-form').addEventListener('submit', e => {
         date.value = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
     }
     setToday();
-    date.closest('details').addEventListener('toggle', e => { if (e.target.open) setToday(); });
+    date.closest('dialog').addEventListener('modal-open', setToday); // from modal.js
 })();
 
 // Render existing installers on page load
@@ -1339,7 +1399,7 @@ function formatSize(bytes) {
     const text = document.getElementById('filter-text');
     const flag = document.getElementById('filter-flag');
     const platform = document.getElementById('filter-platform');
-    const rows = Array.from(document.querySelectorAll('table tbody tr'));
+    const rows = Array.from(document.querySelectorAll('.games-table tr.game'));
     for (const row of rows) row.dataset.search = row.dataset.search.toLowerCase();
     const count = document.getElementById('games-count');
     const empty = document.getElementById('filter-empty');
@@ -1358,6 +1418,7 @@ function formatSize(bytes) {
                 && (!kind || row.dataset.kind === kind)
                 && (!list || row.dataset[list].split(' ').includes(key));
             row.hidden = !ok;
+            row.nextElementSibling.hidden = !ok || !row.classList.contains('is-open'); // its details
             if (ok) shown++;
         }
         count.textContent = shown === rows.length ? rows.length : shown + ' / ' + rows.length;
@@ -1375,16 +1436,29 @@ function formatSize(bytes) {
     apply();
 })();
 
-// Help panels ("?" next to each store's ID): open leftwards when there's
-// no room for them on the right. Escape closes a panel opened with the keyboard.
+// Click on a game: show its details (the next row)
+document.querySelector('.games-table').addEventListener('click', e => {
+    const row = e.target.closest('tr.game');
+    // The row's edit and delete buttons keep their own action
+    if (!row || e.target.closest('a, form, button:not(.row-toggle)')) return;
+    if (String(window.getSelection())) return; // selecting text is not a click
+    const open = row.classList.toggle('is-open');
+    row.querySelector('.row-toggle').setAttribute('aria-expanded', open);
+    row.nextElementSibling.hidden = !open;
+});
+
+// Help panels ("?" next to each store's ID): kept inside the dialog's width. Escape closes a panel opened with the keyboard.
 document.querySelectorAll('.help').forEach(help => {
     const place = () => {
-        const width = Math.min(380, window.innerWidth - 32);
-        help.classList.toggle('align-right', help.getBoundingClientRect().left + width > window.innerWidth - 16);
+        const body = help.closest('.modal-body'), panel = help.querySelector('.help-panel');
+        const x = help.getBoundingClientRect().left - body.getBoundingClientRect().left; // the icon, in the dialog
+        const width = Math.min(380, body.clientWidth - 24);
+        panel.style.width = width + 'px';
+        panel.style.left = Math.max(12, Math.min(x - 8, body.clientWidth - 12 - width)) - x + 'px';
     };
     help.addEventListener('mouseenter', place);
     help.addEventListener('focusin', place);
-    help.addEventListener('keydown', e => { if (e.key === 'Escape') document.activeElement.blur(); });
+    help.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); document.activeElement.blur(); } }); // the dialog stays open
 });
 
 // Tooltip for [data-tip] (the store's id on each store label in the list).
@@ -1409,6 +1483,7 @@ document.querySelectorAll('.help').forEach(help => {
     window.addEventListener('scroll', () => { tip.hidden = true; }, true);
 })();
 </script>
+<script src="modal.js?v=1"></script>
 
 </main>
 

@@ -118,15 +118,35 @@ if (!$formTask && isset($_GET['edit'])) {
 }
 $editing = $formTask && isset($formTask['id']) && ($_POST['action'] ?? '') !== 'create';
 
-// Zerrenda: lehentasuna, gero egoera, gero IDa
+// Description → HTML, like in the docs: a blank line splits paragraphs, `text` is code
+function description_html($text) {
+    $html = '';
+    foreach (preg_split('/\n\s*\n/', trim($text)) as $paragraph) {
+        $p = nl2br(htmlspecialchars(trim($paragraph)));
+        $html .= '<p>' . preg_replace('/`([^`]+)`/', '<code>$1</code>', $p) . '</p>';
+    }
+    return $html;
+}
+
+// Zerrenda: egin gabekoak lehenengo; gero lehentasuna, egoera eta IDa
 $order = function ($map, $key) { $i = array_search($key, array_keys($map), true); return $i === false ? 99 : $i; };
 $sorted = $tasks;
 usort($sorted, function ($a, $b) use ($order, $PRIORITIES, $STATUSES) {
-    return [$order($PRIORITIES, $a['priority'] ?? ''), $order($STATUSES, $a['status'] ?? ''), $a['id'] ?? 0]
-       <=> [$order($PRIORITIES, $b['priority'] ?? ''), $order($STATUSES, $b['status'] ?? ''), $b['id'] ?? 0];
+    return [($a['status'] ?? '') === 'done' ? 1 : 0, $order($PRIORITIES, $a['priority'] ?? ''), $order($STATUSES, $a['status'] ?? ''), $a['id'] ?? 0]
+       <=> [($b['status'] ?? '') === 'done' ? 1 : 0, $order($PRIORITIES, $b['priority'] ?? ''), $order($STATUSES, $b['status'] ?? ''), $b['id'] ?? 0];
 });
 
+$doneCount = count(array_filter($tasks, function ($t) { return ($t['status'] ?? '') === 'done'; }));
+
+// Egoera-botoien ordena (aurrerapenarena) eta ikonoak
+$STATUS_ICONS = [
+    'todo'  => '<circle cx="12" cy="12" r="8"/>',
+    'doing' => '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/>',
+    'done'  => '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+];
+
 $msg = htmlspecialchars($_GET['msg'] ?? '');
+$formOpen = (bool)$formTask; // the form's dialog opens on load
 $f = $formTask ?? ['title' => '', 'description' => '', 'priority' => 'medium', 'status' => 'todo'];
 ?>
 <!DOCTYPE html>
@@ -138,7 +158,7 @@ $f = $formTask ?? ['title' => '', 'description' => '', 'priority' => 'medium', '
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="admin.css?v=5">
+<link rel="stylesheet" href="admin.css?v=19">
 </head>
 <body>
 
@@ -166,19 +186,23 @@ $f = $formTask ?? ['title' => '', 'description' => '', 'priority' => 'medium', '
 <main class="wrap">
 
 <?php if ($msg): ?><div class="msg-ok"><?= $msg ?></div><?php endif; ?>
-<?php if ($error): ?><div class="msg-err"><?= htmlspecialchars($error) ?></div><?php endif; ?>
+<?php if ($error && !$formOpen): ?><div class="msg-err"><?= htmlspecialchars($error) ?></div><?php endif; ?>
 
 <!-- GEHITU / EDITATU -->
-<details class="card form-card"<?= $formTask ? ' open' : '' ?>>
-  <summary><h2><?= $editing ? 'Egitekoa editatu: #' . (int)$formTask['id'] : 'Egiteko berria gehitu' ?></h2></summary>
-
+<dialog class="modal" aria-labelledby="modal-title"<?= $formOpen ? ' data-open' : '' ?><?= $editing ? ' data-return="egitekoak.php"' : '' ?><?= $error ? ' data-unsaved' : '' ?>>
+  <div class="modal-head">
+    <h2 id="modal-title"><?= $editing ? 'Egitekoa editatu: #' . (int)$formTask['id'] : 'Egiteko berria gehitu' ?></h2>
+    <button type="button" class="btn btn-secondary btn-icon" data-modal-close title="Itxi" aria-label="Itxi"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="modal-body">
+  <?php if ($formOpen && $error): ?><div class="msg-err"><?= htmlspecialchars($error) ?></div><?php endif; ?>
   <form method="POST" action="egitekoak.php">
     <input type="hidden" name="action" value="<?= $editing ? 'update' : 'create' ?>">
     <?php if ($editing): ?><input type="hidden" name="id" value="<?= (int)$formTask['id'] ?>"><?php endif; ?>
 
     <div class="field">
       <label for="title">Izenburua</label>
-      <input type="text" id="title" name="title" value="<?= htmlspecialchars($f['title'] ?? '') ?>" required>
+      <input type="text" id="title" name="title" value="<?= htmlspecialchars($f['title'] ?? '') ?>" required autofocus>
     </div>
     <div class="field">
       <label for="description">Deskribapena</label>
@@ -206,19 +230,23 @@ $f = $formTask ?? ['title' => '', 'description' => '', 'priority' => 'medium', '
     </div>
     <div class="form-actions">
       <button type="submit" class="btn btn-primary"><?= $editing ? 'Eguneratu' : 'Gehitu' ?></button>
-      <?php if ($formTask): ?><a href="egitekoak.php" class="btn btn-secondary">Utzi</a><?php endif; ?>
+      <button type="button" class="btn btn-secondary" data-modal-close>Utzi</button>
     </div>
   </form>
-</details>
+  </div>
+</dialog>
 
 <!-- ZERRENDA -->
 <div class="card">
-  <h2>Egitekoak <span class="count"><?= count($tasks) ?></span></h2>
+  <div class="card-head">
+    <h2>Egitekoak <span class="count"><?= count($tasks) - $doneCount ?> egiteke · <?= $doneCount ?> eginda</span></h2>
+    <button type="button" class="btn btn-primary" data-modal-open>+ Egiteko berria</button>
+  </div>
   <?php if (empty($tasks)): ?>
     <p>Ez dago egitekorik oraindik.</p>
   <?php else: ?>
   <div class="table-wrap">
-  <table>
+  <table class="task-table">
     <thead>
       <tr>
         <th>ID</th>
@@ -229,27 +257,38 @@ $f = $formTask ?? ['title' => '', 'description' => '', 'priority' => 'medium', '
       </tr>
     </thead>
     <tbody>
-    <?php foreach ($sorted as $t):
+    <?php
+    $doneHeading = false;
+    foreach ($sorted as $t):
+        $tid = (int)($t['id'] ?? 0);
         $p = $t['priority'] ?? '';
         $s = $t['status'] ?? '';
+        $title = htmlspecialchars($t['title'] ?? '');
+        $hasDesc = trim($t['description'] ?? '') !== '';
+        if ($s === 'done' && !$doneHeading):
+            $doneHeading = true;
     ?>
-      <tr>
-        <td class="num"><?= (int)($t['id'] ?? 0) ?></td>
-        <td>
-          <?= htmlspecialchars($t['title'] ?? '') ?>
-          <?php if (trim($t['description'] ?? '') === ''): ?><span class="hint">· deskribapenik ez</span><?php endif; ?>
+      <tr class="task-divider"><th colspan="5" scope="colgroup">Eginda · <?= $doneCount ?></th></tr>
+    <?php endif; ?>
+      <tr class="task<?= $s === 'done' ? ' is-done' : '' ?><?= $hasDesc ? ' has-desc' : '' ?>">
+        <td class="num"><?= $tid ?></td>
+        <td class="task-title">
+          <?php if ($hasDesc): ?>
+          <button type="button" class="row-toggle" aria-expanded="false" aria-controls="desc-<?= $tid ?>"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span class="task-name"><?= $title ?></span></button>
+          <?php else: ?>
+          <span class="task-plain"><span class="task-name"><?= $title ?></span> <span class="hint">· deskribapenik ez</span></span>
+          <?php endif; ?>
         </td>
         <td><span class="badge badge-prio-<?= htmlspecialchars($p) ?>"><?= $PRIORITIES[$p] ?? htmlspecialchars($p) ?></span></td>
         <td>
           <form method="POST" action="egitekoak.php" class="status-form">
             <input type="hidden" name="action" value="status">
             <input type="hidden" name="id" value="<?= (int)($t['id'] ?? 0) ?>">
-            <select name="status" aria-label="Egoera" onchange="this.form.submit()">
-              <?php foreach ($STATUSES as $k => $label): ?>
-                <option value="<?= $k ?>"<?= $s === $k ? ' selected' : '' ?>><?= $label ?></option>
+            <div class="status-switch" role="group" aria-label="Egoera">
+              <?php foreach ($STATUS_ICONS as $k => $icon): ?>
+              <button type="submit" name="status" value="<?= $k ?>" class="status-<?= $k ?>" title="<?= $STATUSES[$k] ?>" aria-label="<?= $STATUSES[$k] ?>" aria-pressed="<?= $s === $k ? 'true' : 'false' ?>"<?= $s === $k ? ' disabled' : '' ?>><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><?= $icon ?></svg><?php if ($s === $k): ?><span><?= $STATUSES[$k] ?></span><?php endif; ?></button>
               <?php endforeach; ?>
-            </select>
-            <noscript><button type="submit" class="btn btn-secondary btn-small">Aldatu</button></noscript>
+            </div>
           </form>
         </td>
         <td class="actions">
@@ -261,6 +300,12 @@ $f = $formTask ?? ['title' => '', 'description' => '', 'priority' => 'medium', '
           </form>
         </td>
       </tr>
+      <?php if ($hasDesc): ?>
+      <tr class="task-desc<?= $s === 'done' ? ' is-done' : '' ?>" id="desc-<?= $tid ?>" hidden>
+        <td></td>
+        <td colspan="4"><?= description_html($t['description']) ?></td>
+      </tr>
+      <?php endif; ?>
     <?php endforeach; ?>
     </tbody>
   </table>
@@ -269,6 +314,50 @@ $f = $formTask ?? ['title' => '', 'description' => '', 'priority' => 'medium', '
 </div>
 
 </main>
+
+<script>
+(function () {
+  var table = document.querySelector('.task-table');
+  if (!table) return;
+  var KEY = 'ez13-egitekoak'; // open rows, kept across a status change
+
+  function setOpen(row, open) {
+    var btn = row.querySelector('.row-toggle');
+    btn.setAttribute('aria-expanded', open);
+    document.getElementById(btn.getAttribute('aria-controls')).hidden = !open;
+    row.classList.toggle('is-open', open);
+  }
+
+  table.addEventListener('click', function (e) {
+    var row = e.target.closest('tr.has-desc');
+    if (!row) return;
+    // The other controls of the row keep their own action
+    if (e.target.closest('a, form, button:not(.row-toggle)')) return;
+    if (String(window.getSelection())) return; // selecting text is not a click
+    setOpen(row, !row.classList.contains('is-open'));
+  });
+
+  table.addEventListener('submit', function (e) {
+    if (!e.target.matches('.status-form')) return;
+    var open = Array.from(table.querySelectorAll('.is-open .row-toggle'), function (b) {
+      return b.getAttribute('aria-controls');
+    });
+    try { sessionStorage.setItem(KEY, JSON.stringify({ open: open })); } catch (err) {}
+  });
+
+  try {
+    var saved = JSON.parse(sessionStorage.getItem(KEY));
+    sessionStorage.removeItem(KEY);
+    if (saved) {
+      saved.open.forEach(function (id) {
+        var btn = table.querySelector('[aria-controls="' + id + '"]');
+        if (btn) setOpen(btn.closest('tr'), true);
+      });
+    }
+  } catch (err) {}
+})();
+</script>
+<script src="modal.js?v=1"></script>
 
 </body>
 </html>

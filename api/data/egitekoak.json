@@ -2,35 +2,126 @@
     {
         "id": 1,
         "title": "Jokoen garatzaileekin hitz eginda instalazio-scriptak sortu Game Erauntsiaren zerrendako jokoentzat",
-        "description": "",
+        "description": "Jarraipena orrian dago zerrenda.",
         "priority": "high",
         "status": "todo"
     },
     {
         "id": 2,
         "title": "Joko bat eguneratzen denean pluginaren datuak egokitu / erabiltzaileari jakinarazi",
-        "description": "",
+        "description": "Hau ez da instalazioa eguneratu dela, baizik Steamen jokoaren bertsio berri bat dagoela. Itzulpenarekin zer egin erabaki behar da, erabiltzaileari berriro instalatzeko jakinarazi edo horrelako zerbait",
         "priority": "medium",
         "status": "todo"
     },
     {
         "id": 3,
         "title": "Admin orriak babestu",
-        "description": "Ziurtatu sarbidea pasahitzarekin edo zerbitzariaren mailan mugatuta dagoela.",
+        "description": "Ziurtatu sarbidea pasahitzarekin edo zerbitzariaren mailan mugatuta dagoela.\n\nNon jarriko dira administraziorako orriak? Nola babestu? Helburua da edozein itzultzailek bere itzulpenaren datuak aldatu ahal izatea beste norbaiti eskatzen aritu gabe.",
         "priority": "high",
         "status": "todo"
     },
     {
         "id": 4,
-        "title": "Hub-a aukeratu",
+        "title": "Hub-a aukeratu - Azkenean: jokoen zerrenda propioa gehitzeko aukera.",
         "description": "Pluginak `hub-ofiziala` erabiltzen du beti. Ezarpenetan aukeratu ahal izatea.",
         "priority": "medium",
-        "status": "todo"
+        "status": "done"
     },
     {
         "id": 5,
         "title": "README eguneratu",
         "description": "`api/README.md`-k eremu zaharrak erakusten ditu (`installerUrl`). Dokumentazioa oinarri gisa erabil daiteke.",
+        "priority": "medium",
+        "status": "todo"
+    },
+    {
+        "id": 6,
+        "title": "Decky Loader biltegiari alternatibak",
+        "description": "Decky Loaderren ez dituzte AA bidez garatutako proiektuak onartzen, eta hori aldatzen ez den bitartean, plugina erraz instalatu eta eguneratzeko modu bat aurkitu behar da:\n- labur.eus erabilita azken bertsioaren ZIPa erraz deskargatzeko aukera, zuzenean Decky Loaderren URLa idatzi ahal izateko: https://labur.eus/ezdeck13 (hartuta daukat esteka).\n- Plugina bere kabuz automatikoki eguneratzeko sistema sortu.",
+        "priority": "high",
+        "status": "done"
+    },
+    {
+        "id": 7,
+        "title": "Linux arkitektura ezberdinak scriptean",
+        "description": "Script bat sortu behar da arkitektura bakoitzeko, edo itzultool egokia deskargatu arkitekturaren arabera, eta scripta bakarrarekin egin? Beste instalatzaileek egin ditzakete banatutako bertsioak arkitektura bakoitzeko, baina itzultoolen kasuan linux guztiak batera egotea hobeto da.",
+        "priority": "medium",
+        "status": "done"
+    },
+    {
+        "id": 8,
+        "title": "Txukundu jokoak gehitzeko formularioa",
+        "description": "Erabiltzaileak jokoaren izena bilatzeko, eta hortik osatzeko biltegi ezberdinetako IDak. Biltegi bakoitzera esteka edo jarri, bilatutakoa ondo dagoela egiaztatu ahal izateko. Artworka erakutsi ahal bada errazagoa da identifikatzeko. -> Hau eginda dago, Steamen ez dauden jokoentzako konpondu behar da, baina oinarria hor dago.\n\nArkitektura/plataformen zatia ere erraztu, eta Linux guztiak aukeratzeko modu ulerterraza jarri.\n\nPluginean azaltzen diren testuen defektuzko bertsioa bete: argibideak, etab.",
+        "priority": "high",
+        "status": "doing"
+    },
+    {
+        "id": 9,
+        "title": "Kodea txukuntzeko egiaztapena",
+        "description": "Garapen nagusi denak egin ostean, eskatu kodea txukuntzeko, gauza batzuk ez direlako behar bezala eginda egongo.",
+        "priority": "low",
+        "status": "todo"
+    },
+    {
+        "id": 10,
+        "title": "Jokoen karpetekin arazoak denda ezberdinetako bertsioetan",
+        "description": "Adb. HK Silksong jokoaren karpeta aurkitu ostean, GOGeko bertsioak \"game\" karpeta bat dauka, eta horren barruan dago Hollow Knight Silksong_Data datuen karpeta.\nHau zuzentzeko bi modu daude: bi instalatzaile egitea, eta orduan instalatzaileak plataformaren arabera desberdintzeaz gain, dendaren arabera ere desberdintzeko aukera ematea. Honek aldaketa dexente suposatzen du...\nBeste modua da instalazio-scriptak berak kudeatzea hau. Orain arte denda bakoitzerako jokoaren karpeta+ azpikarpeta orokorra zegoen. Orain denda bakoitzerako azpikarpeta ere gehitu beharko da. Seguruenik hau da egokiena, baina zaila da esatea joko gehiagorekin kasua zein den ikusi gabe.",
+        "priority": "medium",
+        "status": "done"
+    },
+    {
+        "id": 11,
+        "title": "Alboko barra txukundu",
+        "description": "Joko guztien zerrenda azaltzen da.\nAgian hobeto bi bloke:\n\nPCrako jokoak\n(Q eguneratuta)\nX euskaratuta\nY instalatuta\nZ erabilgarri\n\nKontsoletarako ROMak\n(Q eguneratuta)\nX euskaratuta\nY instalatuta\nZ erabilgarri\n\nEta barrura sartzerakoan, orain arteko zerrenda, baina paginatuta, 20naka: A-Dea | Die-Jek | Kor-Win",
+        "priority": "low",
+        "status": "done"
+    },
+    {
+        "id": 12,
+        "title": "Desinstalatzea berresteko botoia batzuetan fokutik kanpo",
+        "description": "Batzuetan, batez ere DroidDeckean, itzulpen bat desinstalatzea berresteko \"BAI, DESINSTALATU\" botoia fokutik kanpo gelditzen da, eta behera scroll egin behar da ikusteko.",
+        "priority": "low",
+        "status": "todo"
+    },
+    {
+        "id": 13,
+        "title": "Datuak garbitzerakoan itzulpenak instalatuta gelditzen dira",
+        "description": "Pluginaren datuak garbitzea zerbait gaizki dagoenean bakarrik egin beharko litzateke, baina erabiltzen bada, instalatutako itzulpenak ez dira desinstalatzen, eta horrek arazoak sor ditzake. Ez dakit konponbide errazik daukan.",
+        "priority": "low",
+        "status": "todo"
+    },
+    {
+        "id": 14,
+        "title": "Unifideck-eko jokoen integrazioa txukundu",
+        "description": "Badirudi ez duela detektatzen jokoa instalatu gabe dagoenean, eta ez du erakusten etiketa hori.\nProbatu ondo Itch.io eta EPICeko jokoak badabiltzala.\nErosi gabeetan erakutsi. Zer gertatzen da joko bat denda batean baino gehiagotan daukazunean? Klik egitean galdetu ze dendatara joan nahi duzun? Irudia nola/nondik hartu?",
+        "priority": "low",
+        "status": "todo"
+    },
+    {
+        "id": 15,
+        "title": "Itzulpena desinstalatzerakoan ez dira fitxategi berriak ezabatzen",
+        "description": "Steamen Verify installed files exekutatzen du, eta honek jokoaren fitxategietako aldaketak desegiten ditu. Baina kasu batzuetan fitxategi berriak itsasten dira karpetara, eta horiek ez dira sistema honekin ezabatzen. Ondorioz, itzulpena ez da kentzen. Zer egin? Aukera bat da desinstalatzeko scriptak onartzea, baina lan gehiago da joko bakoitzeko...",
+        "priority": "low",
+        "status": "todo"
+    },
+    {
+        "id": 16,
+        "title": "Alboko barrako jokoen zerrendetan paginazioa",
+        "description": "A-Bin | Dea-Hol | Jed - Z moduko zerbait.",
+        "priority": "medium",
+        "status": "todo"
+    },
+    {
+        "id": 17,
+        "title": "Script sortzailean mota berriak",
+        "description": "Unreal\nSteam Workshopeko moden instalazioa\n...",
+        "priority": "medium",
+        "status": "todo"
+    },
+    {
+        "id": 18,
+        "title": "Hubek zentzurik daukaten erabaki",
+        "description": "Erabiltzaile bidez jokoen datuak kudeatzeko sistema jartzen bada, zer zentzu daukate hub-ek? Zerrenda bakarra egongo da jokoentzat, itzultzaile bakoitzak asko jota garapeneko jokoen zerrenda.\n\nIzan daiteke hub-etan jokoak zerrenda desberdinetan bereiztea ere: GameJam-etakoak, ROMak, etab. Baina ez dakit zentzurik daukan horrela bereizteak.",
         "priority": "medium",
         "status": "todo"
     }
