@@ -232,6 +232,8 @@ const TOP_SHOWN = 25;
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('eu-ES');
+// Basque: "1" goes after the noun ("deskarga 1"), other numbers before it ("2 deskarga")
+const countOf = (n, noun) => n === 1 ? noun + ' 1' : fmt(n) + ' ' + noun;
 const pct = (n, total) => total ? '%' + (n / total * 100).toLocaleString('eu-ES', { maximumFractionDigits: n / total < 0.1 ? 1 : 0 }) : '%0';
 const escHtml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -278,14 +280,14 @@ function renderTiles(list) {
     const total = list.reduce((s, g) => s + g.downloads, 0);
     const counted = list.filter(g => g.downloads > 0);
     $('t-total').textContent = fmt(total);
-    $('t-total-sub').textContent = fmt(counted.length) + ' jokoren artean';
+    $('t-total-sub').textContent = counted.length === 1 ? 'joko bakarrean' : fmt(counted.length) + ' jokoren artean';
     $('t-games').textContent = fmt(counted.length);
     $('t-games-sub').textContent = 'hub-eko ' + fmt(GAMES.length) + ' jokotatik';
     $('t-avg').textContent = counted.length ? (total / counted.length).toLocaleString('eu-ES', { maximumFractionDigits: 1 }) : '0';
     $('t-avg-sub').textContent = 'deskargak dituzten jokoen artean';
     const top = counted.slice().sort((a, b) => b.downloads - a.downloads)[0];
     $('t-top').textContent = top ? top.title : '—';
-    $('t-top-sub').textContent = top ? fmt(top.downloads) + ' deskarga · ' + pct(top.downloads, total) : '';
+    $('t-top-sub').textContent = top ? countOf(top.downloads, 'deskarga') + ' · ' + pct(top.downloads, total) : '';
 }
 
 function renderRanking(list) {
@@ -306,7 +308,7 @@ function renderRanking(list) {
     $('rank-list').innerHTML = visible.map(g => {
         const r = rank.get(g.id);
         const w = g.downloads ? Math.max(1.5, g.downloads / max * 100) : 0;
-        const tip = `${g.title}: ${fmt(g.downloads)} deskarga (${pct(g.downloads, total)})`;
+        const tip = `${g.title}: ${countOf(g.downloads, 'deskarga')} (${pct(g.downloads, total)})`;
         return `<li class="rank-row${r <= 3 && g.downloads ? ' is-podium' : ''}" data-tip="${escHtml(tip)}">
           <span class="rank-pos">${g.downloads ? r : '–'}</span>
           <span class="rank-main">
@@ -325,7 +327,7 @@ function renderRanking(list) {
 function renderBars(el, entries, total) {
     const max = Math.max(1, ...entries.map(e => e[1]));
     el.innerHTML = entries.length ? entries.map(([label, n, games]) => `
-      <li data-tip="${escHtml(label + ': ' + fmt(n) + ' deskarga, ' + fmt(games) + ' joko')}">
+      <li data-tip="${escHtml(label + ': ' + countOf(n, 'deskarga') + ', ' + countOf(games, 'joko'))}">
         <span class="bar-label">${escHtml(label)}</span>
         <span class="rank-bar" aria-hidden="true"><span style="width:${n ? Math.max(1.5, n / max * 100) : 0}%"></span></span>
         <span class="rank-value"><b>${fmt(n)}</b><small>${pct(n, total)}</small></span>

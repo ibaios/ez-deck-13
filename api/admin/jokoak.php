@@ -487,7 +487,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="admin.css?v=19">
+<link rel="stylesheet" href="admin.css?v=20">
 </head>
 <body>
 
@@ -802,7 +802,10 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
         <td class="platforms col-stores"><?php foreach ($gStoreIds as $store => $sid): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars($sid) ?>"><?= htmlspecialchars($STORES[$store][0] ?? $store) ?></span><?php endforeach; ?><?php foreach ($gRoms as $r): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars(trim(($r['name'] ?? '') . ' · CRC32 ' . ($r['crc32'] ?? ''), ' ·')) ?>"><?= htmlspecialchars($ROM_SYSTEMS[$r['system'] ?? ''][1] ?? ($r['system'] ?? '?')) ?> ROMa</span><?php endforeach; ?></td>
         <td class="col-opt"><?= htmlspecialchars($g['author'] ?? '') ?></td>
         <td class="col-opt"><?= !empty($g['official']) ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
-        <td class="col-opt inst-counts"><?php foreach ($instCounts as [$ico, $name, $n]): ?><span class="inst-count" data-tip="<?= htmlspecialchars($name) ?>: <?= $n ?> instalatzaile"><svg class="inst-icon" aria-hidden="true"><use href="#ico-<?= $ico ?>"/></svg><?= $n ?></span><?php endforeach; ?></td>
+        <td class="col-opt"><?php if ($instCounts):
+            // One tooltip for all the icons: a line per kind of installer
+            $instSummary = htmlspecialchars(implode("\n", array_map(fn($c) => "$c[1]: " . ($c[2] === 1 ? 'instalatzaile 1' : "$c[2] instalatzaile"), $instCounts)));
+        ?><span class="inst-icons" role="img" aria-label="<?= $instSummary ?>" data-tip="<?= $instSummary ?>"><?php foreach ($instCounts as [$ico]): ?><svg class="inst-icon" aria-hidden="true"><use href="#ico-<?= $ico ?>"/></svg><?php endforeach; ?></span><?php endif; ?></td>
         <td class="mono col-date"><?= htmlspecialchars($g['lastUpdated'] ?? '') ?></td>
         <td class="actions">
           <a href="jokoak.php?source=<?= $sourceIndex ?>&edit=<?= urlencode($g['id'] ?? '') ?>" class="btn btn-secondary btn-icon" title="Editatu" aria-label="Editatu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>

@@ -301,10 +301,8 @@ code {
 .badge-platform { margin: 1px 4px 1px 0; }
 td.platforms { white-space: nowrap; }
 
-/* Jokoen zerrendako Inst. zutabea: ikonoa + instalatzaile kopurua */
-td.inst-counts { white-space: nowrap; }
-.inst-count { display: inline-flex; align-items: center; gap: 3px; margin-right: 10px; font-family: var(--f-mono); font-size: 0.82rem; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
-.inst-count:last-child { margin-right: 0; }
+/* Jokoen zerrendako Inst. zutabea: ikonoak batuta; kopuruak tooltip-ean */
+.inst-icons { display: inline-flex; align-items: center; gap: 5px; padding: 4px 0; vertical-align: middle; }
 .inst-icon { width: 16px; height: 16px; flex: none; color: var(--ink); }
 
 /* Fixed columns: with automatic ones, their widths jump while the page loads
@@ -314,7 +312,7 @@ td.inst-counts { white-space: nowrap; }
   .games-table th:nth-child(2) { width: 200px; }
   .games-table th:nth-child(3) { width: 19%; }
   .games-table th:nth-child(4) { width: 66px; }
-  .games-table th:nth-child(5) { width: 130px; }
+  .games-table th:nth-child(5) { width: 92px; }
   .games-table th:nth-child(6) { width: 132px; }
   .games-table th:nth-child(7) { width: 100px; }
   .games-table td { overflow-wrap: anywhere; }
@@ -359,7 +357,7 @@ td.inst-counts { white-space: nowrap; }
   border-radius: 6px;
   background: var(--ink);
   color: var(--surface);
-  white-space: nowrap;
+  white-space: pre; /* one line per "\n" */
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
 }
 
