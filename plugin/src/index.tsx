@@ -2094,6 +2094,16 @@ function UpdateSection({ cfg, updateCfg }: { cfg: PluginConfig; updateCfg: (p: P
   );
 }
 
+// "12 joko aurkitu dira, eta horietatik 5k dute euskarazko bertsioa". In Basque
+// "1" goes after the noun, with a singular verb.
+function foundWithBasque(total: number, translated: number, noun: string): string {
+  if (total === 1) {
+    return `${noun} 1 aurkitu da, ${translated ? "eta euskarazko bertsioa du" : "baina ez du euskarazko bertsiorik"}`;
+  }
+  const having = translated === 1 ? "horietatik batek du" : `horietatik ${translated}k dute`;
+  return `${total} ${noun} aurkitu dira, eta ${having} euskarazko bertsioa`;
+}
+
 function IntegrationsSection({ cfg, updateCfg }: { cfg: PluginConfig; updateCfg: (p: Partial<PluginConfig>) => void }) {
   const [present, setPresent] = useState(isUnifideckPresent);
   const [failed, setFailed] = useState(() => isDisabled("unifideck"));
@@ -2125,7 +2135,7 @@ function IntegrationsSection({ cfg, updateCfg }: { cfg: PluginConfig; updateCfg:
   else if (present && cfg.unifideckIntegration) {
     const total = getUnifideckShortcutCount();
     const translated = unifideckMatches.size;
-    description = `Unifideck-en ${total} joko aurkitu dira, eta horietatik ${translated}k dute euskarazko bertsioa (Epic Games, GOG eta itch.io).`;
+    description = `Unifideck-en ${foundWithBasque(total, translated, "joko")} (Epic Games, GOG eta itch.io).`;
   }
 
   let edDescription: string | undefined;
@@ -2135,7 +2145,7 @@ function IntegrationsSection({ cfg, updateCfg }: { cfg: PluginConfig; updateCfg:
   else if (edPresent && cfg.emudeckIntegration) {
     const total = getEmudeckRoms().size;
     const translated = emudeckMatches.size;
-    edDescription = `Steam ROM Manager-ek gehitutako ${total} ROM-lasterbide aurkitu dira, eta horietatik ${translated}k dute euskarazko bertsioa.`;
+    edDescription = `Steam ROM Manager-ek gehitutako ${foundWithBasque(total, translated, "ROM-lasterbide")}.`;
   }
 
   return (
@@ -2453,7 +2463,7 @@ function buildPanelCategories(): PanelCategory[] {
     const discounted = unownedSteam.filter(pg => getDiscount(steamIdOf(pg.game)));
     categories.push({
       id: "discounts", title: "Beherapendun jokoak", owned: [], unowned: discounted,
-      subtitle: `${discounted.length} joko beherapenekin`,
+      subtitle: discounted.length === 1 ? "Joko 1 beherapenarekin" : `${discounted.length} joko beherapenekin`,
     });
   }
 

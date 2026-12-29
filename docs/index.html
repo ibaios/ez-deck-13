@@ -884,7 +884,7 @@ exit 0</code></pre>
     if (!besteak.length) return;
     var det = el('details', 'gehiago');
     var sum = el('summary');
-    sum.append(el('span', 'gehiago-etiketa'), el('span', 'gehiago-kopurua', besteak.length + ' egiteko'));
+    sum.append(el('span', 'gehiago-etiketa'), el('span', 'gehiago-kopurua', besteak.length === 1 ? 'egiteko 1' : besteak.length + ' egiteko'));
     var edukia = el('div', 'gehiago-edukia');
     var taldeak = TALDEAK.map(function (g) {
       return [g[1], besteak.filter(function (t) { return t.priority === g[0] && t.status !== 'done'; })];

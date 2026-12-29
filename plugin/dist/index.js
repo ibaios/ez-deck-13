@@ -390,7 +390,7 @@ class SafeBoundary extends SP_REACT.Component {
 // internals ever change so that we can't, its normal dialog is shown instead.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-const FIRST_CHECK_DELAY_MS = 30000;
+const FIRST_CHECK_DELAY_MS = 15000;
 const TICK_MS = 5 * 60000;
 const CHECK_INTERVAL_MS = 6 * 3600000;
 const ERROR_RETRY_MS = 3600000;
@@ -2679,6 +2679,15 @@ function UpdateSection({ cfg, updateCfg }) {
     return (SP_JSX.jsxs(DFL.PanelSection, { title: "Eguneratzeak", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Eguneratu plugina automatikoki", description: u.current ? `Bertsioa: ${u.current}` : undefined, checked: cfg.autoUpdate, onChange: (v) => { updateCfg({ autoUpdate: v }); if (v)
                         wakeUpdater(); } }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", disabled: working, description: updateStatusText(u) || undefined, onClick: () => { runUpdate({ install: canInstall, isBusy: isInstallBusy }); }, children: canInstall ? `Instalatu ${u.version} bertsioa` : "Bilatu eguneratzeak" }) })] }));
 }
+// "12 joko aurkitu dira, eta horietatik 5k dute euskarazko bertsioa". In Basque
+// "1" goes after the noun, with a singular verb.
+function foundWithBasque(total, translated, noun) {
+    if (total === 1) {
+        return `${noun} 1 aurkitu da, ${translated ? "eta euskarazko bertsioa du" : "baina ez du euskarazko bertsiorik"}`;
+    }
+    const having = translated === 1 ? "horietatik batek du" : `horietatik ${translated}k dute`;
+    return `${total} ${noun} aurkitu dira, eta ${having} euskarazko bertsioa`;
+}
 function IntegrationsSection({ cfg, updateCfg }) {
     const [present, setPresent] = SP_REACT.useState(isUnifideckPresent);
     const [failed, setFailed] = SP_REACT.useState(() => isDisabled("unifideck"));
@@ -2715,7 +2724,7 @@ function IntegrationsSection({ cfg, updateCfg }) {
     else if (present && cfg.unifideckIntegration) {
         const total = getUnifideckShortcutCount();
         const translated = unifideckMatches.size;
-        description = `Unifideck-en ${total} joko aurkitu dira, eta horietatik ${translated}k dute euskarazko bertsioa (Epic Games, GOG eta itch.io).`;
+        description = `Unifideck-en ${foundWithBasque(total, translated, "joko")} (Epic Games, GOG eta itch.io).`;
     }
     let edDescription;
     if (edPresent === false)
@@ -2727,7 +2736,7 @@ function IntegrationsSection({ cfg, updateCfg }) {
     else if (edPresent && cfg.emudeckIntegration) {
         const total = getEmudeckRoms().size;
         const translated = emudeckMatches.size;
-        edDescription = `Steam ROM Manager-ek gehitutako ${total} ROM-lasterbide aurkitu dira, eta horietatik ${translated}k dute euskarazko bertsioa.`;
+        edDescription = `Steam ROM Manager-ek gehitutako ${foundWithBasque(total, translated, "ROM-lasterbide")}.`;
     }
     return (SP_JSX.jsxs(DFL.PanelSection, { title: "Integrazioak", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Unifideck-eko jokoekin integrazioa", description: description, checked: cfg.unifideckIntegration && present !== false, disabled: present !== true, onChange: (v) => {
                         updateCfg({ unifideckIntegration: v });
@@ -2836,7 +2845,7 @@ function buildPanelCategories() {
         const discounted = unownedSteam.filter(pg => getDiscount(steamIdOf(pg.game)));
         categories.push({
             id: "discounts", title: "Beherapendun jokoak", owned: [], unowned: discounted,
-            subtitle: `${discounted.length} joko beherapenekin`,
+            subtitle: discounted.length === 1 ? "Joko 1 beherapenarekin" : `${discounted.length} joko beherapenekin`,
         });
     }
     const steamGames = Array.from(localizedGamesMap.values())
