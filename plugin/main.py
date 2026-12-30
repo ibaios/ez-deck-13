@@ -830,6 +830,37 @@ class Plugin:
                     files.append(path)
         return files
 
+    def _read_shortcuts(self, vdfs: list, who: str) -> list:
+        """Blocking: every entry of these shortcuts.vdf files. An unreadable
+        file (e.g. another Steam user's) is skipped, unless all of them are."""
+        out = []
+        errors = []
+        for path in vdfs:
+            try:
+                with open(path, "rb") as f:
+                    root = self._parse_binary_vdf(f.read())
+            except Exception as e:
+                decky.logger.warning(f"{who}: cannot read {path}: {type(e).__name__}: {e}")
+                errors.append(f"{path}: {type(e).__name__}: {e}")
+                continue
+            entries = root.get("shortcuts") or {}
+            if isinstance(entries, dict):
+                out.extend(e for e in entries.values() if isinstance(e, dict))
+        if errors and len(errors) == len(vdfs):
+            raise ValueError("; ".join(errors))
+        return out
+
+    @staticmethod
+    def _file_stamps(paths: list) -> tuple:
+        """Changes when any of the files does (or appears, or disappears)."""
+        def stamp(p):
+            try:
+                st = os.stat(p)
+                return (p, st.st_mtime_ns, st.st_size)
+            except OSError:
+                return (p, None, None)
+        return tuple(stamp(p) for p in paths)
+
     def _unifideck_games_map_path(self) -> str:
         """games.map, honouring Unifideck's own `paths.games_map` setting."""
         import json
@@ -886,14 +917,7 @@ class Plugin:
         vdfs = self._shortcut_files()
         games_map = self._unifideck_games_map_path()
 
-        def stamp(p):
-            try:
-                st = os.stat(p)
-                return (p, st.st_mtime_ns, st.st_size)
-            except OSError:
-                return (p, None, None)
-
-        key = tuple(stamp(p) for p in vdfs + [games_map])
+        key = self._file_stamps(vdfs + [games_map])
         cached = self._unifideck_cache
         if cached and cached["key"] == key:
             return cached["result"]
@@ -907,49 +931,35 @@ class Plugin:
 
         games: dict = {}
         shortcuts = 0
-        errors = []
-        for path in vdfs:
-            try:
-                with open(path, "rb") as f:
-                    root = self._parse_binary_vdf(f.read())
-            except Exception as e:  # e.g. another Steam user's file: skip it
-                decky.logger.warning(f"Unifideck: cannot read {path}: {type(e).__name__}: {e}")
-                errors.append(f"{path}: {type(e).__name__}: {e}")
+        for entry in self._read_shortcuts(vdfs, "Unifideck"):
+            tags = entry.get("tags") or {}
+            tag_values = [str(v) for v in tags.values()] if isinstance(tags, dict) else []
+            exe = str(entry.get("Exe") or entry.get("exe") or "")
+            if self._UNIFIDECK_TAG not in tag_values and "unifideck" not in exe.lower():
                 continue
-            entries = root.get("shortcuts") or {}
-            for entry in entries.values() if isinstance(entries, dict) else []:
-                if not isinstance(entry, dict):
-                    continue
-                tags = entry.get("tags") or {}
-                tag_values = [str(v) for v in tags.values()] if isinstance(tags, dict) else []
-                exe = str(entry.get("Exe") or entry.get("exe") or "")
-                if self._UNIFIDECK_TAG not in tag_values and "unifideck" not in exe.lower():
-                    continue
-                appid = entry.get("appid")
-                if not isinstance(appid, int) or appid == 0:
-                    continue
-                hint = tag_values[1] if len(tag_values) > 1 and tag_values[0] == self._UNIFIDECK_TAG else ""
-                token = self._unifideck_token(entry, hint) or (self._unifideck_token(entry, "") if hint else None)
-                if not token:
-                    continue  # e.g. Unifideck's own sign-in shortcuts
-                shortcuts += 1
-                uf_store, uf_id = token
-                store = self._UNIFIDECK_STORES.get(uf_store)
-                if not store:
-                    continue  # a store our API doesn't know (Amazon, Ubisoft…)
-                app_id = str(appid & 0xFFFFFFFF)  # the Steam UI shows shortcut ids unsigned
-                path_key = f"{uf_store}:{uf_id}"
-                games[app_id] = {
-                    "appId": app_id,
-                    "store": store,
-                    "storeGameId": str(uf_id),
-                    "title": str(entry.get("AppName") or entry.get("appname") or ""),
-                    "installed": path_key in installed,
-                    "installPath": installed.get(path_key) or None,
-                }
+            appid = entry.get("appid")
+            if not isinstance(appid, int) or appid == 0:
+                continue
+            hint = tag_values[1] if len(tag_values) > 1 and tag_values[0] == self._UNIFIDECK_TAG else ""
+            token = self._unifideck_token(entry, hint) or (self._unifideck_token(entry, "") if hint else None)
+            if not token:
+                continue  # e.g. Unifideck's own sign-in shortcuts
+            shortcuts += 1
+            uf_store, uf_id = token
+            store = self._UNIFIDECK_STORES.get(uf_store)
+            if not store:
+                continue  # a store our API doesn't know (Amazon, Ubisoft…)
+            app_id = str(appid & 0xFFFFFFFF)  # the Steam UI shows shortcut ids unsigned
+            path_key = f"{uf_store}:{uf_id}"
+            games[app_id] = {
+                "appId": app_id,
+                "store": store,
+                "storeGameId": str(uf_id),
+                "title": str(entry.get("AppName") or entry.get("appname") or ""),
+                "installed": path_key in installed,
+                "installPath": installed.get(path_key) or None,
+            }
 
-        if errors and len(errors) == len(vdfs):
-            raise ValueError("; ".join(errors))
         result = {"ok": True, "present": True, "shortcuts": shortcuts, "games": list(games.values())}
         self._unifideck_cache = {"key": key, "result": result}
         return result
@@ -964,6 +974,212 @@ class Plugin:
             return await asyncio.to_thread(self._read_unifideck_library)
         except Exception as e:
             decky.logger.error(f"get_unifideck_library failed: {type(e).__name__}: {e}")
+            return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+
+    # --- Heroic integration ---
+    # Heroic Games Launcher installs Epic, GOG and (since its 3.0) itch.io
+    # games, and can add the installed ones to Steam as non-Steam shortcuts.
+    # What we read, without calling Heroic:
+    #  - Steam's shortcuts.vdf: Heroic's shortcuts launch a "heroic://launch"
+    #    URL with the game's app name and "runner" (store), or a wrapper
+    #    "<runner>-<app name>.desktop" file it writes when Steam is running.
+    #  - Heroic's JSON files (_read_heroic_dir): the games installed, where, and
+    #    the whole library of each store.
+    # App names are the ids our API keeps in storeIds; itch.io's have a prefix.
+
+    # Heroic's runners -> our API's storeIds keys
+    _HEROIC_RUNNERS = {"legendary": "epic", "gog": "gog", "itchio": "itchio"}
+    _HEROIC_FLATPAK = "com.heroicgameslauncher.hgl"
+    # Heroic's files, inside its config folder
+    _HEROIC_FILES = {
+        "epic_installed": ("legendaryConfig", "legendary", "installed.json"),
+        "epic_library": ("store_cache", "legendary_library.json"),
+        "gog_installed": ("gog_store", "installed.json"),
+        "gog_library": ("store_cache", "gog_library.json"),
+        "itchio_library": ("store_cache", "itchio_library.json"),
+    }
+
+    def _heroic_dirs(self) -> list:
+        """[(is it the Flatpak's?, config folder)] of each Heroic used here."""
+        home = self._user_home()
+        candidates = (
+            (True, os.path.join(home, ".var", "app", self._HEROIC_FLATPAK, "config", "heroic")),
+            (False, os.path.join(home, ".config", "heroic")),
+        )
+        return [(flatpak, d) for flatpak, d in candidates
+                if os.path.isfile(os.path.join(d, "config.json")) or os.path.isdir(os.path.join(d, "store_cache"))]
+
+    def _read_heroic_json(self, path: str):
+        """(content, is it current?) of one of Heroic's JSON objects; {} if the
+        file doesn't exist. Heroic may be writing it right now: a broken file
+        must never pass for "no games" (the frontend would forget what is
+        installed), so its last good content is used, or this raises."""
+        import json
+        import time
+        for attempt in range(2):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    data = json.load(f)
+                if not isinstance(data, dict):
+                    raise ValueError("ez da JSON objektu bat")
+                self._heroic_last_good[path] = data
+                return data, True
+            except FileNotFoundError:
+                self._heroic_last_good.pop(path, None)
+                return {}, True
+            except (OSError, ValueError) as e:
+                if attempt == 0:
+                    time.sleep(0.3)
+                    continue
+                if path in self._heroic_last_good:
+                    decky.logger.warning(f"Heroic: cannot read {path}, using its last content: {type(e).__name__}: {e}")
+                    return self._heroic_last_good[path], False
+                raise ValueError(f"{path}: {type(e).__name__}: {e}") from e
+
+    def _read_heroic_dir(self, config_dir: str):
+        """(installed, owned, current?) of a Heroic config folder: installed is
+        {(store, id): install folder}, owned a set of (store, id)."""
+        data = {}
+        current = True
+        for name, parts in self._HEROIC_FILES.items():
+            data[name], ok = self._read_heroic_json(os.path.join(config_dir, *parts))
+            current = current and ok
+
+        def items(name: str, key: str) -> list:
+            value = data[name].get(key)
+            return [g for g in value if isinstance(g, dict)] if isinstance(value, list) else []
+
+        installed: dict = {}
+        owned = set()
+        for app_name, g in data["epic_installed"].items():
+            if isinstance(g, dict) and not g.get("is_dlc"):
+                installed[("epic", str(app_name))] = str(g.get("install_path") or "")
+        for g in items("gog_installed", "installed"):
+            if g.get("appName") and not g.get("is_dlc"):
+                installed[("gog", str(g["appName"]))] = str(g.get("install_path") or "")
+        for store, name, key in (("epic", "epic_library", "library"), ("gog", "gog_library", "games")):
+            owned.update((store, str(g["app_name"])) for g in items(name, key) if g.get("app_name"))
+        for g in items("itchio_library", "library"):
+            game = ("itchio", self._heroic_game_id("itchio", str(g.get("app_name") or "")))
+            if not game[1]:
+                continue
+            if g.get("is_installed"):
+                info = g.get("install")
+                installed[game] = str(info.get("install_path") or "") if isinstance(info, dict) else ""
+            # "unowned": only in the user's itch.io collection, not bought
+            if g.get("is_installed") or g.get("itchio_status") != "unowned":
+                owned.add(game)
+        owned.update(installed)
+        return installed, owned, current
+
+    @staticmethod
+    def _heroic_game_id(store: str, app_name: str) -> str:
+        """The game's id as our API writes it."""
+        return re.sub(r"^itchio-", "", app_name) if store == "itchio" else app_name
+
+    @classmethod
+    def _heroic_token(cls, entry: dict):
+        """(runner, app name) a shortcut launches through Heroic; runner is ""
+        in the oldest URLs. None if it isn't a Heroic shortcut."""
+        from urllib.parse import parse_qs, unquote, urlsplit
+        values = {str(k).lower(): v for k, v in entry.items()}
+        text = "\n".join(str(values.get(k) or "") for k in ("exe", "shortcutpath", "launchoptions"))
+        m = re.search(r"heroic://launch[^\s\"']*", text)
+        if m:
+            url = urlsplit(m.group(0))
+            path = [unquote(p) for p in url.path.split("/") if p]
+            if path:  # heroic://launch/<app name>, heroic://launch/<runner>/<app name>
+                return (path[-2] if len(path) > 1 else ""), path[-1]
+            query = parse_qs(url.query)
+            app_name = query.get("appName", [""])[0]
+            return (query.get("runner", [""])[0], app_name) if app_name else None
+        runners = "|".join(cls._HEROIC_RUNNERS)
+        m = re.search(rf"/heroic-steam-shortcuts/({runners})-([^/\n]+?)\.desktop", text)
+        return (m.group(1), m.group(2)) if m else None
+
+    def _read_heroic_library(self, dirs: list) -> dict:
+        """Blocking: build the list of Heroic games (cached by file mtimes)."""
+        vdfs = self._shortcut_files()
+        files = [os.path.join(d, *parts) for _, d in dirs for parts in self._HEROIC_FILES.values()]
+        key = self._file_stamps(vdfs + files)
+        cached = self._heroic_cache
+        if cached and cached["key"] == key:
+            return cached["result"]
+
+        heroics = []  # (flatpak?, installed games)
+        owned = set()
+        current = True
+        for flatpak, config_dir in dirs:
+            installed, dir_owned, ok = self._read_heroic_dir(config_dir)
+            heroics.append((flatpak, installed))
+            owned |= dir_owned
+            current = current and ok
+        all_installed = {game for _, installed in heroics for game in installed}
+
+        games: dict = {}
+        for entry in self._read_shortcuts(vdfs, "Heroic"):
+            token = self._heroic_token(entry)
+            app_id = self._shortcut_app_id(entry)
+            if not token or not app_id:
+                continue
+            runner, app_name = token
+            if runner:
+                store = self._HEROIC_RUNNERS.get(runner)
+            else:  # old URL without the store: look for the game in all of them
+                store = next((s for s in self._HEROIC_RUNNERS.values()
+                              if (s, self._heroic_game_id(s, app_name)) in owned), None)
+            if not store:
+                continue  # Amazon, a game added by hand…
+            game = (store, self._heroic_game_id(store, app_name))
+            # Two Heroics (Flatpak and not): the one the shortcut starts goes first
+            is_flatpak = any(self._HEROIC_FLATPAK in str(v) for v in entry.values())
+            path = next((installed[game] for _, installed in sorted(heroics, key=lambda h: h[0] != is_flatpak)
+                         if game in installed), None)
+            games[app_id] = {
+                "appId": app_id,
+                "store": store,
+                "storeGameId": game[1],
+                "title": str(entry.get("AppName") or entry.get("appname") or ""),
+                "installed": path is not None,
+                "installPath": path or None,
+            }
+
+        has_itchio = any(os.path.isfile(os.path.join(d, *self._HEROIC_FILES["itchio_library"])) for _, d in dirs)
+        result = {
+            "ok": True, "present": True, "shortcuts": len(games), "games": list(games.values()),
+            "stores": ["gog", "epic"] + (["itchio"] if has_itchio else []),
+            "library": [{"store": store, "storeGameId": game_id, "installed": (store, game_id) in all_installed}
+                        for store, game_id in sorted(owned)],
+        }
+        # Something couldn't be read now: try again next time
+        self._heroic_cache = {"key": key, "result": result} if current else None
+        return result
+
+    async def get_store_game_dir(self, store: str, install_path: str):
+        """The folder with the game's files ($(gamedir)) of a Unifideck or
+        Heroic game. GOG's Linux builds keep them in a "game" subfolder, next
+        to the "start.sh" that launches the game; its Windows builds have them
+        directly in the install folder, as the other stores' games do."""
+        if store == "gog":
+            game_dir = os.path.join(install_path, "game")
+            if os.path.isfile(os.path.join(install_path, "start.sh")) and os.path.isdir(game_dir):
+                return game_dir
+        return install_path
+
+    async def get_heroic_library(self):
+        """Heroic's games: those with a Steam shortcut in "games" (as
+        get_unifideck_library gives them), and every game owned or installed in
+        "library", as {"store", "storeGameId", "installed"}. "stores" are the
+        stores this Heroic can have games from.
+        Returns {"ok", "present", "shortcuts", "stores", "games", "library"} or
+        {"ok": false, "error"}."""
+        try:
+            dirs = self._heroic_dirs()
+            if not dirs:
+                return {"ok": True, "present": False, "shortcuts": 0, "stores": [], "games": [], "library": []}
+            return await asyncio.to_thread(self._read_heroic_library, dirs)
+        except Exception as e:
+            decky.logger.error(f"get_heroic_library failed: {type(e).__name__}: {e}")
             return {"ok": False, "error": f"{type(e).__name__}: {e}"}
 
     # --- EmuDeck integration ---
@@ -1769,6 +1985,8 @@ class Plugin:
         self._rom_lock = threading.Lock()
         self._rom_hashes = None
         self._unifideck_cache = None
+        self._heroic_cache = None
+        self._heroic_last_good = {}
         self._update_candidate = None
         self._remove_stale_updates()
         decky.logger.info(f"Ez Deck 13 loaded (version {self._plugin_identity()['version']})")

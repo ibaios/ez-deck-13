@@ -27,7 +27,7 @@ Returns a list of all JSON files in the data directory.
 ```json
 {
   "success": true,
-  "files": ["games.json"]
+  "files": ["all-games.json"]
 }
 ```
 
@@ -105,7 +105,7 @@ The plugin calls this after downloading one of a game's installers. `hub` defaul
 
 ## Data Structure
 
-The `data/games.json` file contains an array of game objects with the following structure:
+The `data/all-games.json` file contains an array of game objects with the following structure:
 
 - `id` (string): `<store>:<id in that store>` for the first store that sells the game, in the order steam, gog, epic, itchio (e.g. `steam:367520`, or `gog:1308320804` if it isn't on Steam). Console ROM games: `<system>:<crc32>` of their first ROM (e.g. `snes:b19ed489`). The admin page sets it when the game is added and keeps it; it is only recomputed if that store's id (or that ROM) is corrected or removed.
 - `roms` (array, console ROM games only): the ROM dumps the translation is made for, as No-Intro lists them: `[{"system": "snes", "name": "Super Mario World (USA)", "crc32": "b19ed489", "size": 524288}]`. `system` is one of `nes`, `snes`, `gb`, `gbc`, `gba`, `mastersystem`, `gamegear`, `megadrive`, `n64`, `nds`; `crc32` is lowercase hex. NES and SNES: the CRC32 of the ROM **without its header** (NES 16-byte iNES header, SNES 512-byte copier header), because header bytes vary between copies of the same dump; the plugin also ignores the header of the user's file. N64: the CRC32 of the ROM in big-endian (`z64`) byte order, No-Intro's; the plugin reads the user's file in that order, whatever its byte order (`z64`, `v64` or `n64`). `size` is optional; old entries may have an unused `sha1`. The plugin finds the ROM through Steam ROM Manager's shortcuts (EmuDeck) and recognises it by its CRC32. ROM games have empty `storeIds`, and their installers are patches (see `installers`).
@@ -114,7 +114,7 @@ The `data/games.json` file contains an array of game objects with the following 
 - `title` (string): Game title
 - `installerUrl` (string): URL to the localization installer
 - `installers` (array): `[{type, label, description, url, checksum, command, postInstallInstructions, platforms, byteOrder}]`. `type`:
-  - `shell`: the plugin downloads `url` and runs `command` in its folder; `$(gamedir)` is replaced by the game's install folder, and `$(store)` by the store the game was bought in (`steam`, `gog`, `itchio` or `epic`: Steam for Steam games, the Unifideck store for Unifideck shortcuts; the install fails for other games). Plugins before 0.6.3 don't replace `$(store)`.
+  - `shell`: the plugin downloads `url` and runs `command` in its folder; `$(gamedir)` is replaced by the game's install folder (for the Linux version of a GOG game, its `game` subfolder, where the game's files are; plugins up to 0.7.0 send the install folder itself), and `$(store)` by the store the game was bought in (`steam`, `gog`, `itchio` or `epic`: Steam for Steam games, the game's store for Unifideck and Heroic shortcuts; the install fails for other games). Plugins before 0.6.3 don't replace `$(store)`.
   - `app`: the downloaded file itself is run (`.exe` through Proton); `command` is ignored.
   - `patch` (console ROM games only): `url` is an IPS or BPS patch, with any file name. When RetroArch can apply it at launch (a core that loads the ROM into memory: snes9x, mesen, mgba, gambatte…), the plugin puts it next to the ROM with the ROM's name (soft patching); otherwise it patches the ROM, also inside a .zip/.7z (downloading 7-Zip when needed), and keeps the original as `<ROM>.ez13-orig` for uninstalling. No `command` or `platforms`.
     Which patch fits which file: an IPS has absolute offsets and no checksum; a BPS only applies to the exact file it was made from (its CRC32, header included).
@@ -130,7 +130,7 @@ The `data/games.json` file contains an array of game objects with the following 
 
 ## Adding New Games
 
-Edit the `data/games.json` file and add a new object with the required fields:
+Edit the `data/all-games.json` file and add a new object with the required fields:
 
 ```json
 {

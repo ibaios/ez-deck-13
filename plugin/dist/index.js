@@ -256,12 +256,13 @@ const FEATURE_LABELS = {
     panel: "Alboko panela",
     core: "Hasieratzea",
     unifideck: "Unifideck-eko jokoekin integrazioa",
+    heroic: "Heroic-eko jokoekin integrazioa",
     emudeck: "EmuDeck-eko jokoekin integrazioa",
 };
 const disabled = new Map();
-const listeners$4 = new Set();
-function notify$3() {
-    listeners$4.forEach(cb => { try {
+const listeners$3 = new Set();
+function notify$2() {
+    listeners$3.forEach(cb => { try {
         cb();
     }
     catch { } });
@@ -273,8 +274,8 @@ function getDisabledFeatures() {
     return Array.from(disabled.entries());
 }
 function onSafetyChange(cb) {
-    listeners$4.add(cb);
-    return () => { listeners$4.delete(cb); };
+    listeners$3.add(cb);
+    return () => { listeners$3.delete(cb); };
 }
 function reportError(feature, error, where) {
     try {
@@ -291,7 +292,7 @@ function reportError(feature, error, where) {
     disabled.set(feature, msg);
     // Deferred: we may be in the middle of a Steam render right now.
     setTimeout(() => {
-        notify$3();
+        notify$2();
         try {
             toaster.toast({
                 title: "Ez Deck 13: errore bat gertatu da",
@@ -304,7 +305,7 @@ function reportError(feature, error, where) {
 }
 function resetFeatures() {
     disabled.clear();
-    setTimeout(notify$3, 0);
+    setTimeout(notify$2, 0);
 }
 /**
  * Runs `fn` unless the feature is disabled. On error, disables the feature and
@@ -398,14 +399,14 @@ const INSTALL_TYPE_UPDATE = 2; // Decky's InstallType.UPDATE
 const PROMPT_EVENT = "loader/add_plugin_install_prompt";
 const VERSION_KEY = "ezdeck13_version";
 let state = { phase: "idle" };
-const listeners$3 = new Set();
+const listeners$2 = new Set();
 let running = null;
 let disposed = false;
 let nextCheckAt = 0;
 const toastedErrors = new Set();
 function setState(next) {
     state = next;
-    listeners$3.forEach(cb => { try {
+    listeners$2.forEach(cb => { try {
         cb();
     }
     catch { } });
@@ -414,8 +415,8 @@ function useUpdateState() {
     const [s, setS] = SP_REACT.useState(state);
     SP_REACT.useEffect(() => {
         const cb = () => setS(state);
-        listeners$3.add(cb);
-        return () => { listeners$3.delete(cb); };
+        listeners$2.add(cb);
+        return () => { listeners$2.delete(cb); };
     }, []);
     return s;
 }
@@ -564,7 +565,7 @@ function stopUpdater() {
         f();
     }
     catch { } });
-    listeners$3.clear();
+    listeners$2.clear();
 }
 /**
  * Once per load: learn the installed version. Resolves true if it changed
@@ -602,115 +603,158 @@ async function announceVersion() {
     }
 }
 
-// Integration with Unifideck, another Decky plugin that adds games from other
-// stores (Epic, GOG, itch.io…) to Steam's library as non-Steam shortcuts.
+// Integrations with the programs that add games from other stores (Epic, GOG,
+// itch.io…) to Steam's library as non-Steam shortcuts:
+//  - Unifideck, another Decky plugin: it adds the user's whole library.
+//  - Heroic Games Launcher: only installed games, and only those the user
+//    chose to add. Its library also has the games without a shortcut.
 //
-// Kept apart from the rest of the plugin: it has its own safety-net feature
-// ("unifideck"). If anything here fails, only the integration is switched
-// off; Steam games keep working as before. Without Unifideck installed, or
-// with the setting off, everything here reports "no games".
+// Kept apart from the rest of the plugin and from each other: each one has its
+// own setting and its own safety-net feature. If one fails, only that one is
+// switched off; Steam games and the other keep working as before. Without the
+// program installed, or with the setting off, it reports "no games".
 const STORE_LABELS = {
     steam: "Steam",
     gog: "GOG",
     epic: "Epic Games",
     itchio: "itch.io",
 };
-let isEnabledCb$1 = () => false;
-let present$1 = null; // null: not asked yet
-let shortcutCount = 0;
-let games = new Map();
-let snapshot$1 = "";
-let loadPromise$1 = null;
-let lastLoadAt$1 = 0;
-const listeners$2 = new Set();
-function notify$2() {
-    listeners$2.forEach(cb => { try {
-        cb();
-    }
-    catch (e) {
-        reportError("unifideck", e, "listener");
-    } });
-}
-/** `isEnabled`: the user's setting for the integration. */
-function configureUnifideck(opts) {
-    isEnabledCb$1 = opts.isEnabled;
-}
-/** Called when the integration's data (or its on/off state) changes. */
-function onUnifideckChange(cb) {
-    listeners$2.add(cb);
-    return () => { listeners$2.delete(cb); };
-}
-/** Is the Unifideck plugin installed? null until known. */
-function isUnifideckPresent() {
-    return present$1;
-}
-/** Unifideck games our API can match (stores it knows), installed or not */
-function getUnifideckShortcutCount() {
-    return shortcutCount;
-}
-/** Integration in use: Unifideck installed, setting on, and no error so far. */
-function isUnifideckActive() {
-    return present$1 === true && isEnabledCb$1() && !isDisabled("unifideck");
-}
-/** Unifideck's games by shortcut app id; empty when the integration is not active. */
-function getUnifideckGames() {
-    return isUnifideckActive() ? games : new Map();
-}
+const ALL_STORES = ["itchio", "gog", "epic"];
 /** Non-Steam shortcuts have the top bit of their 32-bit app id set. */
 function isShortcutAppId(appId) {
     const n = Number(appId);
     return Number.isFinite(n) && n >= 0x80000000;
 }
-function isValidGame(g) {
+function isLibraryGame(g) {
     const x = g;
-    return !!x && typeof x.appId === "string" && typeof x.store === "string" &&
-        typeof x.storeGameId === "string" && typeof x.installed === "boolean";
+    return !!x && typeof x.store === "string" && typeof x.storeGameId === "string" && typeof x.installed === "boolean";
 }
-/**
- * Read Unifideck's library again (through our backend), unless the last read
- * is younger than `maxAgeMs`. Never rejects: a failure disables the
- * integration through the safety net.
- */
-function loadUnifideck(maxAgeMs = 0) {
-    if (isDisabled("unifideck"))
-        return Promise.resolve();
-    if (loadPromise$1)
-        return loadPromise$1;
-    if (maxAgeMs > 0 && present$1 !== null && Date.now() - lastLoadAt$1 < maxAgeMs)
-        return Promise.resolve();
-    loadPromise$1 = (async () => {
-        try {
-            const res = await call("get_unifideck_library");
-            if (!res?.ok)
-                throw new Error(res?.error || "get_unifideck_library: erantzun okerra");
-            const nextPresent = res.present === true;
-            const list = (Array.isArray(res.games) ? res.games : []).filter(isValidGame);
-            const nextSnapshot = JSON.stringify([nextPresent, list]);
-            lastLoadAt$1 = Date.now();
-            shortcutCount = typeof res.shortcuts === "number" ? res.shortcuts : list.length;
-            if (nextSnapshot === snapshot$1 && present$1 !== null)
-                return;
-            snapshot$1 = nextSnapshot;
-            present$1 = nextPresent;
-            games = new Map(list.map(g => [g.appId, g]));
-            notify$2();
+function isStoreGame(g) {
+    return isLibraryGame(g) && typeof g.appId === "string";
+}
+class StoreIntegration {
+    /** `method`: the backend method that reads the program's games. */
+    constructor(feature, name, method) {
+        this.feature = feature;
+        this.name = name;
+        this.method = method;
+        this.isEnabledCb = () => false;
+        this.present = null; // null: not asked yet
+        this.shortcutCount = 0;
+        this.games = new Map();
+        this.library = [];
+        this.stores = ALL_STORES;
+        this.snapshot = "";
+        this.loadPromise = null;
+        this.lastLoadAt = 0;
+        this.listeners = new Set();
+    }
+    notify() {
+        this.listeners.forEach(cb => { try {
+            cb();
         }
         catch (e) {
-            reportError("unifideck", e, "load");
-            notify$2(); // the integration just went off: drop its games everywhere
-        }
-        finally {
-            loadPromise$1 = null;
-        }
-    })();
-    return loadPromise$1;
+            reportError(this.feature, e, "listener");
+        } });
+    }
+    /** `isEnabled`: the user's setting for the integration. */
+    configure(opts) {
+        this.isEnabledCb = opts.isEnabled;
+    }
+    /** Called when the integration's data (or its on/off state) changes. */
+    onChange(cb) {
+        this.listeners.add(cb);
+        return () => { this.listeners.delete(cb); };
+    }
+    isEnabled() {
+        return this.isEnabledCb();
+    }
+    /** Is the program installed? null until known. */
+    isPresent() {
+        return this.present;
+    }
+    /** In use: program installed, setting on, and no error so far. */
+    isActive() {
+        return this.present === true && this.isUsable();
+    }
+    /** Like isActive, but also true while it isn't known if the program is installed. */
+    isUsable() {
+        return this.present !== false && this.isEnabledCb() && !isDisabled(this.feature);
+    }
+    /** Games with a shortcut, as the backend counts them, installed or not */
+    getShortcutCount() {
+        return this.shortcutCount;
+    }
+    /** Games by shortcut app id; empty when the integration is not active. */
+    getGames() {
+        return this.isActive() ? this.games : new Map();
+    }
+    /** Every game known to be owned, with a shortcut or not; empty when not active. */
+    getLibrary() {
+        return this.isActive() ? [...this.games.values(), ...this.library] : [];
+    }
+    /** Stores the program can have games from; empty when not active. */
+    getStores() {
+        return this.isActive() ? this.stores : [];
+    }
+    /**
+     * Read the program's games again (through our backend), unless the last read
+     * is younger than `maxAgeMs`. Never rejects: a failure disables the
+     * integration through the safety net.
+     */
+    load(maxAgeMs = 0) {
+        if (isDisabled(this.feature))
+            return Promise.resolve();
+        if (this.loadPromise)
+            return this.loadPromise;
+        if (maxAgeMs > 0 && this.present !== null && Date.now() - this.lastLoadAt < maxAgeMs)
+            return Promise.resolve();
+        this.loadPromise = (async () => {
+            try {
+                const res = await call(this.method);
+                if (!res?.ok)
+                    throw new Error(res?.error || `${this.method}: erantzun okerra`);
+                const nextPresent = res.present === true;
+                const list = (Array.isArray(res.games) ? res.games : []).filter(isStoreGame);
+                const library = (Array.isArray(res.library) ? res.library : []).filter(isLibraryGame);
+                const stores = Array.isArray(res.stores) ? res.stores : ALL_STORES;
+                const nextSnapshot = JSON.stringify([nextPresent, list, library, stores]);
+                this.lastLoadAt = Date.now();
+                this.shortcutCount = typeof res.shortcuts === "number" ? res.shortcuts : list.length;
+                if (nextSnapshot === this.snapshot && this.present !== null)
+                    return;
+                this.snapshot = nextSnapshot;
+                this.present = nextPresent;
+                this.games = new Map(list.map(g => [g.appId, g]));
+                this.library = library;
+                this.stores = stores;
+                this.notify();
+            }
+            catch (e) {
+                reportError(this.feature, e, "load");
+                this.notify(); // the integration just went off: drop its games everywhere
+            }
+            finally {
+                this.loadPromise = null;
+            }
+        })();
+        return this.loadPromise;
+    }
+    /** The setting was switched on or off: reload and tell everyone. */
+    settingChanged() {
+        if (this.isEnabledCb())
+            this.load(0).then(() => this.notify());
+        else
+            this.notify();
+    }
 }
-/** The setting was switched on or off: reload and tell everyone. */
-function unifideckSettingChanged() {
-    if (isEnabledCb$1())
-        loadUnifideck(0).then(notify$2);
-    else
-        notify$2();
+const storeIntegrations = [
+    new StoreIntegration("unifideck", "Unifideck", "get_unifideck_library"),
+    new StoreIntegration("heroic", "Heroic", "get_heroic_library"),
+];
+/** Read them all again (see StoreIntegration.load). Never rejects. */
+async function loadStoreIntegrations(maxAgeMs = 0) {
+    await Promise.all(storeIntegrations.map(i => i.load(maxAgeMs)));
 }
 
 // Integration with EmuDeck: console games (ROMs) that Steam ROM Manager added
@@ -1085,7 +1129,7 @@ function forgetSeenDiscounts() {
 const API_BASE = "https://ibaios.eus/ez-deck-13/api";
 const REGISTRY_KEY = 'ezdeck13_registry';
 const CONFIG_KEY = 'ezdeck13_config';
-const defaultConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true, unifideckIntegration: true, emudeckIntegration: true, showDiscounts: true, extraListUrl: "" };
+const defaultConfig = { showNotifications: true, badgeOnRight: true, showEuskarazSection: true, euskarazShowNotInstalled: true, euskarazShowUnowned: false, autoUpdate: true, unifideckIntegration: true, heroicIntegration: true, emudeckIntegration: true, showDiscounts: true, extraListUrl: "" };
 function loadConfig() {
     try {
         const raw = localStorage.getItem(CONFIG_KEY);
@@ -1185,7 +1229,7 @@ function setGamesData(data) {
     for (const game of allGames)
         if (steamIdOf(game) !== "")
             localizedGamesMap.set(steamIdOf(game), game);
-    rebuildUnifideckMatches();
+    rebuildAllStoreMatches();
     rebuildEmudeckMatches();
 }
 // What identifies a game across lists: its id, store ids and ROMs
@@ -1240,40 +1284,68 @@ function setExtraList(url, games) {
     }
     notifyConfigUpdate(); // settings, library tabs
 }
-// Shortcut app id -> translated game, for every Unifideck game (installed or not)
-let unifideckMatches = new Map();
-// Hub game ids owned in another store through Unifideck
-let unifideckOwnedIds = new Set();
-function rebuildUnifideckMatches() {
-    const matches = new Map();
-    const owned = new Set();
-    guard("unifideck", "match", undefined, () => {
-        const ufGames = getUnifideckGames();
-        if (ufGames.size === 0 || allGames.length === 0)
-            return;
+const storeMatches = new Map();
+const noStoreMatches = () => ({ byAppId: new Map(), ownedIds: new Set(), notInSteam: [] });
+const NO_STORE_MATCHES = noStoreMatches(); // shared: never changed
+const storeKey = (store, id) => `${store}:${id.trim().toLowerCase()}`;
+function rebuildStoreMatches(integration) {
+    const result = guard(integration.feature, "match", noStoreMatches(), () => {
+        const matches = noStoreMatches();
+        const library = integration.getLibrary();
+        if (library.length === 0 || allGames.length === 0)
+            return matches;
         const byStoreId = new Map();
         for (const game of allGames) {
             for (const [store, id] of Object.entries(game.storeIds ?? {})) {
                 if (store !== "steam" && id)
-                    byStoreId.set(`${store}:${String(id).trim().toLowerCase()}`, game);
+                    byStoreId.set(storeKey(store, String(id)), game);
             }
         }
-        for (const uf of ufGames.values()) {
-            const game = byStoreId.get(`${uf.store}:${uf.storeGameId.trim().toLowerCase()}`);
+        const withShortcut = new Set();
+        for (const sg of integration.getGames().values()) {
+            withShortcut.add(storeKey(sg.store, sg.storeGameId));
+            const game = byStoreId.get(storeKey(sg.store, sg.storeGameId));
+            if (game)
+                matches.byAppId.set(sg.appId, { game, sg, integration });
+        }
+        for (const g of library) {
+            const key = storeKey(g.store, g.storeGameId);
+            const game = byStoreId.get(key);
             if (!game)
                 continue;
-            matches.set(uf.appId, { game, uf });
-            owned.add(game.id);
+            matches.ownedIds.add(game.id);
+            if (g.installed && !withShortcut.has(key))
+                matches.notInSteam.push(game);
         }
+        return matches;
     });
-    unifideckMatches = matches;
-    unifideckOwnedIds = owned;
+    storeMatches.set(integration.feature, result);
 }
-/** The Unifideck game behind this app id, if the integration is active. */
-function unifideckMatchFor(appId) {
+function rebuildAllStoreMatches() {
+    storeIntegrations.forEach(rebuildStoreMatches);
+}
+/** An integration's matches (none if it isn't active). */
+function matchesOf(integration) {
+    return guard(integration.feature, "matches", NO_STORE_MATCHES, () => (integration.isActive() ? storeMatches.get(integration.feature) : undefined) ?? NO_STORE_MATCHES);
+}
+/** The Unifideck or Heroic game behind this app id, if its integration is active. */
+function storeMatchFor(appId) {
     if (!isShortcutAppId(appId))
         return undefined;
-    return guard("unifideck", "matchFor", undefined, () => isUnifideckActive() ? unifideckMatches.get(appId) : undefined);
+    for (const integration of storeIntegrations) {
+        const match = matchesOf(integration).byAppId.get(appId);
+        if (match)
+            return match;
+    }
+    return undefined;
+}
+/** Every shortcut of the active integrations that has a translation. */
+function allStoreMatches() {
+    return storeIntegrations.flatMap(i => Array.from(matchesOf(i).byAppId.values()));
+}
+/** Hub game ids owned in other stores (empty if the integrations are off). */
+function getOwnedElsewhereIds() {
+    return new Set(storeIntegrations.flatMap(i => Array.from(matchesOf(i).ownedIds)));
 }
 // Shortcut app id -> translated game, for every ROM shortcut with a translation
 let emudeckMatches = new Map();
@@ -1329,23 +1401,14 @@ function emudeckMatchList() {
 function shortcutFeature(appId) {
     if (guard("emudeck", "owner", false, () => isEmudeckActive() && getEmudeckRoms().has(appId)))
         return "emudeck";
-    if (guard("unifideck", "owner", false, () => isUnifideckActive() && getUnifideckGames().has(appId)))
-        return "unifideck";
-    // Not known (yet): the integration that can still claim it
-    const ufUsable = pluginConfig.unifideckIntegration && isUnifideckPresent() !== false && !isDisabled("unifideck");
-    return ufUsable ? "unifideck" : "emudeck";
+    const owner = storeIntegrations.find(i => guard(i.feature, "owner", false, () => i.getGames().has(appId)))
+        // Not known (yet): the integration that can still claim it
+        ?? storeIntegrations.find(i => i.isUsable());
+    return owner?.feature ?? "emudeck";
 }
-/** The translated game for an app of Steam's library (Steam game, Unifideck or EmuDeck shortcut). */
+/** The translated game for an app of Steam's library (Steam game, or an integration's shortcut). */
 function localizedForApp(appId) {
-    return localizedGamesMap.get(appId) ?? unifideckMatchFor(appId)?.game ?? emudeckMatchFor(appId)?.game;
-}
-/** Hub game ids owned through Unifideck (empty if the integration is off). */
-function getUnifideckOwnedIds() {
-    return guard("unifideck", "ownedIds", new Set(), () => isUnifideckActive() ? unifideckOwnedIds : new Set());
-}
-/** Unifideck games, with a translation, installed through Unifideck. */
-function installedUnifideckMatches() {
-    return guard("unifideck", "installedMatches", [], () => isUnifideckActive() ? Array.from(unifideckMatches.values()).filter(m => m.uf.installed) : []);
+    return localizedGamesMap.get(appId) ?? storeMatchFor(appId)?.game ?? emudeckMatchFor(appId)?.game;
 }
 const registryUpdateListeners = new Set();
 function notifyRegistryUpdate() { registryUpdateListeners.forEach(cb => { try {
@@ -1456,7 +1519,7 @@ function isAppFullyInstalled(app) {
     return !NOT_YET_INSTALLED_STATUSES.has(local.display_status);
 }
 // Sync the registry with the installed games that have a translation (Steam
-// games, and Unifideck games installed through Unifideck). Returns them.
+// games, and other stores' installed through Unifideck or Heroic). Returns them.
 function updateRegistryFromData(silent = false) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const allApps = window.appStore?.allApps ?? [];
@@ -1470,19 +1533,21 @@ function updateRegistryFromData(silent = false) {
         if (installedIds.has(steamId))
             found.set(steamId, { appId: steamId, game });
     }
-    // Unifideck: its shortcuts always look installed to Steam; Unifideck says which really are
-    const ufActive = guard("unifideck", "registryActive", false, isUnifideckActive);
-    const ufKnown = new Set();
-    const ufInstalled = new Set();
-    if (ufActive) {
-        guard("unifideck", "registry", undefined, () => {
-            for (const uf of getUnifideckGames().values()) {
-                ufKnown.add(uf.appId);
-                if (uf.installed)
-                    ufInstalled.add(uf.appId);
+    // Other stores: shortcuts always look installed to Steam; Unifideck and
+    // Heroic say which really are
+    const storeKnown = new Set();
+    const storeInstalled = new Set();
+    for (const integration of storeIntegrations) {
+        guard(integration.feature, "registry", undefined, () => {
+            for (const sg of integration.getGames().values()) {
+                storeKnown.add(sg.appId);
+                if (sg.installed)
+                    storeInstalled.add(sg.appId);
             }
-            for (const m of installedUnifideckMatches())
-                found.set(m.uf.appId, { appId: m.uf.appId, game: m.game, store: m.uf.store });
+            for (const { game, sg } of matchesOf(integration).byAppId.values()) {
+                if (sg.installed)
+                    found.set(sg.appId, { appId: sg.appId, game, store: sg.store });
+            }
         });
     }
     // EmuDeck: a ROM shortcut is installed while the ROM file it launches is there
@@ -1549,14 +1614,14 @@ function updateRegistryFromData(silent = false) {
             installed = installedIds.has(steamId);
         else if (edRoms.has(steamId))
             installed = true;
-        else if (ufKnown.has(steamId))
-            installed = ufInstalled.has(steamId);
+        else if (storeKnown.has(steamId))
+            installed = storeInstalled.has(steamId);
         else {
             // A shortcut no integration knows now. An integration that is off or
             // failed may still own it: keep its records as they are for next time.
-            const ufSettled = ufActive || isUnifideckPresent() === false;
+            const storesSettled = storeIntegrations.every(i => i.isActive() || i.isPresent() === false);
             const edSettled = edActive || isEmudeckPresent() === false;
-            if (!ufSettled || !edSettled)
+            if (!storesSettled || !edSettled)
                 continue;
             installed = false;
         }
@@ -1598,7 +1663,7 @@ function clearPluginData() {
     extraGames = [];
     clearRomInstalls();
     forgetSeenDiscounts();
-    rebuildUnifideckMatches();
+    rebuildAllStoreMatches();
     rebuildEmudeckMatches();
     initPromise = null;
     notifyRegistryUpdate(); // sidebar list, badges, popup
@@ -1643,7 +1708,7 @@ async function uninstallRomTranslation(steamId) {
 // "Uninstall" a translation: ask Steam to verify the game's files (which
 // restores the original ones) and forget that the translation was installed.
 // Returns false if Steam's verify API isn't available, or the game isn't a
-// Steam game (Unifideck: the user must verify or reinstall it there).
+// Steam game (Unifideck, Heroic: the user must verify or reinstall it there).
 function uninstallTranslation(steamId) {
     const reg = loadRegistry();
     const entry = reg.get(steamId);
@@ -1676,7 +1741,7 @@ function initPlugin() {
                 // registry when it arrives (onEmudeckData).
                 loadEmudeck(0); // never rejects
                 const games = await loadGames();
-                await withRegistrySyncHeld(() => loadUnifideck(0)); // never rejects
+                await withRegistrySyncHeld(() => loadStoreIntegrations(0)); // never rejects
                 applyLoadedGames(games);
                 updateRegistryFromData();
                 if (games.extraError && pluginConfig.showNotifications)
@@ -1687,7 +1752,7 @@ function initPlugin() {
     }
     return initPromise;
 }
-// While > 0, a change in Unifideck's data doesn't sync the registry by itself:
+// While > 0, a change in the integrations' data doesn't sync the registry by itself:
 // the caller (startup, "Berritu zerrenda") does it right after, with toasts.
 let registrySyncHold = 0;
 async function withRegistrySyncHeld(fn) {
@@ -1699,10 +1764,10 @@ async function withRegistrySyncHeld(fn) {
         registrySyncHold--;
     }
 }
-// Unifideck's data changed (game installed/removed there, setting toggled,
-// integration failed): rematch, resync the registry quietly, redraw the library.
-function onUnifideckData() {
-    rebuildUnifideckMatches();
+// Unifideck's or Heroic's data changed (game installed/removed there, setting
+// toggled, integration failed): rematch, resync the registry quietly, redraw the library.
+function onStoreData(integration) {
+    rebuildStoreMatches(integration);
     if (allGames.length > 0 && registrySyncHold === 0)
         updateRegistryFromData(true);
     else
@@ -1728,9 +1793,9 @@ function isGameInstalled(steamId) {
     // EmuDeck: the shortcut's ROM file is there
     if (emudeckMatchFor(steamId))
         return true;
-    const uf = unifideckMatchFor(steamId);
-    if (uf)
-        return uf.uf.installed;
+    const storeMatch = storeMatchFor(steamId);
+    if (storeMatch)
+        return storeMatch.sg.installed;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const allApps = window.appStore?.allApps ?? [];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -2082,13 +2147,16 @@ async function startInstaller(installer, steamId, gameId) {
                 }
             }
             else if (isShortcutAppId(steamId)) {
-                // Unifideck game: its install folder comes from Unifideck (read it fresh)
-                await loadUnifideck(0);
-                const uf = unifideckMatchFor(steamId)?.uf;
-                gamePath = uf?.installPath ?? null;
-                store = uf?.store ?? null;
-                if (uf)
-                    gameRef = `${STORE_LABELS[uf.store] ?? uf.store}: ${uf.storeGameId}, Unifideck`;
+                // Unifideck or Heroic game: it knows the install folder (read it fresh)
+                await loadStoreIntegrations(0);
+                const match = storeMatchFor(steamId);
+                gamePath = match?.sg.installPath ?? null;
+                store = match?.sg.store ?? null;
+                // GOG's Linux builds have the game's files in a "game" subfolder
+                if (gamePath && store)
+                    gamePath = await call("get_store_game_dir", store, gamePath);
+                if (match)
+                    gameRef = `${STORE_LABELS[match.sg.store] ?? match.sg.store}: ${match.sg.storeGameId}, ${match.integration.name}`;
             }
             else {
                 gamePath = await call("get_game_install_path", steamId);
@@ -2107,7 +2175,7 @@ async function startInstaller(installer, steamId, gameId) {
                 return;
             }
             if (installer.command.includes('$(store)') && !store) {
-                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Ez da jakin zein dendatakoa den jokoa (${gameRef}). $(store) Steam-eko jokoetan eta Unifideck-en jokoetan bakarrik erabil daiteke.` } });
+                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[BIDEA] Ez da jakin zein dendatakoa den jokoa (${gameRef}). $(store) Steam-eko, Unifideck-eko eta Heroic-eko jokoetan bakarrik erabil daiteke.` } });
                 return;
             }
             const shellEscape = (p) => p.replace(/([^a-zA-Z0-9_./-])/g, '\\$1');
@@ -2301,7 +2369,7 @@ function InstallPopup({ game, steamId, onClose }) {
     const navRootRef = SP_REACT.useRef(null);
     const [registryEntry, setRegistryEntry] = SP_REACT.useState(() => loadRegistry().get(steamId));
     const installed = isGameInstalled(steamId);
-    // Unifideck game: Steam can't restore its files, so no uninstall option.
+    // Unifideck or Heroic game: Steam can't restore its files, so no uninstall option.
     // EmuDeck game: our backend undoes its patch.
     const nonSteam = isShortcutAppId(steamId);
     const edMatch = nonSteam ? emudeckMatchFor(steamId) : undefined;
@@ -2501,13 +2569,13 @@ function InlineGameBadge({ steamId }) {
     const [ready, setReady] = SP_REACT.useState(false);
     const [regEntry, setRegEntry] = SP_REACT.useState(undefined);
     const [badgeOnRight, setBadgeOnRight] = SP_REACT.useState(() => pluginConfig.badgeOnRight);
-    // Non-Steam shortcut: a Unifideck or EmuDeck game, its data comes from there
+    // Non-Steam shortcut: a Unifideck, Heroic or EmuDeck game, its data comes from there
     const nonSteam = isShortcutAppId(steamId);
-    const [, setUfVersion] = SP_REACT.useState(0);
+    const [, setDataVersion] = SP_REACT.useState(0);
     SP_REACT.useEffect(() => {
         Promise.all([
             initPlugin(),
-            nonSteam ? loadUnifideck(5000) : undefined,
+            nonSteam ? loadStoreIntegrations(5000) : undefined,
             nonSteam ? loadEmudeck(60000) : undefined,
         ]).then(() => {
             setRegEntry(loadRegistry().get(steamId));
@@ -2517,9 +2585,9 @@ function InlineGameBadge({ steamId }) {
     SP_REACT.useEffect(() => {
         if (!nonSteam)
             return;
-        const offUf = onUnifideckChange(() => setUfVersion(v => v + 1));
-        const offEd = onEmudeckChange(() => setUfVersion(v => v + 1));
-        return () => { offUf(); offEd(); };
+        const refresh = () => setDataVersion(v => v + 1);
+        const offs = [...storeIntegrations.map(i => i.onChange(refresh)), onEmudeckChange(refresh)];
+        return () => offs.forEach(off => off());
     }, [steamId]);
     SP_REACT.useEffect(() => {
         const refresh = () => setRegEntry(loadRegistry().get(steamId));
@@ -2538,11 +2606,11 @@ function InlineGameBadge({ steamId }) {
             // never matches the registry, which would resync on every tick)
             if (!localizedForApp(steamId))
                 return;
-            // Installed/uninstalled through Unifideck, ROM removed: their data must
-            // be read again (a change resyncs the registry through onUnifideckData /
+            // Installed/uninstalled in Unifideck or Heroic, ROM removed: their data must
+            // be read again (a change resyncs the registry through onStoreData /
             // onEmudeckData). Not while a translation patches a ROM.
             if (nonSteam) {
-                loadUnifideck(5000);
+                loadStoreIntegrations(5000);
                 if (!isInstallBusy())
                     loadEmudeck(30000);
             }
@@ -2640,11 +2708,11 @@ function patchGameDetailsRoute() {
             if (!Array.isArray(container.props.children)) {
                 container.props.children = [container.props.children];
             }
-            // Non-Steam game: only Unifideck's and EmuDeck's are ours, and only with an integration on
+            // Non-Steam game: only the integrations' are ours, and only with one on
             const nonSteam = isShortcutAppId(steamIdStr);
-            const ufUsable = pluginConfig.unifideckIntegration && isUnifideckPresent() !== false && !isDisabled("unifideck");
+            const storesUsable = storeIntegrations.some(i => i.isUsable());
             const edUsable = pluginConfig.emudeckIntegration && isEmudeckPresent() !== false && !isDisabled("emudeck");
-            if (nonSteam && !ufUsable && !edUsable)
+            if (nonSteam && !storesUsable && !edUsable)
                 return ret;
             const key = `ezdeck13-badge-${steamIdStr}`;
             const alreadyHas = container.props.children.some((c) => c?.key === key);
@@ -2688,9 +2756,49 @@ function foundWithBasque(total, translated, noun) {
     const having = translated === 1 ? "horietatik batek du" : `horietatik ${translated}k dute`;
     return `${total} ${noun} aurkitu dira, eta ${having} euskarazko bertsioa`;
 }
+const STORE_INTEGRATION_SETTINGS = {
+    unifideck: "unifideckIntegration",
+    heroic: "heroicIntegration",
+};
+// What the integration found, under its setting
+function storeIntegrationDescription(integration) {
+    if (integration.isPresent() === false)
+        return `${integration.name} ez dago instalatuta.`;
+    if (isDisabled(integration.feature))
+        return "Errore bat gertatu da eta desgaituta dago (ikus 'Erroreak' atala).";
+    if (!integration.isActive())
+        return undefined;
+    const { byAppId, notInSteam } = matchesOf(integration);
+    const found = foundWithBasque(integration.getShortcutCount(), byAppId.size, "joko");
+    if (integration.feature === "unifideck")
+        return `Unifideck-en ${found} (Epic Games, GOG eta itch.io).`;
+    // Heroic only adds to Steam the games the user chooses
+    const stores = integration.getStores().includes("itchio") ? "Epic Games, GOG eta itch.io" : "Epic Games eta GOG";
+    const titles = Array.from(new Set(notInSteam.map(g => g.title))).sort((a, b) => a.localeCompare(b));
+    const shown = titles.length > 5 ? `${titles.slice(0, 5).join(", ")}...` : titles.join(", ");
+    const missing = titles.length === 0 ? ""
+        : ` Heroic-en instalatutako euskarazko ${titles.length === 1 ? "joko 1 ez dago" : `${titles.length} joko ez daude`} Steam-en: ${shown}.`
+            + " Hemen erabiltzeko, sakatu 'Gehitu Steam-era' jokoaren menuan, Heroic-en.";
+    return `Heroic-etik Steam-era gehitutako ${found} (${stores}).${missing}`;
+}
+function StoreIntegrationToggle({ integration, cfg, updateCfg }) {
+    const [, setVersion] = SP_REACT.useState(0);
+    SP_REACT.useEffect(() => {
+        let alive = true;
+        const refresh = () => { if (alive)
+            setVersion(v => v + 1); };
+        const offData = integration.onChange(refresh);
+        const offSafety = onSafetyChange(refresh);
+        integration.load(5000).then(refresh); // is the program (still) installed?
+        return () => { alive = false; offData(); offSafety(); };
+    }, [integration]);
+    const setting = STORE_INTEGRATION_SETTINGS[integration.feature];
+    return (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: FEATURE_LABELS[integration.feature], description: storeIntegrationDescription(integration), checked: cfg[setting] && integration.isPresent() !== false, disabled: integration.isPresent() !== true, onChange: (v) => {
+                updateCfg({ [setting]: v });
+                attempt(integration.feature, "settingChanged", undefined, () => integration.settingChanged());
+            } }) }));
+}
 function IntegrationsSection({ cfg, updateCfg }) {
-    const [present, setPresent] = SP_REACT.useState(isUnifideckPresent);
-    const [failed, setFailed] = SP_REACT.useState(() => isDisabled("unifideck"));
     const [edPresent, setEdPresent] = SP_REACT.useState(isEmudeckPresent);
     const [edFailed, setEdFailed] = SP_REACT.useState(() => isDisabled("emudeck"));
     const [edLoading, setEdLoading] = SP_REACT.useState(false);
@@ -2700,32 +2808,18 @@ function IntegrationsSection({ cfg, updateCfg }) {
         const refresh = () => {
             if (!alive)
                 return;
-            setPresent(isUnifideckPresent());
-            setFailed(isDisabled("unifideck"));
             setEdPresent(isEmudeckPresent());
             setEdFailed(isDisabled("emudeck"));
             setVersion(v => v + 1);
         };
-        const offData = onUnifideckChange(refresh);
         const offEdData = onEmudeckChange(refresh);
         const offSafety = onSafetyChange(refresh);
-        loadUnifideck(5000).then(refresh); // is Unifideck (still) installed?
         // Is EmuDeck (still) installed? The first read of its ROMs can be slow
         setEdLoading(true);
         loadEmudeck(60000).then(() => { if (alive)
             setEdLoading(false); refresh(); });
-        return () => { alive = false; offData(); offEdData(); offSafety(); };
+        return () => { alive = false; offEdData(); offSafety(); };
     }, []);
-    let description;
-    if (present === false)
-        description = "Unifideck ez dago instalatuta.";
-    else if (failed)
-        description = "Errore bat gertatu da eta desgaituta dago (ikus 'Erroreak' atala).";
-    else if (present && cfg.unifideckIntegration) {
-        const total = getUnifideckShortcutCount();
-        const translated = unifideckMatches.size;
-        description = `Unifideck-en ${foundWithBasque(total, translated, "joko")} (Epic Games, GOG eta itch.io).`;
-    }
     let edDescription;
     if (edPresent === false)
         edDescription = "EmuDeck ez dago instalatuta.";
@@ -2738,10 +2832,7 @@ function IntegrationsSection({ cfg, updateCfg }) {
         const translated = emudeckMatches.size;
         edDescription = `Steam ROM Manager-ek gehitutako ${foundWithBasque(total, translated, "ROM-lasterbide")}.`;
     }
-    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Integrazioak", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Unifideck-eko jokoekin integrazioa", description: description, checked: cfg.unifideckIntegration && present !== false, disabled: present !== true, onChange: (v) => {
-                        updateCfg({ unifideckIntegration: v });
-                        attempt("unifideck", "settingChanged", undefined, unifideckSettingChanged);
-                    } }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "EmuDeck-eko jokoekin integrazioa", description: edDescription, checked: cfg.emudeckIntegration && edPresent !== false, disabled: edPresent !== true, onChange: (v) => {
+    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Integrazioak", children: [storeIntegrations.map(i => SP_JSX.jsx(StoreIntegrationToggle, { integration: i, cfg: cfg, updateCfg: updateCfg }, i.feature)), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "EmuDeck-eko jokoekin integrazioa", description: edDescription, checked: cfg.emudeckIntegration && edPresent !== false, disabled: edPresent !== true, onChange: (v) => {
                         updateCfg({ emudeckIntegration: v });
                         attempt("emudeck", "settingChanged", undefined, emudeckSettingChanged);
                         if (v) {
@@ -2829,7 +2920,7 @@ function ConfigView({ onClose }) {
                             } })), children: "Garbitu datuak" }) }) }), SP_JSX.jsx(DFL.PanelSection, { children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onClose, children: "\u2190 Itzuli" }) }) })] }));
 }
 const storeSubtitle = (owned, unowned) => `${owned.length} liburutegian, ${unowned.length} erosi gabe`;
-const UNIFIDECK_CATEGORIES = [
+const STORE_CATEGORIES = [
     ["itchio", "Itch.io-ko jokoak"],
     ["gog", "GOG-eko jokoak"],
     ["epic", "EPIC-eko jokoak"],
@@ -2853,13 +2944,16 @@ function buildPanelCategories() {
         .map(g => ({ key: steamIdOf(g), game: g, appId: steamIdOf(g), installed: installedIds.has(steamIdOf(g)) }))
         .sort(byTitle);
     categories.push({ id: "steam", title: "Steam-eko jokoak", owned: steamGames, unowned: unownedSteam, subtitle: storeSubtitle(steamGames, unownedSteam) });
-    if (guard("unifideck", "panelActive", false, isUnifideckActive)) {
-        const matches = guard("unifideck", "panelMatches", [], () => Array.from(unifideckMatches.values()));
-        const ownedElsewhere = getUnifideckOwnedIds();
-        for (const [store, title] of UNIFIDECK_CATEGORIES) {
+    const stores = new Set(storeIntegrations.flatMap(i => guard(i.feature, "panelStores", [], () => i.getStores())));
+    if (stores.size > 0) {
+        const matches = allStoreMatches();
+        const ownedElsewhere = getOwnedElsewhereIds();
+        for (const [store, title] of STORE_CATEGORIES) {
+            if (!stores.has(store))
+                continue;
             const owned = matches
-                .filter(m => m.uf.store === store)
-                .map(m => ({ key: m.uf.appId, game: m.game, appId: m.uf.appId, installed: m.uf.installed }))
+                .filter(m => m.sg.store === store)
+                .map(m => ({ key: m.sg.appId, game: m.game, appId: m.sg.appId, installed: m.sg.installed }))
                 .sort(byTitle);
             // Not owned in any store. Unknown until Steam's library has loaded.
             const unowned = ownedSteam.size === 0 ? [] : allGames
@@ -3187,7 +3281,7 @@ function PanelScreens() {
         try {
             const games = await loadGames();
             // Never reject. EmuDeck's first read can be slow (every ROM is hashed once).
-            await withRegistrySyncHeld(() => Promise.all([loadUnifideck(0), loadEmudeck(0)]));
+            await withRegistrySyncHeld(() => Promise.all([loadStoreIntegrations(0), loadEmudeck(0)]));
             applyLoadedGames(games);
             if (games.extraError)
                 setError(games.extraError); // the hub's games are shown anyway
@@ -3223,15 +3317,16 @@ function sameItems(a, b) {
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let euskarazCollectionCache = null;
-// Steam's overviews of the Unifideck shortcuts that have a translation
+// Steam's overviews of the integration's shortcuts that have a translation
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function unifideckLibraryApps() {
-    if (!isUnifideckActive() || unifideckMatches.size === 0)
+function storeLibraryApps(integration) {
+    const { byAppId } = matchesOf(integration);
+    if (byAppId.size === 0)
         return [];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const allApps = window.appStore?.allApps ?? [];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return allApps.filter((app) => unifideckMatches.has(String(app?.appid)));
+    return allApps.filter((app) => byAppId.has(String(app?.appid)));
 }
 // Steam's overviews of EmuDeck's ROM shortcuts that have a translation
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -3252,8 +3347,10 @@ function buildEuskarazCollection() {
     const allApps = allGamesCollection?.allApps ?? [];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let filteredApps = allApps.filter((app) => localizedGamesMap.has(String(app.appid)));
-    // Unifideck's games (non-Steam shortcuts) go in the same grid: Steam draws them like any other
-    filteredApps = filteredApps.concat(guard("unifideck", "collection", [], unifideckLibraryApps));
+    // Unifideck's and Heroic's games (non-Steam shortcuts) go in the same grid: Steam draws them like any other
+    for (const integration of storeIntegrations) {
+        filteredApps = filteredApps.concat(guard(integration.feature, "collection", [], () => storeLibraryApps(integration)));
+    }
     // EmuDeck's ROMs too (also non-Steam shortcuts)
     filteredApps = filteredApps.concat(guard("emudeck", "collection", [], emudeckLibraryApps));
     const ownedCount = filteredApps.length; // before hiding games without the translation installed
@@ -3332,8 +3429,8 @@ function findUnownedGames() {
     // An empty library means Steam hasn't loaded it yet: don't call everything unowned
     if (owned.size === 0)
         return [];
-    // Owned in another store through Unifideck (installed or not): not "unbought"
-    const ownedElsewhere = getUnifideckOwnedIds();
+    // Owned in another store, as Unifideck or Heroic say (installed or not): not "unbought"
+    const ownedElsewhere = getOwnedElsewhereIds();
     return Array.from(localizedGamesMap.values())
         .filter(g => !owned.has(steamIdOf(g)) && !ownedElsewhere.has(g.id));
 }
@@ -3444,15 +3541,15 @@ function appIdFromImg(img) {
     return null;
 }
 // Labels for a translated game you own: INSTALATU GABE (the game isn't
-// installed in Steam, or in Unifideck for its games; EmuDeck's ROMs always
+// installed in Steam, or in Unifideck or Heroic for theirs; EmuDeck's ROMs always
 // are), OFIZIALA (official translation). Both can show.
 function tileLabelsFor(steamId, installed) {
     const game = localizedForApp(steamId);
     if (!game)
         return [];
     const ed = emudeckMatchFor(steamId);
-    const uf = ed ? undefined : unifideckMatchFor(steamId);
-    const notInstalled = ed ? false : uf ? !uf.uf.installed : !installed.has(steamId);
+    const storeMatch = ed ? undefined : storeMatchFor(steamId);
+    const notInstalled = ed ? false : storeMatch ? !storeMatch.sg.installed : !installed.has(steamId);
     const labels = [];
     if (notInstalled)
         labels.push({ text: "Instalatu gabe", color: LABEL_GRAY });
@@ -3824,22 +3921,30 @@ var index = definePlugin(() => {
     const gameDetailsPatch = attempt("badge", "addPatch", null, () => patchGameDetailsRoute());
     loadHostPlatform(); // ready before the first install popup opens
     attempt("core", "startUpdater", undefined, () => startUpdater({ isEnabled: () => pluginConfig.autoUpdate, isBusy: isInstallBusy }));
-    // Unifideck integration: its own safety feature, nothing else depends on it
-    configureUnifideck({ isEnabled: () => pluginConfig.unifideckIntegration });
-    const offUnifideck = onUnifideckChange(() => attempt("unifideck", "onData", undefined, onUnifideckData));
-    // After "Berriro gaitu" the integration starts again from fresh data
-    let ufWasDisabled = isDisabled("unifideck");
-    const offUfSafety = onSafetyChange(() => {
-        const nowDisabled = isDisabled("unifideck");
-        if (ufWasDisabled && !nowDisabled)
-            loadUnifideck(0).then(() => attempt("unifideck", "onData", undefined, onUnifideckData));
-        ufWasDisabled = nowDisabled;
+    // Unifideck and Heroic integrations: each has its own safety feature, nothing else depends on them
+    const offStoreIntegrations = storeIntegrations.map(integration => {
+        const { feature } = integration;
+        const onData = () => attempt(feature, "onData", undefined, () => onStoreData(integration));
+        integration.configure({ isEnabled: () => pluginConfig[STORE_INTEGRATION_SETTINGS[feature]] });
+        const offData = integration.onChange(onData);
+        // After "Berriro gaitu" the integration starts again from fresh data
+        let wasDisabled = isDisabled(feature);
+        const offSafety = onSafetyChange(() => {
+            const nowDisabled = isDisabled(feature);
+            if (wasDisabled && !nowDisabled)
+                integration.load(0).then(onData);
+            wasDisabled = nowDisabled;
+        });
+        return () => { offData(); offSafety(); };
     });
-    // Games installed or removed in Unifideck while Steam runs (cheap: the
-    // backend rereads its files only when they change)
-    const ufInterval = setInterval(() => {
-        if (pluginConfig.unifideckIntegration && initTriggered)
-            loadUnifideck(0);
+    // Games installed or removed there while Steam runs (cheap: the backend
+    // rereads the files only when they change)
+    const storeInterval = setInterval(() => {
+        if (!initTriggered)
+            return;
+        for (const integration of storeIntegrations)
+            if (integration.isEnabled())
+                integration.load(0);
     }, 60000);
     // EmuDeck integration: its own safety feature, nothing else depends on it
     configureEmudeck({ isEnabled: () => pluginConfig.emudeckIntegration });
@@ -3893,12 +3998,11 @@ var index = definePlugin(() => {
             }
             catch { }
             try {
-                clearInterval(ufInterval);
+                clearInterval(storeInterval);
             }
             catch { }
             try {
-                offUnifideck();
-                offUfSafety();
+                offStoreIntegrations.forEach(off => off());
             }
             catch { }
             try {

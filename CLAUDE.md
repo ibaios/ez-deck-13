@@ -35,7 +35,7 @@ The type-check always reports two errors that come from dependencies (react-rout
 
 ### Data flow
 
-The plugin fetches `GET /api/hub/hub-ofiziala`. A hub (`api/data/hub-*.json`) is a list of `sources`, which are URLs of game JSON files. `load_hub()` in `api/index.php` downloads them, merges them and normalizes them. The official hub's source is `api/data/games.json`. In the settings the user can add one extra games JSON by its URL (`src/extraList.ts`): the plugin downloads it itself and merges its games with the hub's. A game in both is taken from the extra list, and the extra list's downloads are not reported. After an installer is downloaded, the plugin sends `POST /api/stats/download`. The download counts live only on the server, in `api/stats/` (gitignored and not served).
+The plugin fetches `GET /api/hub/hub-ofiziala`. A hub (`api/data/hub-*.json`) is a list of `sources`, which are URLs of game JSON files. `load_hub()` in `api/index.php` downloads them, merges them and normalizes them. The official hub's source is `api/data/all-games.json`. In the settings the user can add one extra games JSON by its URL (`src/extraList.ts`): the plugin downloads it itself and merges its games with the hub's. A game in both is taken from the extra list, and the extra list's downloads are not reported. After an installer is downloaded, the plugin sends `POST /api/stats/download`. The download counts live only on the server, in `api/stats/` (gitignored and not served).
 
 `api/README.md` is the reference for the game schema and the endpoints. Read it before you change either one. Key points:
 
@@ -47,7 +47,7 @@ The plugin fetches `GET /api/hub/hub-ofiziala`. A hub (`api/data/hub-*.json`) is
 
 These are PHP pages with inline JS that edit the JSON files directly:
 
-- `jokoak.php`: the game editor. It edits one local source of the official hub, chosen with `?source=`. It starts with the first one, `games.json`.
+- `jokoak.php`: the game editor. It edits one local source of the official hub, chosen with `?source=`. It starts with the first one, `all-games.json`.
 - `hub.php`: hub sources.
 - `instalazio-sortzailea.php`: generates installer scripts (bash and .bat).
 - `dendak-bilatu.php`: looks up a game's ids in the other stores.
@@ -67,8 +67,8 @@ These are PHP pages with inline JS that edit the JSON files directly:
   - The install popup is shown with `showModal`. Steam does not move focus left or right inside it, so the `.ez13-nav` D-pad fallback (`linearNavFallback`, throttled by `NAV_REPEAT_MS`) is needed for every direction. Do not remove directions from it.
   - `startInstaller` downloads and runs installers through backend calls.
 - `safety.tsx` is the safety net. Every piece of code that runs inside Steam's render tree must go through its helpers, under a `Feature`. When that code throws, the feature is switched off for the session and Steam renders its original output.
-- `unifideck.ts` and `emudeck.ts` are separate integrations, each with its own safety feature:
-  - Unifideck: Epic, GOG and itch.io games added as non-Steam shortcuts, matched through `storeIds`.
+- `storeIntegration.ts` and `emudeck.ts` hold separate integrations, each with its own setting and safety feature:
+  - Unifideck and Heroic (two instances of the `StoreIntegration` class): Epic, GOG and itch.io games added as non-Steam shortcuts, matched through `storeIds`. Heroic only adds installed games, and only those the user chooses. Its library also counts as owned, and the settings list the translated games missing from Steam.
   - EmuDeck / Steam ROM Manager: ROM shortcuts, matched by the ROM's CRC32.
 - `steamLaunch.ts` starts GUI installers through a temporary Steam shortcut, because gamescope only shows windows of apps that Steam launched.
 - `updater.ts` installs updates through Decky's own `utilities/install_plugin` route and confirms Decky's install prompt itself. It has to work this way because the backend cannot write to `~/homebrew/plugins`.
@@ -80,7 +80,7 @@ The `Plugin` class has async methods that the frontend calls with `call()` from 
 - downloads and running commands, as jobs that the frontend polls;
 - Proton prefixes;
 - self-update;
-- reading Steam's binary `shortcuts.vdf` and Unifideck's `games.map`;
+- reading Steam's binary `shortcuts.vdf`, Unifideck's `games.map` and Heroic's JSON files (a half-written file must never pass for "no games": the frontend would delete install records);
 - scanning ROMs: CRC32, headers, N64 byte order, reading inside .zip/.7z (it downloads 7-Zip when needed);
 - applying IPS/BPS patches, keeping the original ROM as `<ROM>.ez13-orig` so the patch can be undone.
 
