@@ -115,7 +115,7 @@
                 Epic Games
               </label>
             </div>
-            <p class="hint">Lehen dendan idazten dena gainerakoetara kopiatzen da, eskuz aldatu ez badira. Linuxen, GOGeko azpikarpetak <code>game/</code> du aurretik.</p>
+            <p class="hint">Lehen dendan idazten dena gainerakoetara kopiatzen da, eskuz aldatu ez badira.</p>
           </div>
 
           <div class="conditional" id="steam-karpeta-block">
@@ -507,47 +507,26 @@
       function storeAsked() { return checkedStores().length > 1; }
       function singleStore() { var c = checkedStores(); return c.length === 1 ? c[0] : null; }
 
-      // GOG's Linux installers put the game files in a "game" folder, so on
-      // Linux the GOG subdirectory always starts with it.
-      function subdirPrefix(s) {
-        return s === 'gog' && radioVal('sistema') === 'linux' ? 'game/' : '';
-      }
-      function stripSubdirPrefix(s, value) {
-        var p = subdirPrefix(s);
-        return p && value.indexOf(p) === 0 ? value.slice(p.length) : value;
-      }
-
       STORES.forEach(function (s) {
         document.getElementById('denda-' + s).addEventListener('change', updateDendak);
 
         // Copy helper: what is typed in the first checked store goes to the
         // other stores' same field, unless that field was edited by hand
-        // (clearing a field, or leaving only its prefix, makes it follow the
-        // first store again). Subdirectories keep each store's prefix.
+        // (clearing a field makes it follow the first store again).
         ['karpeta', 'subdir'].forEach(function (field) {
           document.getElementById(s + '-' + field).addEventListener('input', function () {
-            var prefix = field === 'subdir' ? subdirPrefix(s) : '';
-            this.dataset.manual = this.value !== '' && this.value !== prefix ? '1' : '';
+            var input = this;
+            input.dataset.manual = input.value !== '' ? '1' : '';
             if (checkedStores()[0] !== s) return;
-            var value = field === 'subdir' ? stripSubdirPrefix(s, this.value) : this.value;
             STORES.forEach(function (other) {
               if (other === s) return;
               var el = document.getElementById(other + '-' + field);
               if (el.dataset.manual) return;
-              el.value = (field === 'subdir' ? subdirPrefix(other) : '') + value;
+              el.value = input.value;
             });
           });
         });
       });
-
-      // Adds or removes the GOG prefix when the system changes, unless the
-      // GOG subdirectory was edited by hand.
-      function updateGogSubdirPrefix(oldPrefix) {
-        var el = document.getElementById('gog-subdir');
-        if (el.dataset.manual) return;
-        var value = oldPrefix && el.value.indexOf(oldPrefix) === 0 ? el.value.slice(oldPrefix.length) : el.value;
-        el.value = subdirPrefix('gog') + value;
-      }
 
       function updateDendak() {
         STORES.forEach(function (s) {
@@ -602,12 +581,9 @@
       form.querySelectorAll('input[name="sistema"]').forEach(function (el) {
         el.addEventListener('change', updateSistema);
       });
-      var gogSubdirPrefix = '';
       function updateSistema() {
         var izenak = { linux: 'GNU/Linux + Steam Deck + Gailu mugikorrak (ARM)', windows: 'Windows' };
         document.getElementById('sistema-izena').textContent = izenak[radioVal('sistema')] || izenak.linux;
-        updateGogSubdirPrefix(gogSubdirPrefix);
-        gogSubdirPrefix = subdirPrefix('gog');
       }
 
       // ── Initial render ───────────────────────────────────────────────────
@@ -1052,7 +1028,22 @@
         }
         lines.push(
           '    fi',
-          '',
+          ''
+        );
+        // GOG's Linux builds keep the game files in a "game" folder, next to
+        // "start.sh"; its Windows builds (Proton) have them directly in the
+        // install folder. The plugin already gives the "game" folder itself,
+        // which has no "start.sh" and "game" inside, so nothing is added then.
+        if (stores.indexOf('gog') !== -1) {
+          lines.push(
+            '    # GOGeko Linuxerako jokoek "game" karpetan dituzte fitxategiak',
+            '    if [[ "$store" == "gog" && -f "$path/start.sh" && -d "$path/game" ]]; then',
+            '        path="$path/game"',
+            '    fi',
+            ''
+          );
+        }
+        lines.push(
           '    echo "Path: $path"',
           '    if [[ -n "$subdir" ]]; then',
           '        path="$path/$subdir"',
