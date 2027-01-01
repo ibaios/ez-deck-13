@@ -124,5 +124,19 @@
         "description": "Erabiltzaile bidez jokoen datuak kudeatzeko sistema jartzen bada, zer zentzu daukate hub-ek? Zerrenda bakarra egongo da jokoentzat, itzultzaile bakoitzak asko jota garapeneko jokoen zerrenda.\n\nIzan daiteke hub-etan jokoak zerrenda desberdinetan bereiztea ere: GameJam-etakoak, ROMak, etab. Baina ez dakit zentzurik daukan horrela bereizteak.",
         "priority": "medium",
         "status": "todo"
+    },
+    {
+        "id": 19,
+        "title": "Dendetan ez dauden jokoak gehitzeko moduren bat bilatu",
+        "description": "Joko libreak, zaleek egindako birmasterizatzeak, etab. ez dira dendetan egoten. Horiek identifikatu eta itzulpena instalatu ahal izateko moduren bat badago?",
+        "priority": "medium",
+        "status": "todo"
+    },
+    {
+        "id": 20,
+        "title": "GameJametako jokoak gehitu?",
+        "description": "Oraingoz gehitzen ari naiz, baina asko izango dira, eta kalitate aldetik ez dira beste jokoak bezalakoak. Markatu egin beharko lirateke gamejam bezala, eta nik defektuz ez nituzke erakutsiko.\nEdo zuzenean zerrendatik kendu? <- Agian aukerarik onena da. Gero joko batek gamejametik eboluzionatzen du, gehitu daiteke",
+        "priority": "medium",
+        "status": "todo"
     }
 ]

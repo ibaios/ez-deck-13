@@ -88,12 +88,28 @@ function ImEllo (props) {
 }
 
 // THIS FILE IS AUTO GENERATED
-function FaCog (props) {
+function FaItchIo (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 512 512"},"child":[{"tag":"path","attr":{"d":"M71.92 34.77C50.2 47.67 7.4 96.84 7 109.73v21.34c0 27.06 25.29 50.84 48.25 50.84 27.57 0 50.54-22.85 50.54-50 0 27.12 22.18 50 49.76 50s49-22.85 49-50c0 27.12 23.59 50 51.16 50h.5c27.57 0 51.16-22.85 51.16-50 0 27.12 21.47 50 49 50s49.76-22.85 49.76-50c0 27.12 23 50 50.54 50 23 0 48.25-23.78 48.25-50.84v-21.34c-.4-12.9-43.2-62.07-64.92-75C372.56 32.4 325.76 32 256 32S91.14 33.1 71.92 34.77zm132.32 134.39c-22 38.4-77.9 38.71-99.85.25-13.17 23.14-43.17 32.07-56 27.66-3.87 40.15-13.67 237.13 17.73 269.15 80 18.67 302.08 18.12 379.76 0 31.65-32.27 21.32-232 17.75-269.15-12.92 4.44-42.88-4.6-56-27.66-22 38.52-77.85 38.1-99.85-.24-7.1 12.49-23.05 28.94-51.76 28.94a57.54 57.54 0 0 1-51.75-28.94zm-41.58 53.77c16.47 0 31.09 0 49.22 19.78a436.91 436.91 0 0 1 88.18 0C318.22 223 332.85 223 349.31 223c52.33 0 65.22 77.53 83.87 144.45 17.26 62.15-5.52 63.67-33.95 63.73-42.15-1.57-65.49-32.18-65.49-62.79-39.25 6.43-101.93 8.79-155.55 0 0 30.61-23.34 61.22-65.49 62.79-28.42-.06-51.2-1.58-33.94-63.73 18.67-67 31.56-144.45 83.88-144.45zM256 270.79s-44.38 40.77-52.35 55.21l29-1.17v25.32c0 1.55 21.34.16 23.33.16 11.65.54 23.31 1 23.31-.16v-25.28l29 1.17c-8-14.48-52.35-55.24-52.35-55.24z"},"child":[]}]})(props);
+}function FaSteam (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 496 512"},"child":[{"tag":"path","attr":{"d":"M496 256c0 137-111.2 248-248.4 248-113.8 0-209.6-76.3-239-180.4l95.2 39.3c6.4 32.1 34.9 56.4 68.9 56.4 39.2 0 71.9-32.4 70.2-73.5l84.5-60.2c52.1 1.3 95.8-40.9 95.8-93.5 0-51.6-42-93.5-93.7-93.5s-93.7 42-93.7 93.5v1.2L176.6 279c-15.5-.9-30.7 3.4-43.5 12.1L0 236.1C10.2 108.4 117.1 8 247.6 8 384.8 8 496 119 496 256zM155.7 384.3l-30.5-12.6a52.79 52.79 0 0 0 27.2 25.8c26.9 11.2 57.8-1.6 69-28.4 5.4-13 5.5-27.3.1-40.3-5.4-13-15.5-23.2-28.5-28.6-12.9-5.4-26.7-5.2-38.9-.6l31.5 13c19.8 8.2 29.2 30.9 20.9 50.7-8.3 19.9-31 29.2-50.8 21zm173.8-129.9c-34.4 0-62.4-28-62.4-62.3s28-62.3 62.4-62.3 62.4 28 62.4 62.3-27.9 62.3-62.4 62.3zm.1-15.6c25.9 0 46.9-21 46.9-46.8 0-25.9-21-46.8-46.9-46.8s-46.9 21-46.9 46.8c.1 25.8 21.1 46.8 46.9 46.8z"},"child":[]}]})(props);
+}function FaCog (props) {
   return GenIcon({"attr":{"viewBox":"0 0 512 512"},"child":[{"tag":"path","attr":{"d":"M487.4 315.7l-42.6-24.6c4.3-23.2 4.3-47 0-70.2l42.6-24.6c4.9-2.8 7.1-8.6 5.5-14-11.1-35.6-30-67.8-54.7-94.6-3.8-4.1-10-5.1-14.8-2.3L380.8 110c-17.9-15.4-38.5-27.3-60.8-35.1V25.8c0-5.6-3.9-10.5-9.4-11.7-36.7-8.2-74.3-7.8-109.2 0-5.5 1.2-9.4 6.1-9.4 11.7V75c-22.2 7.9-42.8 19.8-60.8 35.1L88.7 85.5c-4.9-2.8-11-1.9-14.8 2.3-24.7 26.7-43.6 58.9-54.7 94.6-1.7 5.4.6 11.2 5.5 14L67.3 221c-4.3 23.2-4.3 47 0 70.2l-42.6 24.6c-4.9 2.8-7.1 8.6-5.5 14 11.1 35.6 30 67.8 54.7 94.6 3.8 4.1 10 5.1 14.8 2.3l42.6-24.6c17.9 15.4 38.5 27.3 60.8 35.1v49.2c0 5.6 3.9 10.5 9.4 11.7 36.7 8.2 74.3 7.8 109.2 0 5.5-1.2 9.4-6.1 9.4-11.7v-49.2c22.2-7.9 42.8-19.8 60.8-35.1l42.6 24.6c4.9 2.8 11 1.9 14.8-2.3 24.7-26.7 43.6-58.9 54.7-94.6 1.5-5.5-.7-11.3-5.6-14.1zM256 336c-44.1 0-80-35.9-80-80s35.9-80 80-80 80 35.9 80 80-35.9 80-80 80z"},"child":[]}]})(props);
 }function FaEye (props) {
   return GenIcon({"attr":{"viewBox":"0 0 576 512"},"child":[{"tag":"path","attr":{"d":"M572.52 241.4C518.29 135.59 410.93 64 288 64S57.68 135.64 3.48 241.41a32.35 32.35 0 0 0 0 29.19C57.71 376.41 165.07 448 288 448s230.32-71.64 284.52-177.41a32.35 32.35 0 0 0 0-29.19zM288 400a144 144 0 1 1 144-144 143.93 143.93 0 0 1-144 144zm0-240a95.31 95.31 0 0 0-25.31 3.79 47.85 47.85 0 0 1-66.9 66.9A95.78 95.78 0 1 0 288 160z"},"child":[]}]})(props);
 }function FaSync (props) {
   return GenIcon({"attr":{"viewBox":"0 0 512 512"},"child":[{"tag":"path","attr":{"d":"M440.65 12.57l4 82.77A247.16 247.16 0 0 0 255.83 8C134.73 8 33.91 94.92 12.29 209.82A12 12 0 0 0 24.09 224h49.05a12 12 0 0 0 11.67-9.26 175.91 175.91 0 0 1 317-56.94l-101.46-4.86a12 12 0 0 0-12.57 12v47.41a12 12 0 0 0 12 12H500a12 12 0 0 0 12-12V12a12 12 0 0 0-12-12h-47.37a12 12 0 0 0-11.98 12.57zM255.83 432a175.61 175.61 0 0 1-146-77.8l101.8 4.87a12 12 0 0 0 12.57-12v-47.4a12 12 0 0 0-12-12H12a12 12 0 0 0-12 12V500a12 12 0 0 0 12 12h47.35a12 12 0 0 0 12-12.6l-4.15-82.57A247.17 247.17 0 0 0 255.83 504c121.11 0 221.93-86.92 243.55-201.82a12 12 0 0 0-11.8-14.18h-49.05a12 12 0 0 0-11.67 9.26A175.86 175.86 0 0 1 255.83 432z"},"child":[]}]})(props);
+}
+
+// THIS FILE IS AUTO GENERATED
+function BiSolidOffer (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"m20.749 12 1.104-1.908a1 1 0 0 0-.365-1.366l-1.91-1.104v-2.2a1 1 0 0 0-1-1h-2.199l-1.103-1.909a1.008 1.008 0 0 0-.607-.466.993.993 0 0 0-.759.1L12 3.251l-1.91-1.105a1 1 0 0 0-1.366.366L7.62 4.422H5.421a1 1 0 0 0-1 1v2.199l-1.91 1.104a.998.998 0 0 0-.365 1.367L3.25 12l-1.104 1.908a1.004 1.004 0 0 0 .364 1.367l1.91 1.104v2.199a1 1 0 0 0 1 1h2.2l1.104 1.91a1.01 1.01 0 0 0 .866.5c.174 0 .347-.046.501-.135l1.908-1.104 1.91 1.104a1.001 1.001 0 0 0 1.366-.365l1.103-1.91h2.199a1 1 0 0 0 1-1v-2.199l1.91-1.104a1 1 0 0 0 .365-1.367L20.749 12zM9.499 6.99a1.5 1.5 0 1 1-.001 3.001 1.5 1.5 0 0 1 .001-3.001zm.3 9.6-1.6-1.199 6-8 1.6 1.199-6 8zm4.7.4a1.5 1.5 0 1 1 .001-3.001 1.5 1.5 0 0 1-.001 3.001z"},"child":[]}]})(props);
+}
+
+// THIS FILE IS AUTO GENERATED
+function SiEpicgames (props) {
+  return GenIcon({"attr":{"role":"img","viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M3.537 0C2.165 0 1.66.506 1.66 1.879V18.44a4.262 4.262 0 00.02.433c.031.3.037.59.316.92.027.033.311.245.311.245.153.075.258.13.43.2l8.335 3.491c.433.199.614.276.928.27h.002c.314.006.495-.071.928-.27l8.335-3.492c.172-.07.277-.124.43-.2 0 0 .284-.211.311-.243.28-.33.285-.621.316-.92a4.261 4.261 0 00.02-.434V1.879c0-1.373-.506-1.88-1.878-1.88zm13.366 3.11h.68c1.138 0 1.688.553 1.688 1.696v1.88h-1.374v-1.8c0-.369-.17-.54-.523-.54h-.235c-.367 0-.537.17-.537.539v5.81c0 .369.17.54.537.54h.262c.353 0 .523-.171.523-.54V8.619h1.373v2.143c0 1.144-.562 1.71-1.7 1.71h-.694c-1.138 0-1.7-.566-1.7-1.71V4.82c0-1.144.562-1.709 1.7-1.709zm-12.186.08h3.114v1.274H6.117v2.603h1.648v1.275H6.117v2.774h1.74v1.275h-3.14zm3.816 0h2.198c1.138 0 1.7.564 1.7 1.708v2.445c0 1.144-.562 1.71-1.7 1.71h-.799v3.338h-1.4zm4.53 0h1.4v9.201h-1.4zm-3.13 1.235v3.392h.575c.354 0 .523-.171.523-.54V4.965c0-.368-.17-.54-.523-.54zm-3.74 10.147a1.708 1.708 0 01.591.108 1.745 1.745 0 01.49.299l-.452.546a1.247 1.247 0 00-.308-.195.91.91 0 00-.363-.068.658.658 0 00-.28.06.703.703 0 00-.224.163.783.783 0 00-.151.243.799.799 0 00-.056.299v.008a.852.852 0 00.056.31.7.7 0 00.157.245.736.736 0 00.238.16.774.774 0 00.303.058.79.79 0 00.445-.116v-.339h-.548v-.565H7.37v1.255a2.019 2.019 0 01-.524.307 1.789 1.789 0 01-.683.123 1.642 1.642 0 01-.602-.107 1.46 1.46 0 01-.478-.3 1.371 1.371 0 01-.318-.455 1.438 1.438 0 01-.115-.58v-.008a1.426 1.426 0 01.113-.57 1.449 1.449 0 01.312-.46 1.418 1.418 0 01.474-.309 1.58 1.58 0 01.598-.111 1.708 1.708 0 01.045 0zm11.963.008a2.006 2.006 0 01.612.094 1.61 1.61 0 01.507.277l-.386.546a1.562 1.562 0 00-.39-.205 1.178 1.178 0 00-.388-.07.347.347 0 00-.208.052.154.154 0 00-.07.127v.008a.158.158 0 00.022.084.198.198 0 00.076.066.831.831 0 00.147.06c.062.02.14.04.236.061a3.389 3.389 0 01.43.122 1.292 1.292 0 01.328.17.678.678 0 01.207.24.739.739 0 01.071.337v.008a.865.865 0 01-.081.382.82.82 0 01-.229.285 1.032 1.032 0 01-.353.18 1.606 1.606 0 01-.46.061 2.16 2.16 0 01-.71-.116 1.718 1.718 0 01-.593-.346l.43-.514c.277.223.578.335.9.335a.457.457 0 00.236-.05.157.157 0 00.082-.142v-.008a.15.15 0 00-.02-.077.204.204 0 00-.073-.066.753.753 0 00-.143-.062 2.45 2.45 0 00-.233-.062 5.036 5.036 0 01-.413-.113 1.26 1.26 0 01-.331-.16.72.72 0 01-.222-.243.73.73 0 01-.082-.36v-.008a.863.863 0 01.074-.359.794.794 0 01.214-.283 1.007 1.007 0 01.34-.185 1.423 1.423 0 01.448-.066 2.006 2.006 0 01.025 0zm-9.358.025h.742l1.183 2.81h-.825l-.203-.499H8.623l-.198.498h-.81zm2.197.02h.814l.663 1.08.663-1.08h.814v2.79h-.766v-1.602l-.711 1.091h-.016l-.707-1.083v1.593h-.754zm3.469 0h2.235v.658h-1.473v.422h1.334v.61h-1.334v.442h1.493v.658h-2.255zm-5.3.897l-.315.793h.624zm-1.145 5.19h8.014l-4.09 1.348z"},"child":[]}]})(props);
+}function SiGogdotcom (props) {
+  return GenIcon({"attr":{"role":"img","viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M7.15 15.24H4.36a.4.4 0 0 0-.4.4v2c0 .21.18.4.4.4h2.8v1.32h-3.5c-.56 0-1.02-.46-1.02-1.03v-3.39c0-.56.46-1.02 1.03-1.02h3.48v1.32zM8.16 11.54c0 .58-.47 1.05-1.05 1.05H2.63v-1.35h3.78a.4.4 0 0 0 .4-.4V6.39a.4.4 0 0 0-.4-.4H4.39a.4.4 0 0 0-.41.4v2.02c0 .23.18.4.4.4H6v1.35H3.68c-.58 0-1.05-.46-1.05-1.04V5.68c0-.57.47-1.04 1.05-1.04H7.1c.58 0 1.05.47 1.05 1.04v5.86zM21.36 19.36h-1.32v-4.12h-.93a.4.4 0 0 0-.4.4v3.72h-1.33v-4.12h-.93a.4.4 0 0 0-.4.4v3.72h-1.33v-4.42c0-.56.46-1.02 1.03-1.02h5.61v5.44zM21.37 11.54c0 .58-.47 1.05-1.05 1.05h-4.48v-1.35h3.78a.4.4 0 0 0 .4-.4V6.39a.4.4 0 0 0-.4-.4h-2.03a.4.4 0 0 0-.4.4v2.02c0 .23.18.4.4.4h1.62v1.35H16.9c-.58 0-1.05-.46-1.05-1.04V5.68c0-.57.47-1.04 1.05-1.04h3.43c.58 0 1.05.47 1.05 1.04v5.86zM13.72 4.64h-3.44c-.58 0-1.04.47-1.04 1.04v3.44c0 .58.46 1.04 1.04 1.04h3.44c.57 0 1.04-.46 1.04-1.04V5.68c0-.57-.47-1.04-1.04-1.04m-.3 1.75v2.02a.4.4 0 0 1-.4.4h-2.03a.4.4 0 0 1-.4-.4V6.4c0-.22.17-.4.4-.4H13c.23 0 .4.18.4.4zM12.63 13.92H9.24c-.57 0-1.03.46-1.03 1.02v3.39c0 .57.46 1.03 1.03 1.03h3.39c.57 0 1.03-.46 1.03-1.03v-3.39c0-.56-.46-1.02-1.03-1.02m-.3 1.72v2a.4.4 0 0 1-.4.4v-.01H9.94a.4.4 0 0 1-.4-.4v-1.99c0-.22.18-.4.4-.4h2c.22 0 .4.18.4.4zM23.49 1.1a1.74 1.74 0 0 0-1.24-.52H1.75A1.74 1.74 0 0 0 0 2.33v19.34a1.74 1.74 0 0 0 1.75 1.75h20.5A1.74 1.74 0 0 0 24 21.67V2.33c0-.48-.2-.92-.51-1.24m0 20.58a1.23 1.23 0 0 1-1.24 1.24H1.75A1.23 1.23 0 0 1 .5 21.67V2.33a1.23 1.23 0 0 1 1.24-1.24h20.5a1.24 1.24 0 0 1 1.24 1.24v19.34z"},"child":[]}]})(props);
 }
 
 // Launch a program through Steam as a temporary non-Steam shortcut.
@@ -693,7 +709,7 @@ class StoreIntegration {
     getLibrary() {
         return this.isActive() ? [...this.games.values(), ...this.library] : [];
     }
-    /** Stores the program can have games from; empty when not active. */
+    /** Stores the proga1cd44ram can have games from; empty when not active. */
     getStores() {
         return this.isActive() ? this.stores : [];
     }
@@ -2925,6 +2941,20 @@ const STORE_CATEGORIES = [
     ["gog", "GOG-eko jokoak"],
     ["epic", "EPIC-eko jokoak"],
 ];
+// A console cartridge: grip lines on top, the label, and the contacts below
+// (react-icons has none). The label and the gaps are holes in the shape.
+function CartridgeIcon() {
+    return (SP_JSX.jsx("svg", { viewBox: "0 0 24 24", width: "1em", height: "1em", fill: "currentColor", fillRule: "evenodd", children: SP_JSX.jsx("path", { d: "M4 1H20A2 2 0 0 1 22 3V18A1 1 0 0 1 21 19H19V23H5V19H3A1 1 0 0 1 2 18V3A2 2 0 0 1 4 1Z\n        M7 3V4.5H17V3Z M5.5 7V15.5H18.5V7Z M7.5 19.5V23H9V19.5Z M11.25 19.5V23H12.75V19.5Z M15 19.5V23H16.5V19.5Z" }) }));
+}
+const CATEGORY_ICONS = {
+    // Bigger: this icon has an empty margin, the logos do not
+    discounts: SP_JSX.jsx(BiSolidOffer, { style: { fontSize: "1.15em", flexShrink: 0 } }),
+    steam: SP_JSX.jsx(FaSteam, {}),
+    itchio: SP_JSX.jsx(FaItchIo, {}),
+    gog: SP_JSX.jsx(SiGogdotcom, {}),
+    epic: SP_JSX.jsx(SiEpicgames, {}),
+    roms: SP_JSX.jsx(CartridgeIcon, {}),
+};
 function buildPanelCategories() {
     const byTitle = (a, b) => a.game.title.localeCompare(b.game.title);
     const unownedEntry = (g, key) => ({ key, game: g, installed: false });
@@ -2934,10 +2964,12 @@ function buildPanelCategories() {
     const categories = [];
     if (pluginConfig.showDiscounts) {
         const discounted = unownedSteam.filter(pg => getDiscount(steamIdOf(pg.game)));
-        categories.push({
-            id: "discounts", title: "Beherapendun jokoak", owned: [], unowned: discounted,
-            subtitle: discounted.length === 1 ? "Joko 1 beherapenarekin" : `${discounted.length} joko beherapenekin`,
-        });
+        // No block when nothing is discounted
+        if (discounted.length > 0)
+            categories.push({
+                id: "discounts", title: "Beherapendun jokoak", owned: [], unowned: discounted,
+                subtitle: discounted.length === 1 ? "Joko 1 beherapenarekin" : `${discounted.length} joko beherapenekin`,
+            });
     }
     const steamGames = Array.from(localizedGamesMap.values())
         .filter(g => ownedSteam.has(steamIdOf(g)))
@@ -3036,7 +3068,8 @@ function PanelGameRow({ pg, category }) {
 // ButtonItem takes no className: these style the button inside a wrapper.
 // A game's image is the button's whole background; when focused it shrinks
 // a little, so Steam's focus colour shows around it. The discounts block is
-// green until focused (then Steam's own focus look).
+// green until focused (then Steam's own focus look). The blocks' icons are
+// white, but take the text's dark colour on Steam's light focus background.
 // A function: the colours are declared further down the file.
 const panelCss = () => `
   .ez13-panel-game .DialogButton { padding: 0 !important; overflow: hidden; }
@@ -3049,6 +3082,8 @@ const panelCss = () => `
     top: 3px; left: 3px; width: calc(100% - 6px); height: calc(100% - 6px);
   }
   .ez13-panel-discounts .DialogButton:not(.gpfocus):not(:focus) { background: ${DISCOUNT_BG} !important; color: #fff !important; }
+  .ez13-panel-icon { display: flex; flex-shrink: 0; justify-content: center; width: 28px; font-size: 26px; }
+  .DialogButton:not(.gpfocus):not(:focus) .ez13-panel-icon { color: #fff; }
 `;
 // A library game's page in Steam (its badge opens the install popup there)
 function openGamePage(appId) {
@@ -3104,7 +3139,7 @@ function PanelCategoryView({ category, onBack }) {
         });
         return () => cancelAnimationFrame(r);
     }, [category.id]);
-    return (SP_JSX.jsx(DFL.PanelSection, { title: category.title, children: SP_JSX.jsxs("div", { ref: rootRef, children: [SP_JSX.jsx("style", { children: panelCss() }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onBack, children: "\u2190 Itzuli" }) }), empty && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: category.id === "discounts" ? "Ez dago beherapenik une honetan." : "Ez dago jokorik." }) })), category.id === "roms"
+    return (SP_JSX.jsx(DFL.PanelSection, { title: category.title, children: SP_JSX.jsxs("div", { ref: rootRef, children: [SP_JSX.jsx("style", { children: panelCss() }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onBack, children: "\u2190 Itzuli" }) }), empty && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Ez dago jokorik." }) })), category.id === "roms"
                     ? romsBySystem(category.owned).map(([system, roms], i) => (SP_JSX.jsxs(SP_REACT.Fragment, { children: [SP_JSX.jsx(PanelHeading, { text: SYSTEM_LABELS[system] ?? system, first: i === 0 }), roms.map(pg => SP_JSX.jsx(PanelRomRow, { pg: pg }, pg.key))] }, system)))
                     : category.owned.map(pg => SP_JSX.jsx(PanelGameRow, { pg: pg, category: category.id }, pg.key)), category.id !== "discounts" && category.unowned.length > 0 && (SP_JSX.jsx(PanelHeading, { text: "Erosi gabeak", first: category.owned.length === 0 })), category.unowned.map(pg => SP_JSX.jsx(PanelGameRow, { pg: pg, category: category.id }, pg.key))] }) }));
 }
@@ -3239,7 +3274,10 @@ function PanelScreens() {
             return;
         const r = requestAnimationFrame(() => {
             try {
-                blocksRef.current?.querySelector(`[data-ez13-cat="${id}"] .DialogButton`)?.focus();
+                const blocks = blocksRef.current;
+                // The block may be gone (no discounts left): then the first one
+                (blocks?.querySelector(`[data-ez13-cat="${id}"] .DialogButton`)
+                    ?? blocks?.querySelector(".DialogButton"))?.focus();
             }
             catch { }
         });
@@ -3303,7 +3341,7 @@ function PanelScreens() {
     if (category) {
         return SP_JSX.jsx(PanelCategoryView, { category: category, onBack: () => setOpenCategory(null) });
     }
-    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px", marginBottom: "12px" }, "flow-children": "horizontal", children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0 }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: analyzeGames, disabled: loading, style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }, children: loading ? (SP_JSX.jsx("span", { children: "Aztertzen..." })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [loaded ? SP_JSX.jsx(FaSync, {}) : SP_JSX.jsx(FaEye, {}), SP_JSX.jsx("span", { children: loaded ? "Berritu zerrenda" : "Aztertu jokoak" })] })) }) }), SP_JSX.jsx("div", { style: { flexShrink: 0, display: "flex" }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: () => setShowConfig(true), style: { minWidth: "unset", padding: "8px 12px", height: "100%" }, children: SP_JSX.jsx(FaCog, {}) }) })] })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), categories.length > 0 && SP_JSX.jsx("style", { children: panelCss() }), SP_JSX.jsx("div", { ref: blocksRef, children: categories.map(c => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { "data-ez13-cat": c.id, "data-ez13-key": `cat:${c.id}`, className: c.id === "discounts" ? "ez13-panel-discounts" : undefined, children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => setOpenCategory(c.id), children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px", textAlign: "left" }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: c.title }), SP_JSX.jsx("span", { style: { fontSize: "0.75em", opacity: c.id === "discounts" ? 0.85 : 0.6 }, children: c.subtitle })] }) }) }) }, c.id))) })] }));
+    return (SP_JSX.jsxs(DFL.PanelSection, { title: "Euskarazko jokoak", children: [SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Baliteke liburutegian instalatuta dituzun jokoek euskarazko itzulpena izatea." }), SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", gap: "6px", alignItems: "stretch", marginTop: "8px", marginBottom: "12px" }, "flow-children": "horizontal", children: [SP_JSX.jsx("div", { style: { flex: 1, minWidth: 0 }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: analyzeGames, disabled: loading, style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }, children: loading ? (SP_JSX.jsx("span", { children: "Aztertzen..." })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [loaded ? SP_JSX.jsx(FaSync, {}) : SP_JSX.jsx(FaEye, {}), SP_JSX.jsx("span", { children: loaded ? "Berritu zerrenda" : "Aztertu jokoak" })] })) }) }), SP_JSX.jsx("div", { style: { flexShrink: 0, display: "flex" }, children: SP_JSX.jsx(DFL.DialogButton, { onClick: () => setShowConfig(true), style: { minWidth: "unset", padding: "8px 12px", height: "100%" }, children: SP_JSX.jsx(FaCog, {}) }) })] })] }), error && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { color: "#ff6b6b", fontSize: "0.85em" }, children: error }) })), categories.length > 0 && SP_JSX.jsx("style", { children: panelCss() }), SP_JSX.jsx("div", { ref: blocksRef, children: categories.map(c => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { "data-ez13-cat": c.id, "data-ez13-key": `cat:${c.id}`, className: c.id === "discounts" ? "ez13-panel-discounts" : undefined, children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => setOpenCategory(c.id), children: SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: "12px", textAlign: "left" }, children: [SP_JSX.jsx("div", { className: "ez13-panel-icon", children: CATEGORY_ICONS[c.id] }), SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "2px", minWidth: 0 }, children: [SP_JSX.jsx("span", { style: { fontSize: "0.9em" }, children: c.title }), SP_JSX.jsx("span", { style: { fontSize: "0.75em", opacity: c.id === "discounts" ? 0.85 : 0.6 }, children: c.subtitle })] })] }) }) }) }, c.id))) })] }));
 }
 // --- Library section: "Euskaraz" tab ---
 let cachedTabAppGrid = undefined;

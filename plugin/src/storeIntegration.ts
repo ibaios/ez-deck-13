@@ -132,7 +132,7 @@ export class StoreIntegration {
     return this.isActive() ? [...this.games.values(), ...this.library] : [];
   }
 
-  /** Stores the program can have games from; empty when not active. */
+  /** Stores the proga1cd44ram can have games from; empty when not active. */
   getStores(): string[] {
     return this.isActive() ? this.stores : [];
   }

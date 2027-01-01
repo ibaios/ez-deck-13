@@ -25,7 +25,9 @@ import type { GamepadEvent } from "@decky/ui";
 import { call, definePlugin, routerHook, toaster } from "@decky/api";
 import { useState, useEffect, useRef, Fragment } from "react";
 import { ImEllo } from "react-icons/im";
-import { FaEye, FaSync, FaCog } from "react-icons/fa";
+import { FaEye, FaSync, FaCog, FaItchIo, FaSteam } from "react-icons/fa";
+import { BiSolidOffer } from "react-icons/bi";
+import { SiEpicgames, SiGogdotcom } from "react-icons/si";
 import { SteamLaunch, canLaunchViaSteam, launchViaSteam, endSteamLaunch, endAllSteamLaunches } from "./steamLaunch";
 import { SafeBoundary, guard, attempt, reportError, onSafetyChange, getDisabledFeatures, resetFeatures, isDisabled, FEATURE_LABELS } from "./safety";
 import { UpdateState, useUpdateState, runUpdate, startUpdater, stopUpdater, wakeUpdater, announceVersion } from "./updater";
@@ -2515,6 +2517,27 @@ const STORE_CATEGORIES: [PanelCategoryId, string][] = [
   ["epic", "EPIC-eko jokoak"],
 ];
 
+// A console cartridge: grip lines on top, the label, and the contacts below
+// (react-icons has none). The label and the gaps are holes in the shape.
+function CartridgeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" fillRule="evenodd">
+      <path d="M4 1H20A2 2 0 0 1 22 3V18A1 1 0 0 1 21 19H19V23H5V19H3A1 1 0 0 1 2 18V3A2 2 0 0 1 4 1Z
+        M7 3V4.5H17V3Z M5.5 7V15.5H18.5V7Z M7.5 19.5V23H9V19.5Z M11.25 19.5V23H12.75V19.5Z M15 19.5V23H16.5V19.5Z" />
+    </svg>
+  );
+}
+
+const CATEGORY_ICONS: Record<PanelCategoryId, React.ReactNode> = {
+  // Bigger: this icon has an empty margin, the logos do not
+  discounts: <BiSolidOffer style={{ fontSize: "1.15em", flexShrink: 0 }} />,
+  steam: <FaSteam />,
+  itchio: <FaItchIo />,
+  gog: <SiGogdotcom />,
+  epic: <SiEpicgames />,
+  roms: <CartridgeIcon />,
+};
+
 function buildPanelCategories(): PanelCategory[] {
   const byTitle = (a: PanelGame, b: PanelGame) => a.game.title.localeCompare(b.game.title);
   const unownedEntry = (g: LocalizedGame, key: string): PanelGame => ({ key, game: g, installed: false });
@@ -2525,7 +2548,8 @@ function buildPanelCategories(): PanelCategory[] {
 
   if (pluginConfig.showDiscounts) {
     const discounted = unownedSteam.filter(pg => getDiscount(steamIdOf(pg.game)));
-    categories.push({
+    // No block when nothing is discounted
+    if (discounted.length > 0) categories.push({
       id: "discounts", title: "Beherapendun jokoak", owned: [], unowned: discounted,
       subtitle: discounted.length === 1 ? "Joko 1 beherapenarekin" : `${discounted.length} joko beherapenekin`,
     });
@@ -2656,7 +2680,8 @@ function PanelGameRow({ pg, category }: { pg: PanelGame; category: PanelCategory
 // ButtonItem takes no className: these style the button inside a wrapper.
 // A game's image is the button's whole background; when focused it shrinks
 // a little, so Steam's focus colour shows around it. The discounts block is
-// green until focused (then Steam's own focus look).
+// green until focused (then Steam's own focus look). The blocks' icons are
+// white, but take the text's dark colour on Steam's light focus background.
 // A function: the colours are declared further down the file.
 const panelCss = () => `
   .ez13-panel-game .DialogButton { padding: 0 !important; overflow: hidden; }
@@ -2669,6 +2694,8 @@ const panelCss = () => `
     top: 3px; left: 3px; width: calc(100% - 6px); height: calc(100% - 6px);
   }
   .ez13-panel-discounts .DialogButton:not(.gpfocus):not(:focus) { background: ${DISCOUNT_BG} !important; color: #fff !important; }
+  .ez13-panel-icon { display: flex; flex-shrink: 0; justify-content: center; width: 28px; font-size: 26px; }
+  .DialogButton:not(.gpfocus):not(:focus) .ez13-panel-icon { color: #fff; }
 `;
 
 // A library game's page in Steam (its badge opens the install popup there)
@@ -2767,7 +2794,7 @@ function PanelCategoryView({ category, onBack }: { category: PanelCategory; onBa
         {empty && (
           <PanelSectionRow>
             <div style={{ opacity: 0.7, fontSize: "0.85em" }}>
-              {category.id === "discounts" ? "Ez dago beherapenik une honetan." : "Ez dago jokorik."}
+              Ez dago jokorik.
             </div>
           </PanelSectionRow>
         )}
@@ -2922,7 +2949,12 @@ function PanelScreens() {
     const id = lastCategory.current;
     if (!id) return;
     const r = requestAnimationFrame(() => {
-      try { blocksRef.current?.querySelector<HTMLElement>(`[data-ez13-cat="${id}"] .DialogButton`)?.focus(); } catch {}
+      try {
+        const blocks = blocksRef.current;
+        // The block may be gone (no discounts left): then the first one
+        (blocks?.querySelector<HTMLElement>(`[data-ez13-cat="${id}"] .DialogButton`)
+          ?? blocks?.querySelector<HTMLElement>(".DialogButton"))?.focus();
+      } catch {}
     });
     return () => cancelAnimationFrame(r);
   }, [openCategory]);
@@ -3037,9 +3069,12 @@ function PanelScreens() {
           <PanelSectionRow key={c.id}>
             <div data-ez13-cat={c.id} data-ez13-key={`cat:${c.id}`} className={c.id === "discounts" ? "ez13-panel-discounts" : undefined}>
               <ButtonItem layout="below" onClick={() => setOpenCategory(c.id)}>
-                <div style={{ display: "flex", flexDirection: "column", gap: "2px", textAlign: "left" }}>
-                  <span style={{ fontSize: "0.9em" }}>{c.title}</span>
-                  <span style={{ fontSize: "0.75em", opacity: c.id === "discounts" ? 0.85 : 0.6 }}>{c.subtitle}</span>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", textAlign: "left" }}>
+                  <div className="ez13-panel-icon">{CATEGORY_ICONS[c.id]}</div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "2px", minWidth: 0 }}>
+                    <span style={{ fontSize: "0.9em" }}>{c.title}</span>
+                    <span style={{ fontSize: "0.75em", opacity: c.id === "discounts" ? 0.85 : 0.6 }}>{c.subtitle}</span>
+                  </div>
                 </div>
               </ButtonItem>
             </div>

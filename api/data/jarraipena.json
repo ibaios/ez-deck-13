@@ -82,7 +82,7 @@
         "scriptGenerator": false,
         "ezDeckInstaller": true,
         "testedSteamDeck": true,
-        "notes": "DroidDeckean fitxategiak ondo kopiatzen dira, baina ez dabil."
+        "notes": "DroidDeckean fitxategiak ondo kopiatzen dira, baina itzulpena ez da agertzen jokoan."
     },
     "steam:1244460": {
         "title": "Jurassic World Evolution 2",
@@ -115,7 +115,7 @@
         "testedSteamDeck": true,
         "testedDroidDeck": true,
         "scriptGenerator": true,
-        "notes": "Instalatzaile bat sortu dut, bere garaian ere Landerrek eskatuta nik sortu nuen, eta orain script berriarekin hobetuta. Nire zerbitzarian dago oraingoz, baina GEra pasa beharko litzateke.",
+        "notes": "Instalatzaile bat sortu dut, bere garaian ere Landerrek eskatuta nik sortu nuen, eta orain script berriarekin hobetuta. Nire zerbitzarian dago oraingoz, baina GEra pasa beharko litzateke. EMIPa GEn dago.",
         "maintainer": "erauntsia"
     },
     "steam:1390350": {
@@ -130,7 +130,8 @@
         "title": "The Plucky Squire",
         "maintainer": "translator",
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "testedDroidDeck": true
     },
     "steam:1841240": {
         "title": "FOUNTAINS",
@@ -212,7 +213,8 @@
         "title": "Darkwood",
         "unityEngine": true,
         "scriptGenerator": true,
-        "notes": "resources.assets oso bat dago deskargatzeko, baina EMIP bat lortu beharko litzateke (arinagoa eta arazo legalak + teknikoak ekiditeko)"
+        "notes": "resources.assets oso bat dago deskargatzeko, baina EMIP bat lortu beharko litzateke (arinagoa eta arazo legalak + teknikoak ekiditeko)",
+        "maintainer": "translator"
     },
     "steam:282140": {
         "title": "SOMA",
@@ -237,7 +239,8 @@
         "title": "Titan Souls",
         "maintainer": "translator",
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "testedDroidDeck": true
     },
     "steam:304430": {
         "title": "INSIDE",
@@ -282,13 +285,16 @@
     },
     "steam:413150": {
         "title": "Stardew Valley",
-        "notes": "Ez dakit nola automatizatu daitekeen. SMAPI izeneko software batekin instalatu behar da mod-a, beste gauza batzuen artean."
+        "notes": "Ez dakit nola automatizatu daitekeen. SMAPI izeneko software batekin instalatu behar da mod-a, beste gauza batzuen artean.",
+        "maintainer": "translator"
     },
     "steam:418240": {
         "title": "Shadow Tactics: Blades of the Shogun",
-        "notes": "Nik sortu nuen instalatzaile zaharra, Tfek eskatuta. Berria sortu eta oraingoa dagoen lekura (Tferen bloga) / GE zerbitzarira igo behar da. Gainera, argitu beharko da, bere garaian 2 emip desberdin zituelako: Steamerako eta GOGerako. Hori beharrezkoa da?",
+        "notes": "Nik sortu nuen instalatzaile zaharra, Tfek eskatuta. Berria sortu eta oraingoa dagoen lekura (Tferen bloga) / GE zerbitzarira igo behar da. Denda bakoitzerako emip desberdin bat dago (EPICerako Steamekoa jarri dut), bertsio ezberdinak direlako.",
         "unityEngine": true,
-        "scriptGenerator": true
+        "scriptGenerator": true,
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
     },
     "steam:435400": {
         "title": "Hidden Folks",
@@ -305,7 +311,7 @@
     "steam:448510": {
         "title": "Overcooked",
         "maintainer": "erauntsia",
-        "notes": "Nik sortu nuen instalatzaile zaharra, Landerrek eskatuta. Berria sortu dut, GEren zerbitzarira igo behar da.",
+        "notes": "Nik sortu nuen instalatzaile zaharra, Landerrek eskatuta. Berria sortu dut, GEren zerbitzarira igo behar da. EMIPa GEn dago.",
         "testedSteamDeck": true,
         "ezDeckInstaller": true,
         "unityEngine": true,
@@ -365,7 +371,8 @@
     "steam:753640": {
         "title": "Outer Wilds",
         "notes": "Outer Wilds Mod Manager erabiltzen du (https://outerwildsmods.com/mod-manager/). Ez dakit hau automatizatzeko modurik dagoen.",
-        "translator": "Eztainu"
+        "translator": "Eztainu",
+        "maintainer": "translator"
     },
     "steam:837470": {
         "title": "Untitled Goose Game",
@@ -394,7 +401,7 @@
     "steam:905340": {
         "title": "Heave Ho",
         "maintainer": "erauntsia",
-        "notes": "Nik sortu nuen instalatzaile zaharra, Landerrek eskatuta. Berria sortu dut eta nire webera igo. Badabil, GEren zerbitzarira igo behar da.",
+        "notes": "Nik sortu nuen instalatzaile zaharra, Landerrek eskatuta. Berria sortu dut eta nire webera igo. Badabil, GEren zerbitzarira igo behar da.  EMIPa GEn dago.",
         "ezDeckInstaller": true,
         "testedSteamDeck": true
     },
