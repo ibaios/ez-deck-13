@@ -28,7 +28,9 @@ function cleanGame(g: any): any | null {
     ...g,
     storeIds,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    installers: Array.isArray(g.installers) ? g.installers.filter((i: any) => typeof i?.url === "string") : [],
+    installers: Array.isArray(g.installers) ? g.installers.filter((i: any) => typeof i?.url === "string")
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .map((i: any) => ({ ...i, altUrl: typeof i.altUrl === "string" ? i.altUrl : undefined })) : [],
     lastUpdated: typeof g.lastUpdated === "string" ? g.lastUpdated : "",
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

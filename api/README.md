@@ -113,7 +113,7 @@ The `data/all-games.json` file contains an array of game objects with the follow
 - `steamId` (string, deprecated): not stored; the API copies it from `storeIds.steam` for older plugin versions. Old entries with only `steamId` are served with it as `storeIds.steam`.
 - `title` (string): Game title
 - `installerUrl` (string): URL to the localization installer
-- `installers` (array): `[{type, label, description, url, checksum, command, postInstallInstructions, platforms, byteOrder}]`. `type`:
+- `installers` (array): `[{type, label, description, url, checksum, command, postInstallInstructions, platforms, byteOrder, altUrl}]`. `type`:
   - `shell`: the plugin downloads `url` and runs `command` in its folder; `$(gamedir)` is replaced by the game's install folder (for the Linux version of a GOG game, its `game` subfolder, where the game's files are; plugins up to 0.7.0 send the install folder itself), and `$(store)` by the store the game was bought in (`steam`, `gog`, `itchio` or `epic`: Steam for Steam games, the game's store for Unifideck and Heroic shortcuts; the install fails for other games). Plugins before 0.6.3 don't replace `$(store)`.
   - `app`: the downloaded file itself is run (`.exe` through Proton); `command` is ignored.
   - `patch` (console ROM games only): `url` is an IPS or BPS patch, with any file name. When RetroArch can apply it at launch (a core that loads the ROM into memory: snes9x, mesen, mgba, gambatte…), the plugin puts it next to the ROM with the ROM's name (soft patching); otherwise it patches the ROM, also inside a .zip/.7z (downloading 7-Zip when needed), and keeps the original as `<ROM>.ez13-orig` for uninstalling. No `command` or `platforms`.
@@ -123,6 +123,8 @@ The `data/all-games.json` file contains an array of game objects with the follow
     - N64: BPS recommended. `byteOrder` (`z64`, `v64` or `n64`; missing means `z64`) is the byte order of the ROM the patch was made from. If the user's ROM is in another order, the plugin converts it to that order, patches it and converts it back (always patching the ROM, not soft-patching); plugins up to 0.6.1 ignore `byteOrder`.
     - GB, GBC, GBA, Mega Drive, NDS: BPS (an IPS can't reach past 16 MB).
     - Master System, Game Gear: IPS or BPS, made from the No-Intro ROM (no header; ROMs are at most 4 MB, well within IPS's 16 MB). Copier dumps with a 512-byte header are not recognised. A Game Gear game and its Master System version are different dumps: each needs its own ROM entry and patch.
+
+  `altUrl` (optional, all types): a mirror of `url` with the same file, so `checksum` covers both (the admin page refuses to save if they differ). The plugin downloads it when `url` fails (HTTP or network error, or no data for 30 seconds), and saves it with `url`'s file name, which is the one `command` uses. Plugins up to 0.8.1 ignore it.
 
   `platforms` (shell/app): where the installer runs (`linux-x64`, `linux-arm64`, `windows-x64`); missing means both Linux. Scripts may still use `$(rompath)` (the ROM file's full path) for ROM games, but the admin page only offers patches for them.
 - `instructions` (string): Installation instructions

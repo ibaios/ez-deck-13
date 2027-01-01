@@ -3,7 +3,8 @@
         "title": "Metroid - Zero Mission",
         "ezDeckInstaller": true,
         "testedSteamDeck": true,
-        "notes": "IPS adabakia dago, eta horrekin nahikoa da, badabil. BPS adabakia gomendagarria da, ROMaren bertsio ona daukala egiaztatzeko."
+        "notes": "IPS adabakia dago, eta horrekin nahikoa da, badabil. BPS adabakia gomendagarria da, ROMaren bertsio ona daukala egiaztatzeko.",
+        "maintainer": "erauntsia"
     },
     "mastersystem:17a40e29": {
         "title": "Alex Kidd in Miracle World",
@@ -22,7 +23,8 @@
         "title": "Super Mario 64",
         "notes": "Jatorrian xdelta adabakia dauka, baina soft-patch erabiltzeko etab. BPS gomendatzen da. BPS adabakia sortu dut, nahiz eta dokumentazioan n64 bertsioa eskatzen den, eta errealitatean v64 (byte-swapped) rom bat eskatzen duen. Deckyko pluginarekin hau ez da arazoa hemendik aurrera. GEren zerbitzarira mugitu beharko litzateke.",
         "testedSteamDeck": true,
-        "ezDeckInstaller": true
+        "ezDeckInstaller": true,
+        "maintainer": "erauntsia"
     },
     "nds:435f6bad": {
         "title": "Dementium II",
@@ -67,7 +69,8 @@
         "title": "Super Mario World",
         "notes": "GEko estekan konprimatutako fitxategi bat dago. IPSa atera eta nire webera igo dut, baina GEren zerbitzarira igo beharko litzateke IPSa bakarrik (Lunar ez da behar)",
         "ezDeckInstaller": true,
-        "testedSteamDeck": true
+        "testedSteamDeck": true,
+        "maintainer": "erauntsia"
     },
     "steam:1055540": {
         "title": "A Short Hike",
@@ -179,12 +182,14 @@
     "steam:2379780": {
         "title": "Balatro",
         "scriptGenerator": false,
-        "notes": "Ez da nahikoa fitxategiak kopiatzea, script arruntarekin ezingo litzateke egin, baina nahiko erraz egin daiteke beste script bat."
+        "notes": "Ez da nahikoa fitxategiak kopiatzea, script arruntarekin ezingo litzateke egin, baina nahiko erraz egin daiteke beste script bat.",
+        "translator": "Asier Aranzasti"
     },
     "steam:242680": {
         "title": "Nuclear Throne",
         "scriptGenerator": true,
-        "notes": "Fitxategi batzuk kopiatzea da egin behar den bakarra. Script sortzailea erabil daiteke."
+        "notes": "Fitxategi batzuk kopiatzea da egin behar den bakarra. Script sortzailea erabil daiteke.",
+        "maintainer": "erauntsia"
     },
     "steam:250900": {
         "title": "The Binding of Isaac: Rebirth",
@@ -213,7 +218,7 @@
         "title": "Darkwood",
         "unityEngine": true,
         "scriptGenerator": true,
-        "notes": "resources.assets oso bat dago deskargatzeko, baina EMIP bat lortu beharko litzateke (arinagoa eta arazo legalak + teknikoak ekiditeko)",
+        "notes": "resources.assets oso bat dago deskargatzeko, baina EMIP bat lortu beharko litzateke (arinagoa eta arazo legalak + teknikoak ekiditeko). Ez dago arazorik Emip bat sortzeko.",
         "maintainer": "translator"
     },
     "steam:282140": {
@@ -232,8 +237,12 @@
     },
     "steam:287980": {
         "title": "Mini Metro",
-        "notes": ".exe bat dago, jokoaren karpeta esanda instalazioa osatzen duena. Ez dut lortu funtzionaraztea, baina seguruenik EMIP batekin ibiliko da, Unityko jokoa delako. Eta script sortzailea erabili ahalko da, hala bada.",
-        "unityEngine": true
+        "notes": ".exe bat dago, jokoaren karpeta esanda instalazioa osatzen duena. (Ez dago, agian momentuko arazo bat da)\nNik lagundu nion Bingeni instalatzailearekin, eta badaukat bere garaiko EMIPa, azken bertsioarekin ez zebilen, eta eguneratu dut. Nik daukadana azken bertsioa den egiaztatu beharko dut, eta GEra igo beharko dira EMIPa eta instalatzeailea, baina badabil.",
+        "unityEngine": true,
+        "maintainer": "erauntsia",
+        "scriptGenerator": true,
+        "ezDeckInstaller": true,
+        "testedSteamDeck": true
     },
     "steam:297130": {
         "title": "Titan Souls",
@@ -261,7 +270,8 @@
     },
     "steam:341800": {
         "title": "Keep Talking and Nobody Explodes",
-        "notes": "Gauza dexente daude: alde batetik, fitxategi bat kopiatu behar da, script sortzailearekin egin ahalko litzatekeena. Baina beste alde batetik, Steam Workshopeko mod bat instalatu behar da (ez dakit hau automatizatu daitekeen), eta gero eskuliburuaren PDFa deskargatu - Hau argibideetan joan daiteke."
+        "notes": "Gauza dexente daude: alde batetik, fitxategi bat kopiatu behar da, script sortzailearekin egin ahalko litzatekeena. Baina beste alde batetik, Steam Workshopeko mod bat instalatu behar da (ez dakit hau automatizatu daitekeen), eta gero eskuliburuaren PDFa deskargatu - Hau argibideetan joan daiteke.",
+        "maintainer": "erauntsia"
     },
     "steam:367520": {
         "title": "Hollow Knight",
@@ -285,7 +295,7 @@
     },
     "steam:413150": {
         "title": "Stardew Valley",
-        "notes": "Ez dakit nola automatizatu daitekeen. SMAPI izeneko software batekin instalatu behar da mod-a, beste gauza batzuen artean.",
+        "notes": "Ez dakit nola automatizatu daitekeen. SMAPI izeneko software batekin instalatu behar da mod-a, beste gauza batzuen artean. Itzulpena erraz mantendu ahal izateko SMAPI + Content Patcher erabili behar da. Instalatzaile batean sar daitezke, hauen lizentziak ez du eragozten, baina bada pausu bat erabiltzaileak egin behar duena (automatikoki egin liteke baina segurtasunagatik hobe erabiltzaileak egitea)",
         "maintainer": "translator"
     },
     "steam:418240": {
@@ -301,7 +311,8 @@
         "maintainer": "translator",
         "ezDeckInstaller": true,
         "testedSteamDeck": true,
-        "notes": "DroidDeckean ondo instalatu da itzulpena, baina nire mugikorrak ezin du martxan jarri."
+        "notes": "DroidDeckean ondo instalatu da itzulpena, baina nire mugikorrak ezin du martxan jarri.",
+        "testedDroidDeck": true
     },
     "steam:447150": {
         "title": "APE OUT",
@@ -370,7 +381,7 @@
     },
     "steam:753640": {
         "title": "Outer Wilds",
-        "notes": "Outer Wilds Mod Manager erabiltzen du (https://outerwildsmods.com/mod-manager/). Ez dakit hau automatizatzeko modurik dagoen.",
+        "notes": "Outer Wilds Mod Manager erabiltzen du (https://outerwildsmods.com/mod-manager/). Ez dakit hau automatizatzeko modurik dagoen.\nEmip fitxategiak instalatzen dituen instalatzailea sortu daiteke.",
         "translator": "Eztainu",
         "maintainer": "translator"
     },

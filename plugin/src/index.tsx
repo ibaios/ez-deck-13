@@ -51,6 +51,8 @@ interface Installer {
   label: string;
   description: string;
   url: string;
+  /** Mirror with the same file, tried when `url` can't be downloaded */
+  altUrl?: string;
   /** SHA-256 (hex) of the file at `url`; empty/missing on old entries */
   checksum?: string;
   /** Only used by "shell" installers; "app" installers run the downloaded file, "patch" ones apply it */
@@ -1081,6 +1083,42 @@ async function installRomPatch(steamId: string, gameId: string, installer: Insta
   setInstallProgress(steamId, { phase: 'done', liveOutput: log, result: { success: true, postInstallInstructions: installer.postInstallInstructions } });
 }
 
+type DownloadResult = { ok: true; path: string; sha256: string } | { ok: false; error: string };
+
+/** Download an installer, showing the progress. Gives up if no data arrives
+ *  for `stallSeconds`. Null if the user cancelled the install. */
+async function downloadInstaller(steamId: string, url: string, filename: string, stallSeconds: number): Promise<DownloadResult | null> {
+  setInstallProgress(steamId, { phase: 'downloading' });
+  const cacheBustedUrl = `${url}${url.includes('?') ? '&' : '?'}_t=${Date.now()}`;
+  // The backend downloads straight to disk (large .exe files can't go through the frontend)
+  const start = await withTimeout(
+    call<[string, string], { ok: boolean; job_id?: string; error?: string }>("start_download", cacheBustedUrl, filename),
+    30000, "DESKARGA backend (main.py)");
+  if (checkCancelled(steamId)) { if (start.job_id) call<[string], { ok: boolean }>("cancel_job", start.job_id).catch(() => {}); return null; }
+  if (!start.ok) return { ok: false, error: start.error ?? "Errore ezezaguna" };
+  const jobId = start.job_id!;
+  setInstallProgress(steamId, { phase: 'downloading', jobId });
+
+  type DlStatus = { ok: boolean; done?: boolean; success?: boolean; bytes?: number; total?: number | null; path?: string; sha256?: string; error?: string };
+  let lastBytes = 0, lastChange = Date.now();
+  while (true) {
+    await new Promise<void>(r => setTimeout(r, 500));
+    if (checkCancelled(steamId)) return null; // cancelInstall already cancelled the job
+    const dl = await withTimeout(call<[string], DlStatus>("get_download_status", jobId), 30000, "DESKARGA backend (main.py)");
+    if (checkCancelled(steamId)) return null;
+    if (!dl.ok || dl.done) {
+      return dl.ok && dl.success ? { ok: true, path: dl.path!, sha256: dl.sha256 ?? '' } : { ok: false, error: dl.error ?? "Errore ezezaguna" };
+    }
+    const bytes = dl.bytes ?? 0;
+    if (bytes !== lastBytes) { lastBytes = bytes; lastChange = Date.now(); }
+    else if (Date.now() - lastChange > stallSeconds * 1000) {
+      call<[string], { ok: boolean }>("cancel_job", jobId).catch(() => {});
+      return { ok: false, error: `Deskarga geldituta dago ${stallSeconds} segundoz` };
+    }
+    setInstallProgress(steamId, { phase: 'downloading', jobId, downloaded: { bytes, total: dl.total ?? null } });
+  }
+}
+
 async function startInstaller(installer: Installer, steamId: string, gameId: string): Promise<void> {
   const current = installProgress.get(steamId);
   if (current && current.phase !== 'done') return; // already in progress
@@ -1089,52 +1127,32 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
   let isProton = false;
   setInstallProgress(steamId, { phase: 'downloading' });
   try {
+    const altUrl = installer.altUrl?.trim();
+    const urls = altUrl ? [installer.url, altUrl] : [installer.url];
+    // The main URL's name for the alternative too: the command uses it
     const filename = (installer.url.split("?")[0].split("/").pop() || "installer.sh");
     const expected = (installer.checksum ?? '').trim().toLowerCase();
     let localPath: string;
 
     // Download (again, if the user asks to retry after a checksum mismatch)
     while (true) {
-      setInstallProgress(steamId, { phase: 'downloading' });
-      const cacheBustedUrl = `${installer.url}${installer.url.includes('?') ? '&' : '?'}_t=${Date.now()}`;
-      // The backend downloads straight to disk (large .exe files can't go through the frontend)
-      const start = await withTimeout(
-        call<[string, string], { ok: boolean; job_id?: string; error?: string }>("start_download", cacheBustedUrl, filename),
-        30000, "DESKARGA backend (main.py)");
-      if (checkCancelled(steamId)) { if (start.job_id) call<[string], { ok: boolean }>("cancel_job", start.job_id).catch(() => {}); return; }
-      if (!start.ok) {
-        setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[DESKARGA] ${start.error}\nURL: ${installer.url}` } });
+      let dl: DownloadResult | null = null;
+      const errors: string[] = [];
+      for (const [i, url] of urls.entries()) {
+        // Don't wait long for a server that doesn't answer if there is another one to try
+        dl = await downloadInstaller(steamId, url, filename, i < urls.length - 1 ? 30 : 120);
+        if (!dl) return; // cancelled
+        if (dl.ok) break;
+        errors.push(`[DESKARGA] ${dl.error}\nURL: ${url}`);
+      }
+      if (!dl?.ok) {
+        setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: errors.join('\n\n') } });
         return;
       }
-      const dlJob = start.job_id!;
-      setInstallProgress(steamId, { phase: 'downloading', jobId: dlJob });
-
-      type DlStatus = { ok: boolean; done?: boolean; success?: boolean; bytes?: number; total?: number | null; path?: string; sha256?: string; error?: string };
-      let dl: DlStatus;
-      let lastBytes = -1, lastChange = Date.now();
-      while (true) {
-        await new Promise<void>(r => setTimeout(r, 500));
-        if (checkCancelled(steamId)) return; // cancelInstall already cancelled the job
-        dl = await withTimeout(call<[string], DlStatus>("get_download_status", dlJob), 30000, "DESKARGA backend (main.py)");
-        if (checkCancelled(steamId)) return;
-        if (!dl.ok || dl.done) break;
-        const bytes = dl.bytes ?? 0;
-        if (bytes !== lastBytes) { lastBytes = bytes; lastChange = Date.now(); }
-        else if (Date.now() - lastChange > 120000) {
-          call<[string], { ok: boolean }>("cancel_job", dlJob).catch(() => {});
-          dl = { ok: true, done: true, success: false, error: "Deskarga geldituta dago 2 minutuz" };
-          break;
-        }
-        setInstallProgress(steamId, { phase: 'downloading', jobId: dlJob, downloaded: { bytes, total: dl.total ?? null } });
-      }
-      if (!dl.ok || !dl.success) {
-        setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[DESKARGA] ${dl.error}\nURL: ${installer.url}` } });
-        return;
-      }
-      localPath = dl.path!;
+      localPath = dl.path;
 
       // No checksum in the API (old entry): nothing to verify
-      const actual = (dl.sha256 ?? '').toLowerCase();
+      const actual = dl.sha256.toLowerCase();
       if (!expected || actual === expected) break;
 
       setInstallProgress(steamId, { phase: 'checksum', checksum: { expected, actual } });

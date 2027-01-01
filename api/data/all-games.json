@@ -130,7 +130,8 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://raw.githubusercontent.com/ibaios/Itzulpenak/refs/heads/master/Death's%20Door/Instalatzailea/deaths-door-eu.sh"
             },
             {
                 "type": "shell",
@@ -143,10 +144,11 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://raw.githubusercontent.com/ibaios/Itzulpenak/refs/heads/master/Death's%20Door/Instalatzailea/deaths-door-eu.sh"
             }
         ],
-        "lastUpdated": "2026-12-30",
+        "lastUpdated": "2027-01-01",
         "id": "steam:894020"
     },
     {
@@ -2032,7 +2034,6 @@
         "lastUpdated": "2026-12-01"
     },
     {
-        "id": "steam:287980",
         "storeIds": {
             "steam": "287980",
             "gog": "1434554947",
@@ -2043,9 +2044,24 @@
         "dlc": false,
         "demo": false,
         "author": "Bingen Galartza Iparragirre, Lander Unzueta",
-        "instructions": "Euskaratzearen instalatzailea 'Fitxategiak' ataletik deskargatu beharra dago. Instalazioa sinplea da: jokoaren \"Mini Metro_Data\" karpeta non dagoen adierazi beharko diozue, programak bakarrik aurkitzen ez badu.\nEuskaratzea instalatuta, Mini Metroren hizkuntza aukeretan \"Euskara\" azalduko da.\n\nInformazio gehiago: https://gamerauntsia.eus/itzulpenak/proiektuak/mini-metro",
-        "installers": [],
-        "lastUpdated": "2026-12-01"
+        "instructions": "",
+        "installers": [
+            {
+                "type": "shell",
+                "label": "Instalatu ingelesa ordezkatuta",
+                "description": "Ordezkatu ingelesezko bertsioa.",
+                "url": "https://ibaios.eus/itzulpenak/besteenak/minimetro/mini-metro-eu.sh",
+                "checksum": "42ba19d25192c01bd35b20353cf036758da5645b2bd995b1df8312d9278b0b3b",
+                "command": "./mini-metro-eu.sh $(store) $(gamedir)",
+                "postInstallInstructions": "Itzulpena instalatu da. Gozatu!",
+                "platforms": [
+                    "linux-x64",
+                    "linux-arm64"
+                ]
+            }
+        ],
+        "lastUpdated": "2027-01-01",
+        "id": "steam:287980"
     },
     {
         "id": "steam:3041440",

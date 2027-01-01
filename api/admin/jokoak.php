@@ -184,6 +184,12 @@ function is_rom_game($g) {
     return (bool)game_roms($g);
 }
 
+// URL from the JSON → HTML: a link if it's http(s)
+function url_html($url) {
+    $text = htmlspecialchars($url);
+    return preg_match('#^https?://#i', $url) ? "<a href=\"$text\" target=\"_blank\" rel=\"noopener\">$text</a>" : $text;
+}
+
 // Plain text from the JSON → HTML, keeping its line breaks
 function text_html($text) {
     return nl2br(htmlspecialchars(trim((string)$text)));
@@ -297,31 +303,57 @@ function collect_store_ids($previous = []) {
 
 // URLs whose checksum could not be computed during this request.
 $checksumErrors = [];
+// Alternative URLs ("altUrl") whose file is not the same as the main URL's.
+$altUrlErrors = [];
+
+// Why the installers can't be saved, or null if they can.
+function installers_error() {
+    global $checksumErrors, $altUrlErrors;
+    if ($checksumErrors) {
+        return "Ezin izan da fitxategia deskargatu checksum-a kalkulatzeko: " . implode(', ', array_keys($checksumErrors));
+    }
+    if ($altUrlErrors) {
+        return "Ordezko URLko fitxategia ez da URL nagusiko fitxategiaren berdina: " . implode(', ', array_keys($altUrlErrors));
+    }
+    return null;
+}
+
+// Checksum of an installer's file ('' if it has no URL or on failure). $altUrl, a
+// mirror used by the plugin when $url fails, must have the same file. Errors go to
+// $checksumErrors and $altUrlErrors. $cache: url => SHA-256 (null: failed), because
+// several installers often share the same URL.
+function installer_checksum($url, $altUrl, &$cache) {
+    global $checksumErrors, $altUrlErrors;
+    foreach ([$url, $altUrl] as $u) {
+        if ($u === '') continue;
+        if (!array_key_exists($u, $cache)) $cache[$u] = compute_checksum($u);
+        if ($cache[$u] === null) $checksumErrors[$u] = true;
+    }
+    $checksum = $cache[$url] ?? '';
+    $altChecksum = $cache[$altUrl] ?? '';
+    if ($checksum !== '' && $altChecksum !== '' && $checksum !== $altChecksum) $altUrlErrors[$altUrl] = true;
+    return $checksum;
+}
 
 // Installer types: PC games run a script ("shell") or a program ("app");
 // console ROM games get a patch (IPS/BPS) the plugin applies to the ROM.
 // N64 patches also say which byte order they were made from (byteOrder).
 function collect_installers($kind) {
-    global $checksumErrors;
     $romSystem = (string)($_POST['rom']['system'] ?? '');
     $raw = $_POST['installers'] ?? [];
     if (!is_array($raw)) return [];
     $installers = [];
-    $cache = []; // several installers often share the same URL
+    $cache = [];
     foreach ($raw as $inst) {
         if (!is_array($inst)) continue;
-        // Skip blank installers (no label and no url)
-        if (trim($inst['label'] ?? '') === '' && trim($inst['url'] ?? '') === '') continue;
         $url = trim($inst['url'] ?? '');
-        $checksum = '';
-        if ($url !== '') {
-            if (!array_key_exists($url, $cache)) $cache[$url] = compute_checksum($url);
-            if ($cache[$url] === null) {
-                $checksumErrors[$url] = true;
-            } else {
-                $checksum = $cache[$url];
-            }
-        }
+        $altUrl = trim($inst['altUrl'] ?? '');
+        if ($url === '') $url = $altUrl; // only the alternative was given: it's the main one
+        if ($altUrl === $url) $altUrl = '';
+        // Skip blank installers (no label and no url)
+        if (trim($inst['label'] ?? '') === '' && $url === '') continue;
+        $checksum = installer_checksum($url, $altUrl, $cache);
+        $alt = $altUrl !== '' ? ['altUrl' => $altUrl] : []; // stored only when there is one
         if ($kind === 'rom') {
             $installers[] = [
                 'type'                   => 'patch',
@@ -330,7 +362,7 @@ function collect_installers($kind) {
                 'url'                    => $url,
                 'checksum'               => $checksum,
                 'postInstallInstructions'=> trim($inst['postInstallInstructions'] ?? ''),
-            ];
+            ] + $alt;
             if ($romSystem === 'n64') {
                 $order = (string)($inst['byteOrder'] ?? '');
                 $installers[count($installers) - 1]['byteOrder'] = in_array($order, N64_BYTE_ORDERS, true) ? $order : 'z64';
@@ -348,7 +380,7 @@ function collect_installers($kind) {
             'postInstallInstructions'=> trim($inst['postInstallInstructions'] ?? ''),
             'platforms'              => array_values(array_intersect(array_keys($GLOBALS['PLATFORMS']),
                                             is_array($inst['platforms'] ?? null) ? $inst['platforms'] : [])),
-        ];
+        ] + $alt;
     }
     return $installers;
 }
@@ -371,12 +403,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // The list's update button: today's date and new checksums; the rest stays the same
         @set_time_limit(0); // downloading installers to checksum them can take a while
         $id = (string)($_POST['id'] ?? '');
-        $checksums = []; // url => SHA-256; several installers often share the same URL
+        $checksums = []; // url => SHA-256
         foreach (game_with_id($games, $id)['installers'] ?? [] as $inst) {
-            $url = trim($inst['url'] ?? '');
-            if ($url === '' || array_key_exists($url, $checksums)) continue;
-            $checksums[$url] = compute_checksum($url);
-            if ($checksums[$url] === null) $checksumErrors[$url] = true;
+            installer_checksum(trim($inst['url'] ?? ''), trim($inst['altUrl'] ?? ''), $checksums);
         }
 
         // Read the file again: it may have been saved while the installers were downloading
@@ -399,9 +428,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($title === null) {
             $error = "Ez da eguneratu. Ez da jokoa aurkitu (id: $id).";
-        } elseif ($checksumErrors) {
-            $error = "Ez da eguneratu: $title. Ezin izan da fitxategia deskargatu checksum-a kalkulatzeko: "
-                   . implode(', ', array_keys($checksumErrors));
+        } elseif (installers_error() !== null) {
+            $error = "Ez da eguneratu: $title. " . installers_error();
         } elseif (save_games($games) === false) {
             $error = "Ez da eguneratu: $title. Ezin izan da fitxategia gorde.";
         } else {
@@ -456,16 +484,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'lastUpdated' => trim($_POST['lastUpdated'] ?? date('Y-m-d')),
         ];
 
+        $installersError = installers_error();
         $sameId = $gameId !== null ? game_with_id($games, $gameId, $updId) : null;
 
-        if ($idError || $checksumErrors || $sameId) {
+        if ($idError || $installersError || $sameId) {
             // Do not save: re-render the form with the submitted data and the error.
             $error = $idError
                 ? "Ez da gorde. $idError"
                 : ($sameId
                     ? "Ez da gorde. Badago $gameId IDa duen beste joko bat fitxategi honetan: " . ($sameId['title'] ?? '') . "."
-                    : "Ez da gorde. Ezin izan da fitxategia deskargatu checksum-a kalkulatzeko: "
-                      . implode(', ', array_keys($checksumErrors)));
+                    : "Ez da gorde. $installersError");
             $failedGame = $game;
             $failedKind = $kind;
             if ($action === 'update') $failedGame['id'] = $updId;
@@ -485,7 +513,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 : "Jokoa eguneratuta. IDa aldatu da ($updId → $gameId): deskargak zerotik kontatuko dira.";
         }
 
-        if (!$idError && !$checksumErrors && !$sameId) {
+        if (!$idError && !$installersError && !$sameId) {
             save_games($games);
             header('Location: jokoak.php?source=' . $sourceIndex . '&msg=' . urlencode($success));
             exit;
@@ -908,7 +936,8 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
               <?php if (trim($inst['description'] ?? '') !== ''): ?><p class="info-text"><?= text_html($inst['description']) ?></p><?php endif; ?>
               <dl class="info-list">
                 <dt>URLa</dt>
-                <dd><?php if ($iUrl === ''): ?>—<?php elseif (preg_match('#^https?://#i', $iUrl)): ?><a href="<?= htmlspecialchars($iUrl) ?>" target="_blank" rel="noopener"><?= htmlspecialchars($iUrl) ?></a><?php else: ?><?= htmlspecialchars($iUrl) ?><?php endif; ?></dd>
+                <dd><?= $iUrl === '' ? '—' : url_html($iUrl) ?></dd>
+                <?php if (trim($inst['altUrl'] ?? '') !== ''): ?><dt>Ordezko URLa</dt><dd><?= url_html(trim($inst['altUrl'])) ?></dd><?php endif; ?>
                 <?php if (trim($inst['command'] ?? '') !== ''): ?><dt>Komandoa</dt><dd><code><?= htmlspecialchars($inst['command']) ?></code></dd><?php endif; ?>
                 <?php if ($iOrder !== ''): ?><dt>Byte-ordena</dt><dd><code><?= htmlspecialchars($iOrder) ?></code></dd><?php endif; ?>
                 <dt>SHA-256</dt><dd><?php if (!empty($inst['checksum'])): ?><code><?= htmlspecialchars($inst['checksum']) ?></code><?php else: ?>(kalkulatu gabe)<?php endif; ?></dd>
@@ -1005,6 +1034,12 @@ function addInstaller(data) {
           <p class="hint rom-only">IPS edo BPS adabakia, edozein izenekin. RetroArch-ek abiaraztean aplika badezake, pluginak ROMaren ondoan jartzen du, ROMaren izena emanda; bestela, ROMari aplikatzen dio (baita .zip edo .7z barruan ere), jatorrizkoa gordeta desinstalatu ahal izateko.<br><span class="patch-advice"></span></p>
           <div class="checksum">SHA-256: ${d.checksum ? escHtml(d.checksum) : '(gordetzean kalkulatuko da)'}</div>
         </div>
+        <div class="field">
+          <label>Ordezko URLa (aukerakoa)</label>
+          <input type="text" name="installers[${idx}][altUrl]" value="${escAttr(d.altUrl||'')}"
+                 class="installer-url" placeholder="${urlPlaceholder()}">
+          <p class="hint">Goiko URLa erabilgarri ez badago, pluginak hemendik deskargatuko du. Fitxategi bera izan behar du (checksum berekoa); gordetzean egiaztatzen da.</p>
+        </div>
         <div class="field pc-only">
           <label>Komandoa</label>
           <input type="text" name="installers[${idx}][command]" value="${escAttr(d.command||'')}"
@@ -1033,7 +1068,7 @@ function syncInstallerKind(block) {
     }
     if (rom) select.value = 'patch';
     else if (select.value === 'patch') select.value = 'shell';
-    block.querySelector('.installer-url').placeholder = urlPlaceholder();
+    block.querySelectorAll('.installer-url').forEach(el => { el.placeholder = urlPlaceholder(); });
     // N64 patches: the byte order they were made from
     const n64 = rom && document.getElementById('rom-system').value === 'n64';
     block.querySelectorAll('.n64-only').forEach(el => {
