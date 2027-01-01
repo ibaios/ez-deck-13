@@ -2704,7 +2704,7 @@ const panelCss = () => `
   .ez13-panel-game .DialogButton.gpfocus .ez13-panel-img, .ez13-panel-game .DialogButton:focus .ez13-panel-img {
     top: 3px; left: 3px; width: calc(100% - 6px); height: calc(100% - 6px);
   }
-  .ez13-panel-discounts .DialogButton:not(.gpfocus):not(:focus) { background: ${DISCOUNT_BG} !important; color: #fff !important; }
+  .ez13-panel-discounts .DialogButton:not(.gpfocus):not(:focus) { background: ${DISCOUNT_BLOCK_BG} !important; color: #fff !important; }
   .ez13-panel-icon { display: flex; flex-shrink: 0; justify-content: center; width: 28px; font-size: 26px; }
   .DialogButton:not(.gpfocus):not(:focus) .ez13-panel-icon { color: #fff; }
 `;
@@ -3327,8 +3327,10 @@ const tileLabelStyle = {
 } as const;
 const LABEL_GRAY = "rgba(255, 255, 255, 0.6)";
 const LABEL_GREEN = "#4caf50";
-// Discount badge: white text needs a darker green than LABEL_GREEN to read well
-const DISCOUNT_BG = "#5a9e1a";
+// Discount badge on the games' images (dark text)
+const DISCOUNT_BG = "#a1cd44";
+// The sidebar's discounts block: white text needs a darker green to read well
+const DISCOUNT_BLOCK_BG = "#5a9e1a";
 // The discounted price, right next to the percentage
 const PRICE_BG = "#0d1620";
 
