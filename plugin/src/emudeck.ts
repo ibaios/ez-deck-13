@@ -74,6 +74,7 @@ let loadPromise: Promise<void> | null = null;
 let lastLoadAt = 0;
 let freshPromise: Promise<void> | null = null;
 let dataReadAt = 0;
+let romsRead = false; // the last read was with the setting on
 const listeners = new Set<() => void>();
 
 function notify(): void {
@@ -132,13 +133,15 @@ export function loadEmudeck(maxAgeMs = 0): Promise<void> {
   loadPromise = (async () => {
     try {
       // Setting off: only ask whether EmuDeck is installed (no ROM is hashed)
-      const res = await call<[boolean], LibraryResponse>("get_emudeck_library", isEnabledCb());
+      const enabled = isEnabledCb();
+      const res = await call<[boolean], LibraryResponse>("get_emudeck_library", enabled);
       if (!res?.ok) throw new Error(res?.error || "get_emudeck_library: erantzun okerra");
       const nextPresent = res.present === true;
       const list = (Array.isArray(res.roms) ? res.roms : []).filter(isValidRom);
       const nextSnapshot = JSON.stringify([nextPresent, list]);
       lastLoadAt = Date.now();
       dataReadAt = startedAt;
+      romsRead = enabled;
       if (nextSnapshot === snapshot && present !== null) return;
       snapshot = nextSnapshot;
       present = nextPresent;
@@ -157,6 +160,11 @@ export function loadEmudeck(maxAgeMs = 0): Promise<void> {
 /** When the current data started being read (ms): changes made later may be missing from it. */
 export function emudeckDataReadAt(): number {
   return dataReadAt;
+}
+
+/** Have the ROMs been read? If not, an empty list says nothing about what the user has. */
+export function areEmudeckRomsRead(): boolean {
+  return isEmudeckActive() && romsRead;
 }
 
 /** The setting was switched on or off: reload and tell everyone. */

@@ -36,7 +36,7 @@ import {
 } from "./storeIntegration";
 import {
   EmudeckRom, SYSTEM_LABELS, configureEmudeck, onEmudeckChange, isEmudeckPresent, isEmudeckActive,
-  getEmudeckRoms, loadEmudeck, emudeckSettingChanged, emudeckDataReadAt, loadRomInstalls, saveRomInstall,
+  getEmudeckRoms, areEmudeckRomsRead, loadEmudeck, emudeckSettingChanged, emudeckDataReadAt, loadRomInstalls, saveRomInstall,
   forgetRomInstall, romInstallPresent, canUninstallRom, clearRomInstalls,
 } from "./emudeck";
 import { fetchExtraList, parseListUrl } from "./extraList";
@@ -2483,7 +2483,8 @@ function ConfigView({ onClose }: { onClose: () => void }) {
 // Under "Berritu zerrenda" there is a block per category; opening one lists
 // its games, each with Steam's small landscape image (as Steam's search
 // results show them), or the portrait cover and names for ROMs. Store categories list the games in the library
-// (installed or not: they open the install popup) and then the unbought ones.
+// (installed or not: they open the install popup) and then the unbought ones;
+// the ROMs category, those in the library and then the missing ones.
 
 type PanelCategoryId = "discounts" | "steam" | "itchio" | "gog" | "epic" | "roms";
 
@@ -2493,9 +2494,9 @@ interface PanelGame {
   /** App id in Steam's library (owned games): opens the install popup */
   appId?: string;
   installed: boolean;
-  /** Console, for EmuDeck's ROMs */
+  /** Console, for ROM games */
   system?: string;
-  /** The ROM's file name, without its extension */
+  /** The ROM's file name, without its extension; No-Intro's name if not in the library */
   romName?: string;
 }
 
@@ -2584,7 +2585,17 @@ function buildPanelCategories(): PanelCategory[] {
     const roms = emudeckMatchList()
       .map(m => ({ key: m.rom.appId, game: m.game, appId: m.rom.appId, installed: true, system: m.rom.system, romName: romNameOf(m.rom) }))
       .sort(byTitle);
-    categories.push({ id: "roms", title: "Kontsoletarako ROMak", owned: roms, unowned: [], subtitle: `${roms.length} liburutegian` });
+    // Not among Steam ROM Manager's shortcuts (or another dump is). Unknown
+    // until the ROMs have been read.
+    const found = new Set(roms.map(pg => pg.game.id));
+    const missing = !areEmudeckRomsRead() ? [] : allGames
+      .filter(g => Array.isArray(g.roms) && g.roms.length > 0 && !found.has(g.id))
+      .map(g => ({ ...unownedEntry(g, `rom:${g.id}`), system: g.roms?.[0]?.system, romName: g.roms?.map(d => d.name).filter(Boolean).join(" / ") }))
+      .sort(byTitle);
+    categories.push({
+      id: "roms", title: "Kontsoletarako ROMak", owned: roms, unowned: missing,
+      subtitle: `${roms.length} liburutegian` + (missing.length > 0 ? `, ${missing.length} faltan` : ""),
+    });
   }
   return categories;
 }
@@ -2707,12 +2718,14 @@ function openGamePage(appId: string): void {
 }
 
 // "EROSI GABEAK", "NINTENDO 64"…: a heading between the games of a category
-function PanelHeading({ text, first }: { text: string; first: boolean }) {
+// `section`: above other headings (the consoles), so bigger and with a line
+function PanelHeading({ text, first, section = false }: { text: string; first: boolean; section?: boolean }) {
   return (
     <PanelSectionRow>
       <div style={{
         fontSize: "0.85em", fontWeight: "bold", textTransform: "uppercase", letterSpacing: "0.04em",
         opacity: 0.85, marginTop: first ? "4px" : "16px", marginBottom: "4px",
+        ...(section ? { fontSize: "1em", opacity: 1, paddingBottom: "4px", borderBottom: "1px solid rgba(255,255,255,0.25)" } : {}),
       }}>{text}</div>
     </PanelSectionRow>
   );
@@ -2735,7 +2748,8 @@ const twoLines = {
 } as const;
 
 // A ROM game: Steam has no landscape image for these shortcuts, so its portrait
-// cover, small, on the left, and the title, ROM name and labels on the right
+// cover, small, on the left, and the title, ROM name and labels on the right.
+// Not in the library: a cartridge instead of the cover, and nothing to open.
 function PanelRomRow({ pg }: { pg: PanelGame }) {
   const labels = pg.appId ? tileLabelsFor(pg.appId, getInstalledIds()) : [];
   const covers = pg.appId ? romCoverUrls(pg.appId) : [];
@@ -2747,7 +2761,11 @@ function PanelRomRow({ pg }: { pg: PanelGame }) {
       <div className="ez13-panel-rom" data-ez13-key={`game:${pg.key}`}>
         <ButtonItem layout="below" onClick={() => { if (pg.appId) openGamePage(pg.appId); }}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px", textAlign: "left" }}>
-            <div style={{ width: "48px", height: "72px", flexShrink: 0, background: "rgba(0,0,0,0.25)" }}>
+            <div style={{
+              width: "48px", height: "72px", flexShrink: 0, background: "rgba(0,0,0,0.25)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+            }}>
+              {!pg.appId && <span style={{ display: "flex", fontSize: "26px", opacity: 0.6 }}><CartridgeIcon /></span>}
               {cover && (
                 <img
                   src={cover}
@@ -2767,6 +2785,20 @@ function PanelRomRow({ pg }: { pg: PanelGame }) {
         </ButtonItem>
       </div>
     </PanelSectionRow>
+  );
+}
+
+// ROM games under a heading per console
+function PanelRomGroups({ roms }: { roms: PanelGame[] }) {
+  return (
+    <>
+      {romsBySystem(roms).map(([system, games], i) => (
+        <Fragment key={system}>
+          <PanelHeading text={SYSTEM_LABELS[system] ?? system} first={i === 0} />
+          {games.map(pg => <PanelRomRow key={pg.key} pg={pg} />)}
+        </Fragment>
+      ))}
+    </>
   );
 }
 
@@ -2799,17 +2831,14 @@ function PanelCategoryView({ category, onBack }: { category: PanelCategory; onBa
           </PanelSectionRow>
         )}
         {category.id === "roms"
-          ? romsBySystem(category.owned).map(([system, roms], i) => (
-            <Fragment key={system}>
-              <PanelHeading text={SYSTEM_LABELS[system] ?? system} first={i === 0} />
-              {roms.map(pg => <PanelRomRow key={pg.key} pg={pg} />)}
-            </Fragment>
-          ))
+          ? <PanelRomGroups roms={category.owned} />
           : category.owned.map(pg => <PanelGameRow key={pg.key} pg={pg} category={category.id} />)}
         {category.id !== "discounts" && category.unowned.length > 0 && (
-          <PanelHeading text="Erosi gabeak" first={category.owned.length === 0} />
+          <PanelHeading text={category.id === "roms" ? "Liburutegian ez dituzunak" : "Erosi gabeak"} first={category.owned.length === 0} section={category.id === "roms"} />
         )}
-        {category.unowned.map(pg => <PanelGameRow key={pg.key} pg={pg} category={category.id} />)}
+        {category.id === "roms"
+          ? <PanelRomGroups roms={category.unowned} />
+          : category.unowned.map(pg => <PanelGameRow key={pg.key} pg={pg} category={category.id} />)}
       </div>
     </PanelSection>
   );

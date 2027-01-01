@@ -807,6 +807,7 @@ let loadPromise = null;
 let lastLoadAt = 0;
 let freshPromise = null;
 let dataReadAt = 0;
+let romsRead = false; // the last read was with the setting on
 const listeners$1 = new Set();
 function notify$1() {
     listeners$1.forEach(cb => { try {
@@ -866,7 +867,8 @@ function loadEmudeck(maxAgeMs = 0) {
     loadPromise = (async () => {
         try {
             // Setting off: only ask whether EmuDeck is installed (no ROM is hashed)
-            const res = await call("get_emudeck_library", isEnabledCb());
+            const enabled = isEnabledCb();
+            const res = await call("get_emudeck_library", enabled);
             if (!res?.ok)
                 throw new Error(res?.error || "get_emudeck_library: erantzun okerra");
             const nextPresent = res.present === true;
@@ -874,6 +876,7 @@ function loadEmudeck(maxAgeMs = 0) {
             const nextSnapshot = JSON.stringify([nextPresent, list]);
             lastLoadAt = Date.now();
             dataReadAt = startedAt;
+            romsRead = enabled;
             if (nextSnapshot === snapshot && present !== null)
                 return;
             snapshot = nextSnapshot;
@@ -894,6 +897,10 @@ function loadEmudeck(maxAgeMs = 0) {
 /** When the current data started being read (ms): changes made later may be missing from it. */
 function emudeckDataReadAt() {
     return dataReadAt;
+}
+/** Have the ROMs been read? If not, an empty list says nothing about what the user has. */
+function areEmudeckRomsRead() {
+    return isEmudeckActive() && romsRead;
 }
 /** The setting was switched on or off: reload and tell everyone. */
 function emudeckSettingChanged() {
@@ -2999,7 +3006,17 @@ function buildPanelCategories() {
         const roms = emudeckMatchList()
             .map(m => ({ key: m.rom.appId, game: m.game, appId: m.rom.appId, installed: true, system: m.rom.system, romName: romNameOf(m.rom) }))
             .sort(byTitle);
-        categories.push({ id: "roms", title: "Kontsoletarako ROMak", owned: roms, unowned: [], subtitle: `${roms.length} liburutegian` });
+        // Not among Steam ROM Manager's shortcuts (or another dump is). Unknown
+        // until the ROMs have been read.
+        const found = new Set(roms.map(pg => pg.game.id));
+        const missing = !areEmudeckRomsRead() ? [] : allGames
+            .filter(g => Array.isArray(g.roms) && g.roms.length > 0 && !found.has(g.id))
+            .map(g => ({ ...unownedEntry(g, `rom:${g.id}`), system: g.roms?.[0]?.system, romName: g.roms?.map(d => d.name).filter(Boolean).join(" / ") }))
+            .sort(byTitle);
+        categories.push({
+            id: "roms", title: "Kontsoletarako ROMak", owned: roms, unowned: missing,
+            subtitle: `${roms.length} liburutegian` + (missing.length > 0 ? `, ${missing.length} faltan` : ""),
+        });
     }
     return categories;
 }
@@ -3093,10 +3110,12 @@ function openGamePage(appId) {
     });
 }
 // "EROSI GABEAK", "NINTENDO 64"…: a heading between the games of a category
-function PanelHeading({ text, first }) {
+// `section`: above other headings (the consoles), so bigger and with a line
+function PanelHeading({ text, first, section = false }) {
     return (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: {
                 fontSize: "0.85em", fontWeight: "bold", textTransform: "uppercase", letterSpacing: "0.04em",
                 opacity: 0.85, marginTop: first ? "4px" : "16px", marginBottom: "4px",
+                ...(section ? { fontSize: "1em", opacity: 1, paddingBottom: "4px", borderBottom: "1px solid rgba(255,255,255,0.25)" } : {}),
             }, children: text }) }));
 }
 // ROM games grouped by console, in SYSTEM_LABELS' order (unknown ones last)
@@ -3114,7 +3133,8 @@ const twoLines = {
     display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", overflowWrap: "anywhere",
 };
 // A ROM game: Steam has no landscape image for these shortcuts, so its portrait
-// cover, small, on the left, and the title, ROM name and labels on the right
+// cover, small, on the left, and the title, ROM name and labels on the right.
+// Not in the library: a cartridge instead of the cover, and nothing to open.
 function PanelRomRow({ pg }) {
     const labels = pg.appId ? tileLabelsFor(pg.appId, getInstalledIds()) : [];
     const covers = pg.appId ? romCoverUrls(pg.appId) : [];
@@ -3122,7 +3142,14 @@ function PanelRomRow({ pg }) {
     const [failed, setFailed] = SP_REACT.useState([]);
     const cover = covers.find(u => !failed.includes(u));
     return (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { className: "ez13-panel-rom", "data-ez13-key": `game:${pg.key}`, children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => { if (pg.appId)
-                    openGamePage(pg.appId); }, children: SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: "10px", textAlign: "left" }, children: [SP_JSX.jsx("div", { style: { width: "48px", height: "72px", flexShrink: 0, background: "rgba(0,0,0,0.25)" }, children: cover && (SP_JSX.jsx("img", { src: cover, loading: "lazy", decoding: "async", onError: () => setFailed(f => [...f, cover]), style: { width: "100%", height: "100%", objectFit: "cover", display: "block" } })) }), SP_JSX.jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "3px", lineHeight: 1.25 }, children: [SP_JSX.jsx("span", { style: { ...twoLines, fontSize: "0.9em" }, children: pg.game.title }), pg.romName && SP_JSX.jsx("span", { style: { ...twoLines, fontSize: "0.7em", opacity: 0.7 }, children: pg.romName }), labels.map(l => SP_JSX.jsx("span", { style: { ...tileLabelStyle, color: l.color }, children: l.text }, l.text))] })] }) }) }) }));
+                    openGamePage(pg.appId); }, children: SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: "10px", textAlign: "left" }, children: [SP_JSX.jsxs("div", { style: {
+                                width: "48px", height: "72px", flexShrink: 0, background: "rgba(0,0,0,0.25)",
+                                display: "flex", alignItems: "center", justifyContent: "center",
+                            }, children: [!pg.appId && SP_JSX.jsx("span", { style: { display: "flex", fontSize: "26px", opacity: 0.6 }, children: SP_JSX.jsx(CartridgeIcon, {}) }), cover && (SP_JSX.jsx("img", { src: cover, loading: "lazy", decoding: "async", onError: () => setFailed(f => [...f, cover]), style: { width: "100%", height: "100%", objectFit: "cover", display: "block" } }))] }), SP_JSX.jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "3px", lineHeight: 1.25 }, children: [SP_JSX.jsx("span", { style: { ...twoLines, fontSize: "0.9em" }, children: pg.game.title }), pg.romName && SP_JSX.jsx("span", { style: { ...twoLines, fontSize: "0.7em", opacity: 0.7 }, children: pg.romName }), labels.map(l => SP_JSX.jsx("span", { style: { ...tileLabelStyle, color: l.color }, children: l.text }, l.text))] })] }) }) }) }));
+}
+// ROM games under a heading per console
+function PanelRomGroups({ roms }) {
+    return (SP_JSX.jsx(SP_JSX.Fragment, { children: romsBySystem(roms).map(([system, games], i) => (SP_JSX.jsxs(SP_REACT.Fragment, { children: [SP_JSX.jsx(PanelHeading, { text: SYSTEM_LABELS[system] ?? system, first: i === 0 }), games.map(pg => SP_JSX.jsx(PanelRomRow, { pg: pg }, pg.key))] }, system))) }));
 }
 function PanelCategoryView({ category, onBack }) {
     const empty = category.owned.length === 0 && category.unowned.length === 0;
@@ -3140,8 +3167,10 @@ function PanelCategoryView({ category, onBack }) {
         return () => cancelAnimationFrame(r);
     }, [category.id]);
     return (SP_JSX.jsx(DFL.PanelSection, { title: category.title, children: SP_JSX.jsxs("div", { ref: rootRef, children: [SP_JSX.jsx("style", { children: panelCss() }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: onBack, children: "\u2190 Itzuli" }) }), empty && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: 0.7, fontSize: "0.85em" }, children: "Ez dago jokorik." }) })), category.id === "roms"
-                    ? romsBySystem(category.owned).map(([system, roms], i) => (SP_JSX.jsxs(SP_REACT.Fragment, { children: [SP_JSX.jsx(PanelHeading, { text: SYSTEM_LABELS[system] ?? system, first: i === 0 }), roms.map(pg => SP_JSX.jsx(PanelRomRow, { pg: pg }, pg.key))] }, system)))
-                    : category.owned.map(pg => SP_JSX.jsx(PanelGameRow, { pg: pg, category: category.id }, pg.key)), category.id !== "discounts" && category.unowned.length > 0 && (SP_JSX.jsx(PanelHeading, { text: "Erosi gabeak", first: category.owned.length === 0 })), category.unowned.map(pg => SP_JSX.jsx(PanelGameRow, { pg: pg, category: category.id }, pg.key))] }) }));
+                    ? SP_JSX.jsx(PanelRomGroups, { roms: category.owned })
+                    : category.owned.map(pg => SP_JSX.jsx(PanelGameRow, { pg: pg, category: category.id }, pg.key)), category.id !== "discounts" && category.unowned.length > 0 && (SP_JSX.jsx(PanelHeading, { text: category.id === "roms" ? "Liburutegian ez dituzunak" : "Erosi gabeak", first: category.owned.length === 0, section: category.id === "roms" })), category.id === "roms"
+                    ? SP_JSX.jsx(PanelRomGroups, { roms: category.unowned })
+                    : category.unowned.map(pg => SP_JSX.jsx(PanelGameRow, { pg: pg, category: category.id }, pg.key))] }) }));
 }
 // --- Where the panel was when the sidebar closed ---
 // Closing the sidebar unmounts the panel. The open screen and the focused item
