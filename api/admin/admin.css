@@ -277,6 +277,10 @@ td.num, td.mono { font-family: var(--f-mono); font-size: 0.82rem; font-variant-n
 td.actions { white-space: nowrap; }
 td.actions form { display: inline; }
 td.actions > * + * { margin-left: 4px; }
+.restoring main { visibility: hidden; } /* jokoak.php, while it loads */
+.refresh-form button:disabled { cursor: progress; }
+.refresh-form button:disabled .icon { animation: refresh-spin 1s linear infinite; }
+@keyframes refresh-spin { to { transform: rotate(360deg); } }
 
 code {
   font-family: var(--f-mono);

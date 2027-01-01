@@ -367,6 +367,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: jokoak.php?source=' . $sourceIndex . '&msg=' . urlencode("Jokoa ezabatuta."));
         exit;
 
+    } elseif ($action === 'refresh') {
+        // The list's update button: today's date and new checksums; the rest stays the same
+        @set_time_limit(0); // downloading installers to checksum them can take a while
+        $id = (string)($_POST['id'] ?? '');
+        $checksums = []; // url => SHA-256; several installers often share the same URL
+        foreach (game_with_id($games, $id)['installers'] ?? [] as $inst) {
+            $url = trim($inst['url'] ?? '');
+            if ($url === '' || array_key_exists($url, $checksums)) continue;
+            $checksums[$url] = compute_checksum($url);
+            if ($checksums[$url] === null) $checksumErrors[$url] = true;
+        }
+
+        // Read the file again: it may have been saved while the installers were downloading
+        $games = load_games() ?: [];
+        $title = null;
+        $changed = false;
+        foreach ($games as &$g) {
+            if ((string)($g['id'] ?? '') !== $id) continue;
+            $title = $g['title'] ?? '';
+            $g['lastUpdated'] = date('Y-m-d');
+            foreach ($g['installers'] ?? [] as $i => $inst) {
+                $sum = $checksums[trim($inst['url'] ?? '')] ?? null;
+                if ($sum === null || $sum === ($inst['checksum'] ?? '')) continue;
+                $g['installers'][$i]['checksum'] = $sum;
+                $changed = true;
+            }
+            break;
+        }
+        unset($g);
+
+        if ($title === null) {
+            $error = "Ez da eguneratu. Ez da jokoa aurkitu (id: $id).";
+        } elseif ($checksumErrors) {
+            $error = "Ez da eguneratu: $title. Ezin izan da fitxategia deskargatu checksum-a kalkulatzeko: "
+                   . implode(', ', array_keys($checksumErrors));
+        } elseif (save_games($games) === false) {
+            $error = "Ez da eguneratu: $title. Ezin izan da fitxategia gorde.";
+        } else {
+            $success = "Jokoa eguneratuta: $title. "
+                     . ($changed ? "Checksum berriak gorde dira." : "Checksumak ez dira aldatu.");
+            header('Location: jokoak.php?source=' . $sourceIndex . '&msg=' . urlencode($success));
+            exit;
+        }
+
     } elseif ($action === 'add' || $action === 'update') {
         @set_time_limit(0); // downloading installers to checksum them can take a while
         $previousIds = [];
@@ -487,7 +531,12 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="admin.css?v=20">
+<link rel="stylesheet" href="admin.css?v=22">
+<?php // Show the page only once the list's filter and the scroll position are restored (modal.js),
+      // so reloads don't flash the unfiltered list. Browsers with rel="expect" keep the previous
+      // page on screen until then; in the others, "restoring" hides the content meanwhile. ?>
+<link rel="expect" href="#page-ready" blocking="render">
+<script>document.documentElement.classList.add('restoring');</script>
 </head>
 <body>
 
@@ -808,6 +857,12 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
         ?><span class="inst-icons" role="img" aria-label="<?= $instSummary ?>" data-tip="<?= $instSummary ?>"><?php foreach ($instCounts as [$ico]): ?><svg class="inst-icon" aria-hidden="true"><use href="#ico-<?= $ico ?>"/></svg><?php endforeach; ?></span><?php endif; ?></td>
         <td class="mono col-date"><?= htmlspecialchars($g['lastUpdated'] ?? '') ?></td>
         <td class="actions">
+          <form method="POST" action="jokoak.php" class="refresh-form">
+            <input type="hidden" name="action" value="refresh">
+            <input type="hidden" name="source" value="<?= $sourceIndex ?>">
+            <input type="hidden" name="id" value="<?= htmlspecialchars($g['id'] ?? '') ?>">
+            <button type="submit" class="btn btn-secondary btn-icon" title="Eguneratu data eta checksumak" aria-label="Eguneratu data eta checksumak"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
+          </form>
           <a href="jokoak.php?source=<?= $sourceIndex ?>&edit=<?= urlencode($g['id'] ?? '') ?>" class="btn btn-secondary btn-icon" title="Editatu" aria-label="Editatu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
           <form method="POST" action="jokoak.php" onsubmit="return confirm('Ziur zaude?')">
             <input type="hidden" name="action" value="delete">
@@ -1442,12 +1497,58 @@ function formatSize(bytes) {
 // Click on a game: show its details (the next row)
 document.querySelector('.games-table').addEventListener('click', e => {
     const row = e.target.closest('tr.game');
-    // The row's edit and delete buttons keep their own action
+    // The row's update, edit and delete buttons keep their own action
     if (!row || e.target.closest('a, form, button:not(.row-toggle)')) return;
     if (String(window.getSelection())) return; // selecting text is not a click
     const open = row.classList.toggle('is-open');
     row.querySelector('.row-toggle').setAttribute('aria-expanded', open);
     row.nextElementSibling.hidden = !open;
+});
+
+// Update button: done in the background, without reloading the page. The server
+// downloads the installers, which can take a while; it answers with the whole page,
+// from which the game's new date and details, and the message, are taken.
+document.querySelector('.games-table').addEventListener('submit', async e => {
+    const form = e.target.closest('.refresh-form');
+    if (!form) return;
+    e.preventDefault();
+    const button = form.querySelector('button');
+    const label = button.title;
+    const setBusy = (busy) => {
+        button.disabled = busy; // no second request meanwhile
+        button.title = busy ? 'Eguneratzen…' : label;
+        button.setAttribute('aria-label', button.title);
+    };
+    const showMessage = (text, ok) => {
+        const main = document.querySelector('main');
+        main.querySelectorAll(':scope > .msg-ok, :scope > .msg-err').forEach(el => el.remove());
+        const box = document.createElement('div');
+        box.className = ok ? 'msg-ok' : 'msg-err';
+        box.setAttribute('role', 'status');
+        box.textContent = text;
+        main.prepend(box);
+    };
+    const body = new FormData(form); // before disabling the button
+    setBusy(true);
+    try {
+        const res = await fetch('jokoak.php', { method: 'POST', body });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const page = new DOMParser().parseFromString(await res.text(), 'text/html');
+        const message = page.querySelector('main > .msg-ok, main > .msg-err');
+        if (!message) throw new Error('no message');
+        const id = form.elements.id.value;
+        const newForm = [...page.querySelectorAll('.refresh-form')].find(f => f.querySelector('[name=id]').value === id);
+        if (newForm) {
+            const row = form.closest('tr'), newRow = newForm.closest('tr');
+            row.querySelector('.col-date').textContent = newRow.querySelector('.col-date').textContent;
+            row.nextElementSibling.innerHTML = newRow.nextElementSibling.innerHTML; // its details
+        }
+        showMessage(message.textContent, message.classList.contains('msg-ok'));
+    } catch (err) {
+        showMessage('Ezin izan da eguneraketa egiaztatu (' + err.message + '). Kargatu orria berriz, jokoa eguneratu den ikusteko.', false);
+    } finally {
+        setBusy(false);
+    }
 });
 
 // Help panels ("?" next to each store's ID): kept inside the dialog's width. Escape closes a panel opened with the keyboard.
@@ -1486,7 +1587,8 @@ document.querySelectorAll('.help').forEach(help => {
     window.addEventListener('scroll', () => { tip.hidden = true; }, true);
 })();
 </script>
-<script src="modal.js?v=1"></script>
+<script src="modal.js?v=2" onerror="document.documentElement.classList.remove('restoring')"></script>
+<span id="page-ready" hidden></span>
 
 </main>
 

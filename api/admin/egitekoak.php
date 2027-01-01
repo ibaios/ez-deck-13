@@ -357,7 +357,7 @@ $f = $formTask ?? ['title' => '', 'description' => '', 'priority' => 'medium', '
   } catch (err) {}
 })();
 </script>
-<script src="modal.js?v=1"></script>
+<script src="modal.js?v=2"></script>
 
 </body>
 </html>

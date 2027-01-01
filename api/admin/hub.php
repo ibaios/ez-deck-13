@@ -264,7 +264,7 @@ $formOpen = $editHub || $createFailed; // the form's dialog opens on load
 
 </main>
 
-<script src="modal.js?v=1"></script>
+<script src="modal.js?v=2"></script>
 
 </body>
 </html>

@@ -401,7 +401,7 @@
           <tr><td><code>label</code></td><td>Botoiaren testua. Adb. "Instalatu gaztelania ordezkatuta".</td></tr>
           <tr><td><code>description</code></td><td>Azalpen laburra, botoiaren azpian.</td></tr>
           <tr><td><code>url</code></td><td>Deskargatu beharreko fitxategia (<code>.sh</code>, exekutagarria, <code>.exe</code>…).</td></tr>
-          <tr><td><code>checksum</code></td><td>Fitxategiaren SHA-256a. jokoak.php-k kalkulatzen du gordetzean.</td></tr>
+          <tr><td><code>checksum</code></td><td>Fitxategiaren SHA-256a. jokoak.php-k kalkulatzen du gordetzean, edo zerrendako Eguneratu botoia sakatzean.</td></tr>
           <tr><td><code>command</code></td><td>Exekutatu beharreko komandoa. <code>$(gamedir)</code> jokoaren karpetarekin ordezkatzen da.</td></tr>
           <tr><td><code>postInstallInstructions</code></td><td>Ondo amaitzean erakusten den mezua.</td></tr>
           <tr><td><code>platforms</code></td><td>Instalatzailea non exekuta daitekeen: <code>linux-x64</code> (GNU/Linux eta Steam Deck), <code>linux-arm64</code> (gailu mugikorrak, adb. DroidDeck) edo <code>windows-x64</code>. Pluginak gailuarekin bat datozenak bakarrik erakusten ditu. Ez badago, <code>linux-any</code> dela ulertzen da (Linux, edozein arkitektura). Pluginaren bertsio zaharrek ez dute kontuan hartzen, eta instalatzaile guztiak erakusten dituzte.</td></tr>
@@ -450,7 +450,7 @@
           <li><b>Instalatzaileak.</b> Nahi beste. Bakoitza tolestu, ireki edo ezabatu daiteke. Mota, etiketa, deskribapena, URLa, komandoa eta ondorengo argibideak.</li>
           <li><b>Checksum automatikoa.</b> Gordetzean, URL bakoitza deskargatu eta SHA-256a kalkulatzen da. Fitxategi handiak ere bai: zatika irakurtzen dira.</li>
           <li><b>Deskargak huts egiten badu, ez da gordetzen.</b> Errorea erakusten da eta formularioak idatzitakoa gordetzen du.</li>
-          <li><b>Zerrenda.</b> Jokoen taula, izenaren arabera ordenatuta: izena, dendak (sagua gainean jarrita, jokoaren IDa denda horretan), egilea, ofiziala den, deskarga kopurua (<b>Desk.</b>, pluginak jakinarazitakoak, jokoaren instalatzaile guztienak batera), plataformak, data, Editatu / Ezabatu. DLCak, demoak eta instalatzailerik gabeko jokoak iragazkiarekin aurki daitezke.</li>
+          <li><b>Zerrenda.</b> Jokoen taula, izenaren arabera ordenatuta: izena, dendak (sagua gainean jarrita, jokoaren IDa denda horretan), egilea, ofiziala den, deskarga kopurua (<b>Desk.</b>, pluginak jakinarazitakoak, jokoaren instalatzaile guztienak batera), plataformak, data, Eguneratu / Editatu / Ezabatu. <b>Eguneratu</b> botoiak gaurko data jartzen dio jokoari eta instalatzaileen checksumak berriz kalkulatzen ditu, formularioa ireki gabe. DLCak, demoak eta instalatzailerik gabeko jokoak iragazkiarekin aurki daitezke.</li>
         </ul>
         <div class="callout">
           <span class="mark">!</span>
