@@ -67,6 +67,11 @@ interface Installer {
   byteOrder?: string;
 }
 
+/** Runs like an installer, but takes the translation out. At most one per game,
+ *  never for console ROM games (their patches are undone by our backend). */
+type Uninstaller = Omit<Installer, 'label' | 'description' | 'postInstallInstructions'>
+  & Partial<Pick<Installer, 'postInstallInstructions'>>;
+
 /** The game's identifier in each store that sells it: "steam" (App ID),
  *  "gog", "epic", "itchio"… "steam" is used for Steam games; the
  *  others to recognise games added by Unifideck or Heroic (see storeIntegration.ts). */
@@ -99,6 +104,9 @@ interface LocalizedGame {
   author: string;
   instructions: string;
   installers: Installer[];
+  /** Missing: Steam games are uninstalled by verifying their files, other
+   *  stores' games can't be uninstalled */
+  uninstaller?: Uninstaller;
   lastUpdated: string;
 }
 
@@ -190,7 +198,7 @@ function loadHostPlatform(): Promise<string | null> {
   return hostPlatformPromise;
 }
 
-function installerFits(installer: Installer, host: string | null): boolean {
+function installerFits(installer: Pick<Installer, 'platforms'>, host: string | null): boolean {
   if (!host) return true; // unknown device: show everything, as old versions did
   const platforms = Array.isArray(installer.platforms) && installer.platforms.length > 0
     ? installer.platforms
@@ -487,6 +495,8 @@ function formatDownload(d?: { bytes: number; total: number | null }): string {
 }
 const installProgress = new Map<string, InstallProgress>();
 const installProgressListeners = new Map<string, Set<() => void>>();
+// Games whose run in installProgress is (or was) their uninstaller's, by steamId
+const uninstallRuns = new Set<string>();
 const cancelFlags = new Map<string, boolean>();
 // Installers of type "app" launched through Steam (temporary shortcut), by steamId
 const steamLaunches = new Map<string, SteamLaunch>();
@@ -723,19 +733,23 @@ async function uninstallRomTranslation(steamId: string): Promise<string | null> 
   }
 }
 
-// "Uninstall" a translation: ask Steam to verify the game's files (which
+// The translation was taken out: the registry no longer says it's installed
+function markTranslationUninstalled(steamId: string): void {
+  const reg = loadRegistry();
+  const entry = reg.get(steamId);
+  if (!entry) return;
+  entry.state = 'discovered';
+  delete entry.lastInstalled;
+  saveRegistry(reg);
+  notifyRegistryUpdate();
+}
+
+// "Uninstall" a translation that has no uninstaller: ask Steam to verify the game's files (which
 // restores the original ones) and forget that the translation was installed.
 // Returns false if Steam's verify API isn't available, or the game isn't a
 // Steam game (Unifideck, Heroic: the user must verify or reinstall it there).
 function uninstallTranslation(steamId: string): boolean {
-  const reg = loadRegistry();
-  const entry = reg.get(steamId);
-  if (entry) {
-    entry.state = 'discovered';
-    delete entry.lastInstalled;
-    saveRegistry(reg);
-    notifyRegistryUpdate();
-  }
+  markTranslationUninstalled(steamId);
   if (isShortcutAppId(steamId)) return false; // Steam can't verify a non-Steam game
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const apps = (window as any).SteamClient?.Apps;
@@ -974,6 +988,11 @@ interface InstallResult {
   errorMsg?: string;
 }
 
+function resultTitle(success: boolean, uninstall: boolean): string {
+  if (uninstall) return success ? "Desinstalazioa behar bezala burutu da!" : "Huts egin du desinstalazioak!";
+  return success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!";
+}
+
 // Installer output, in arrival order: stderr lines dimmed in amber, so the
 // script's own messages (stdout) stand out
 const STDOUT_COLOR = "rgba(255,255,255,0.85)";
@@ -1044,7 +1063,7 @@ function reportDownload(gameId: string): void {
  *  Our backend places it next to the ROM, named after it, when RetroArch
  *  applies it at launch (soft patching), or else patches the ROM keeping the
  *  original (also inside a .zip/.7z). */
-async function installRomPatch(steamId: string, gameId: string, installer: Installer, patchPath: string): Promise<void> {
+async function installRomPatch(steamId: string, gameId: string, installer: Installer | Uninstaller, patchPath: string): Promise<void> {
   await loadEmudeck(0); // the ROM as it is now
   if (checkCancelled(steamId)) return;
   const ed = emudeckMatchFor(steamId);
@@ -1119,9 +1138,15 @@ async function downloadInstaller(steamId: string, url: string, filename: string,
   }
 }
 
-async function startInstaller(installer: Installer, steamId: string, gameId: string): Promise<void> {
+/** Download and run one of the game's installers, or (`uninstall`) its uninstaller. */
+async function startInstaller(installer: Installer | Uninstaller, steamId: string, gameId: string, uninstall = false): Promise<void> {
   const current = installProgress.get(steamId);
   if (current && current.phase !== 'done') return; // already in progress
+  if (uninstall) uninstallRuns.add(steamId);
+  else uninstallRuns.delete(steamId);
+  // For the messages
+  const program = uninstall ? "desinstalatzailea" : "instalatzailea";
+  const Program = uninstall ? "Desinstalatzailea" : "Instalatzailea";
 
   let launch: SteamLaunch | null = null;
   let isProton = false;
@@ -1162,7 +1187,7 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
       if (decision === 'cancel') { setInstallProgress(steamId, null); return; }
       // 'retry': loop and download again
     }
-    reportDownload(gameId);
+    if (!uninstall) reportDownload(gameId);
 
     if (installer.type === 'patch') {
       await installRomPatch(steamId, gameId, installer, localPath);
@@ -1207,7 +1232,7 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
       if (checkCancelled(steamId)) return;
       if (installer.command.includes('$(gamedir)') && !gamePath) {
         setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: romPath
-          ? `[BIDEA] Instalatzaileak $(gamedir) erabiltzen du, baina emulatutako jokoetan $(rompath) erabili behar da (ROM fitxategia).`
+          ? `[BIDEA] ${Program}k $(gamedir) erabiltzen du, baina emulatutako jokoetan $(rompath) erabili behar da (ROM fitxategia).`
           : `[BIDEA] Jokoaren karpeta ez da aurkitu (${gameRef})` } });
         return;
       }
@@ -1238,7 +1263,7 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
     let jobId: string;
 
     if (isProton && !viaSteam) {
-      setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[PROTON] Windows-eko instalatzaileak (.exe) Steam bidez bakarrik exekuta daitezke, eta Steam-en APIa ez dago eskuragarri.` } });
+      setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[PROTON] Windows-eko ${program}k (.exe) Steam bidez bakarrik exekuta daitezke, eta Steam-en APIa ez dago eskuragarri.` } });
       return;
     }
 
@@ -1254,15 +1279,15 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
       try {
         launch = isProton
           // Steam runs the .exe through Proton; our wrapper wraps Steam's command line
-          ? await launchViaSteam("Ez Deck 13 instalatzailea", localPath, prep.start_dir!, { proton: true, launchOptions: `"${prep.script!}" %command%` })
-          : await launchViaSteam("Ez Deck 13 instalatzailea", prep.script!, prep.start_dir!);
+          ? await launchViaSteam(`Ez Deck 13 ${program}`, localPath, prep.start_dir!, { proton: true, launchOptions: `"${prep.script!}" %command%` })
+          : await launchViaSteam(`Ez Deck 13 ${program}`, prep.script!, prep.start_dir!);
         steamLaunches.set(steamId, launch);
         // The installer window takes over: get the popup out of its way.
         // The result is reported by toast when the installer exits.
         closeInstallPopup();
       } catch (e) {
         call<[string], { ok: boolean }>("cleanup_job", jobId).catch(() => {});
-        setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[STEAM] Ezin izan da instalatzailea Steam bidez abiarazi: ${e}` } });
+        setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[STEAM] Ezin izan da ${program} Steam bidez abiarazi: ${e}` } });
         return;
       }
       if (checkCancelled(steamId)) return; // cancelInstall already ended the launch
@@ -1299,13 +1324,13 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
         const startLimit = isProton ? 180000 : 30000;
         if (!status.started && Date.now() - startedAt > startLimit) {
           call<[string], { ok: boolean }>("cancel_job", jobId).catch(() => {});
-          setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[STEAM] Steam-ek ez du instalatzailea abiarazi ${startLimit / 1000} segundotan.` } });
+          setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[STEAM] Steam-ek ez du ${program} abiarazi ${startLimit / 1000} segundotan.` } });
           break;
         }
         // Steam says it stopped, but no exit code was written (killed / crashed)
         if (launch.stopped && ++stoppedPolls >= 3) {
           call<[string], { ok: boolean }>("cancel_job", jobId).catch(() => {});
-          setInstallProgress(steamId, { phase: 'done', liveOutput, result: { success: false, errorMsg: `[EXEKUZIOA] Instalatzailea itxi egin da emaitzarik eman gabe.` } });
+          setInstallProgress(steamId, { phase: 'done', liveOutput, result: { success: false, errorMsg: `[EXEKUZIOA] ${Program} itxi egin da emaitzarik eman gabe.` } });
           break;
         }
       }
@@ -1317,7 +1342,8 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
       call<[string], { ok: boolean }>("cleanup_job", jobId).catch(() => {});
       const returnCode = status.returncode ?? -1;
       if (returnCode === 0) {
-        markTranslationInstalled(steamId);
+        if (uninstall) markTranslationUninstalled(steamId);
+        else markTranslationInstalled(steamId);
         if (patchedRomPath) {
           // The script may have changed the ROM's CRC32: remember the new
           // ones, or the game would no longer be recognised
@@ -1357,7 +1383,7 @@ async function startInstaller(installer: Installer, steamId: string, gameId: str
       if (res) {
         try {
           toaster.toast({
-            title: res.success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!",
+            title: resultTitle(res.success, uninstall),
             body: localizedForApp(steamId)?.title ?? "",
             duration: 7000,
           });
@@ -1402,8 +1428,11 @@ function InstallPopup({ game, steamId, onClose }: {
   const navRootRef = useRef<HTMLDivElement>(null);
   const [registryEntry, setRegistryEntry] = useState<RegistryEntry | undefined>(() => loadRegistry().get(steamId));
   const installed = isGameInstalled(steamId);
-  // Unifideck or Heroic game: Steam can't restore its files, so no uninstall option.
-  // EmuDeck game: our backend undoes its patch.
+  // What is running (or has just finished) is the uninstaller
+  const uninstalling = uninstallRuns.has(steamId);
+  // Uninstalling: EmuDeck game, our backend undoes its patch; game with an
+  // uninstaller, it is run; else Steam game, Steam restores its files. Unifideck
+  // or Heroic game without an uninstaller: no uninstall option.
   const nonSteam = isShortcutAppId(steamId);
   const edMatch = nonSteam ? emudeckMatchFor(steamId) : undefined;
   const [platform, setPlatform] = useState<string | null>(hostPlatform);
@@ -1412,9 +1441,12 @@ function InstallPopup({ game, steamId, onClose }: {
   const installers = game.installers.filter(i => i.type === 'patch'
     ? !!edMatch
     : installerFits(i, platform) && !(edMatch && i.type === 'app'));
+  // One that can't run on this device is as good as none
+  const uninstaller = !edMatch && game.uninstaller?.url && game.uninstaller.type !== 'patch' && installerFits(game.uninstaller, platform)
+    ? game.uninstaller : undefined;
   const canUninstall = edMatch
     ? guard("emudeck", "canUninstall", false, () => canUninstallRom(loadRomInstalls()[steamId], edMatch.rom))
-    : !nonSteam && (registryEntry?.state === 'installed' || registryEntry?.state === 'updateAvailable');
+    : (!nonSteam || !!uninstaller) && (registryEntry?.state === 'installed' || registryEntry?.state === 'updateAvailable');
 
   // Sync with module-level install progress
   useEffect(() => {
@@ -1565,7 +1597,7 @@ function InstallPopup({ game, steamId, onClose }: {
                     Dagoeneko instalatu duzu itzulpena
                   </p>
                   <p style={{ margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }}>
-                    {nonSteam ? (
+                    {nonSteam && !uninstaller ? (
                       <>Jokoa edo itzulpena ez badabiltza behar bezala, <strong>itzulpena berrinstala dezakezu</strong> behean dituzun aukerekin. Halere arazoa konpontzen ez bada, jarri gurekin harremanetan lagun zaitzagun.</>
                     ) : (
                       <>Jokoa edo itzulpena ez badabiltza behar bezala, <strong>itzulpena desinstala dezakezu</strong> hasierako egoerara itzultzeko. Edo bestela, <strong>itzulpena berrinstala dezakezu</strong> behean dituzun aukerekin. Halere arazoa konpontzen ez bada, jarri gurekin harremanetan lagun zaitzagun.</>
@@ -1592,7 +1624,7 @@ function InstallPopup({ game, steamId, onClose }: {
               {/* Installing: loading bars */}
               {(phase === 'downloading' || phase === 'running') && (
                 <>
-                  <LoadingBar label={phase === 'downloading' ? formatDownload(downloaded) : "Instalatzen..."} />
+                  <LoadingBar label={phase === 'downloading' ? formatDownload(downloaded) : uninstalling ? "Desinstalatzen..." : "Instalatzen..."} />
                   <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginTop: "8px", gap: "12px" }}>
                     <div style={{ flex: 1 }}>
                       {showSlowMsg && (
@@ -1652,7 +1684,7 @@ function InstallPopup({ game, steamId, onClose }: {
                     Deskargatutako fitxategia ez dator bat espero zenarekin
                   </p>
                   <p style={{ margin: "0 0 10px", opacity: 0.85, fontSize: "0.9em" }}>
-                    Baliteke deskarga hondatuta egotea, edo fitxategia zerbitzarian aldatu izana. Berriro saia zaitezke, edo instalazioarekin jarraitu hala ere (zure ardurapean).
+                    Baliteke deskarga hondatuta egotea, edo fitxategia zerbitzarian aldatu izana. Berriro saia zaitezke, edo {uninstalling ? "desinstalazioarekin" : "instalazioarekin"} jarraitu hala ere (zure ardurapean).
                   </p>
                   {checksumInfo && (
                     <pre style={{
@@ -1698,11 +1730,13 @@ function InstallPopup({ game, steamId, onClose }: {
                     fontWeight: "bold",
                     color: result.success ? "#4caf50" : "#f44336",
                   }}>
-                    {result.success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!"}
+                    {resultTitle(result.success, uninstalling)}
                   </p>
                   <p style={{ margin: 0, opacity: 0.8, fontSize: "0.9em" }}>
                     {result.success
-                      ? (result.postInstallInstructions || "Orain jokoa euskaraz erabili ahalko duzu.")
+                      ? (result.postInstallInstructions || (uninstalling
+                          ? "Itzulpena kendu da, eta jokoa ez dago jada euskaraz."
+                          : "Orain jokoa euskaraz erabili ahalko duzu."))
                       : "Saiatu berriro, edo jarri gurekin harremanetan, arazoa konpontzen lagundu ahal izateko."}
                   </p>
                   {result.errorMsg && (
@@ -1764,7 +1798,7 @@ function InstallPopup({ game, steamId, onClose }: {
                   <style>{actionBtnCss}</style>
 
                   {/* Uninstall (translation already installed): own row, same width as an installer box.
-                      Not for Unifideck and Heroic games: Steam can't verify their files. */}
+                      Unifideck and Heroic games: only with an uninstaller, Steam can't verify their files. */}
                   {canUninstall && (
                     <div style={{ display: "flex", justifyContent: "center", marginBottom: "16px" }}>
                       <div style={{
@@ -1794,6 +1828,8 @@ function InstallPopup({ game, steamId, onClose }: {
                             <p style={{ margin: 0, opacity: 0.8, fontSize: "0.85em" }}>
                               {edMatch
                                 ? "Itzulpena kendu eta jatorrizko ROMa berreskuratuko da. Jarraitu nahi duzu?"
+                                : uninstaller
+                                ? "Itzulpenaren desinstalatzailea deskargatu eta exekutatuko da. Jarraitu nahi duzu?"
                                 : "Steam-ek jokoaren fitxategiak egiaztatu eta jatorrizkoak berreskuratuko ditu. Baliteke zerbait deskargatu behar izatea. Jarraitu nahi duzu?"}
                             </p>
                             <Focusable flow-children="row" style={{ display: "flex", gap: "10px", marginTop: "auto" }}>
@@ -1811,6 +1847,11 @@ function InstallPopup({ game, steamId, onClose }: {
                                           : { title: "Itzulpena desinstalatuta", body: `${game.title}: jatorrizko ROMa berreskuratu da`, duration: 7000 });
                                       } catch {}
                                     });
+                                    return;
+                                  }
+                                  if (uninstaller) {
+                                    // The popup stays open and shows its progress
+                                    startInstaller(uninstaller, steamId, game.id, true);
                                     return;
                                   }
                                   const verifying = uninstallTranslation(steamId);

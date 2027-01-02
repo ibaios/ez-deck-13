@@ -398,6 +398,8 @@ td.platforms { white-space: nowrap; }
 
 /* ── Instalatzaile blokeak (jokoak.php) ────────────── */
 #installers-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
+#uninstaller-list:not(:empty) { margin-bottom: 12px; }
+#add-uninstaller[hidden] { display: none; }
 .installer-block {
   border: 1px solid var(--line);
   border-left: 4px solid var(--accent);

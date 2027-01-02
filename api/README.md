@@ -127,6 +127,7 @@ The `data/all-games.json` file contains an array of game objects with the follow
   `altUrl` (optional, all types): a mirror of `url` with the same file, so `checksum` covers both (the admin page refuses to save if they differ). The plugin downloads it when `url` fails (HTTP or network error, or no data for 30 seconds), and saves it with `url`'s file name, which is the one `command` uses. Plugins up to 0.8.1 ignore it.
 
   `platforms` (shell/app): where the installer runs (`linux-x64`, `linux-arm64`, `windows-x64`); missing means both Linux. Scripts may still use `$(rompath)` (the ROM file's full path) for ROM games, but the admin page only offers patches for them.
+- `uninstaller` (object, optional, at most one; not for console ROM games): `{type, url, checksum, command, platforms, altUrl}`, with the same meaning as in `installers` (`type`: `shell` or `app`; `$(gamedir)` and `$(store)` are replaced in `command`). The plugin downloads and runs it when the user uninstalls the translation, whatever store the game is from; exit code 0 means it was uninstalled. Its downloads are not counted. When there is none, or it doesn't run on the device, Steam games are uninstalled by having Steam verify their files, and other stores' games have no uninstall option. Plugins up to 0.8.1 ignore it.
 - `instructions` (string): Installation instructions
 - `lastUpdated` (string): Last update date (YYYY-MM-DD)
 

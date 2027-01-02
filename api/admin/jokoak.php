@@ -335,15 +335,21 @@ function installer_checksum($url, $altUrl, &$cache) {
     return $checksum;
 }
 
+// The platforms checked in the form for an installer (or the uninstaller).
+function posted_platforms($inst) {
+    global $PLATFORMS;
+    return array_values(array_intersect(array_keys($PLATFORMS), is_array($inst['platforms'] ?? null) ? $inst['platforms'] : []));
+}
+
 // Installer types: PC games run a script ("shell") or a program ("app");
 // console ROM games get a patch (IPS/BPS) the plugin applies to the ROM.
 // N64 patches also say which byte order they were made from (byteOrder).
-function collect_installers($kind) {
+// $cache: see installer_checksum().
+function collect_installers($kind, &$cache) {
     $romSystem = (string)($_POST['rom']['system'] ?? '');
     $raw = $_POST['installers'] ?? [];
     if (!is_array($raw)) return [];
     $installers = [];
-    $cache = [];
     foreach ($raw as $inst) {
         if (!is_array($inst)) continue;
         $url = trim($inst['url'] ?? '');
@@ -378,11 +384,29 @@ function collect_installers($kind) {
             'checksum'               => $checksum,
             'command'                => trim($inst['command'] ?? ''),
             'postInstallInstructions'=> trim($inst['postInstallInstructions'] ?? ''),
-            'platforms'              => array_values(array_intersect(array_keys($GLOBALS['PLATFORMS']),
-                                            is_array($inst['platforms'] ?? null) ? $inst['platforms'] : [])),
+            'platforms'              => posted_platforms($inst),
         ] + $alt;
     }
     return $installers;
+}
+
+// The game's uninstaller, or null if it has none (no URL). PC games only: the
+// plugin itself undoes the patches of console ROM games.
+function collect_uninstaller($kind, &$cache) {
+    $raw = $_POST['uninstaller'] ?? null;
+    if ($kind === 'rom' || !is_array($raw)) return null;
+    $url = trim($raw['url'] ?? '');
+    $altUrl = trim($raw['altUrl'] ?? '');
+    if ($url === '') $url = $altUrl; // only the alternative was given: it's the main one
+    if ($altUrl === $url) $altUrl = '';
+    if ($url === '') return null;
+    return [
+        'type'      => trim($raw['type'] ?? '') === 'app' ? 'app' : 'shell',
+        'url'       => $url,
+        'checksum'  => installer_checksum($url, $altUrl, $cache),
+        'command'   => trim($raw['command'] ?? ''),
+        'platforms' => posted_platforms($raw),
+    ] + ($altUrl !== '' ? ['altUrl' => $altUrl] : []);
 }
 
 $error = '';
@@ -404,7 +428,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         @set_time_limit(0); // downloading installers to checksum them can take a while
         $id = (string)($_POST['id'] ?? '');
         $checksums = []; // url => SHA-256
-        foreach (game_with_id($games, $id)['installers'] ?? [] as $inst) {
+        $refreshed = game_with_id($games, $id) ?? [];
+        foreach (array_merge($refreshed['installers'] ?? [], [$refreshed['uninstaller'] ?? []]) as $inst) {
             installer_checksum(trim($inst['url'] ?? ''), trim($inst['altUrl'] ?? ''), $checksums);
         }
 
@@ -420,6 +445,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $sum = $checksums[trim($inst['url'] ?? '')] ?? null;
                 if ($sum === null || $sum === ($inst['checksum'] ?? '')) continue;
                 $g['installers'][$i]['checksum'] = $sum;
+                $changed = true;
+            }
+            $sum = $checksums[trim($g['uninstaller']['url'] ?? '')] ?? null;
+            if ($sum !== null && $sum !== ($g['uninstaller']['checksum'] ?? '')) {
+                $g['uninstaller']['checksum'] = $sum;
                 $changed = true;
             }
             break;
@@ -471,6 +501,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$storeIds) $idError = "Gutxienez denda bateko IDa behar da (Steam, GOG…).";
             $gameId = !$storeIds ? null : ($action === 'update' ? updated_game_id($updId, $storeIds) : game_id_for($storeIds));
         }
+        $checksums = []; // url => SHA-256
+        $installers = collect_installers($kind, $checksums);
+        $uninstaller = collect_uninstaller($kind, $checksums);
         $game = ['storeIds' => $storeIds ?: new stdClass()];
         if ($kind === 'rom') $game['roms'] = $roms ?: [posted_rom()];
         $game += [
@@ -480,9 +513,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'demo'        => isset($_POST['demo']),
             'author'      => trim($_POST['author'] ?? ''),
             'instructions'=> trim($_POST['instructions'] ?? ''),
-            'installers'  => collect_installers($kind),
-            'lastUpdated' => trim($_POST['lastUpdated'] ?? date('Y-m-d')),
+            'installers'  => $installers,
         ];
+        if ($uninstaller) $game['uninstaller'] = $uninstaller; // stored only when there is one
+        $game['lastUpdated'] = trim($_POST['lastUpdated'] ?? date('Y-m-d'));
 
         $installersError = installers_error();
         $sameId = $gameId !== null ? game_with_id($games, $gameId, $updId) : null;
@@ -547,7 +581,8 @@ $msg = htmlspecialchars($_GET['msg'] ?? '');
 $err = htmlspecialchars($error);
 $formOpen = $editGame || isset($failedGame); // the form's dialog opens on load
 
-// Installers for the current form, as JSON for JS
+// Installers and uninstaller for the current form, as JSON for JS
+$formUninstaller = json_encode(is_array($formGame) ? ($formGame['uninstaller'] ?? null) : null, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT);
 $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? []) : [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT);
 ?>
 <!DOCTYPE html>
@@ -559,7 +594,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="admin.css?v=24">
+<link rel="stylesheet" href="admin.css?v=25">
 <?php // Show the page only once the list's filter and the scroll position are restored (modal.js),
       // so reloads don't flash the unfiltered list. Browsers with rel="expect" keep the previous
       // page on screen until then; in the others, "restoring" hides the content meanwhile. ?>
@@ -751,6 +786,14 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
       <button type="button" class="btn btn-add btn-small" onclick="addInstaller()">+ Instalatzaile berria</button>
     </div>
 
+    <!-- UNINSTALLER (one at most; console ROMs: the plugin undoes the patch itself) -->
+    <div class="field pc-only">
+      <label>Desinstalatzailea (aukerakoa)</label>
+      <div id="uninstaller-list"></div>
+      <button type="button" class="btn btn-add btn-small" id="add-uninstaller" onclick="addInstaller(null, true)">+ Gehitu desinstalatzailea</button>
+      <p class="hint">Erabiltzaileak itzulpena desinstalatzea erabakitzen duenean exekutatuko da, jokoa edozein dendatakoa dela ere. Ez badago, Steam-eko jokoen fitxategiak Steam-ek egiaztatu eta leheneratuko ditu, eta beste dendetako jokoetan ez da desinstalatzeko aukerarik agertuko.</p>
+    </div>
+
     <div class="form-actions">
       <button type="submit" class="btn btn-primary"><?= $editGame ? 'Eguneratu' : 'Gehitu' ?></button>
       <button type="button" class="btn btn-secondary" data-modal-close>Utzi</button>
@@ -924,12 +967,16 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
             <?php if (empty($g['installers'])): ?>
             <p class="installer-empty">Ez du instalatzailerik.</p>
             <?php endif; ?>
-            <?php foreach ($g['installers'] ?? [] as $inst):
+            <?php // The uninstaller, if any, goes last, under its own heading
+            $gUninstaller = is_array($g['uninstaller'] ?? null) ? $g['uninstaller'] : null;
+            foreach (array_merge($g['installers'] ?? [], $gUninstaller ? [$gUninstaller] : []) as $i => $inst):
+                $isUninstaller = $i === count($g['installers'] ?? []);
                 $iUrl = trim($inst['url'] ?? '');
                 $iOrder = $inst['byteOrder'] ?? (($gRoms[0]['system'] ?? '') === 'n64' ? 'z64' : '');
             ?>
+            <?php if ($isUninstaller): ?><h3>Desinstalatzailea</h3><?php endif; ?>
             <section class="info-installer">
-              <h4><?= htmlspecialchars(trim($inst['label'] ?? '') ?: '(etiketarik gabe)') ?>
+              <h4><?= $isUninstaller ? '' : htmlspecialchars(trim($inst['label'] ?? '') ?: '(etiketarik gabe)') ?>
                 <span class="badge"><?= htmlspecialchars($inst['type'] ?? 'shell') ?></span>
                 <?php foreach (installer_platforms($inst) as $pl): ?><span class="badge" data-tip="<?= htmlspecialchars($pl) ?>"><?= htmlspecialchars($PLATFORMS[$pl]) ?></span> <?php endforeach; ?>
               </h4>
@@ -956,6 +1003,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 
 <script>
 const INITIAL_INSTALLERS = <?= $formInstallers ?>;
+const INITIAL_UNINSTALLER = <?= $formUninstaller ?>;
 const PLATFORMS = <?= json_encode($PLATFORMS, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 const N64_BYTE_ORDERS = <?= json_encode(N64_BYTE_ORDERS) ?>;
 // "pc" or "rom": the form's kind (see the "Zer gehitu nahi duzu?" choice)
@@ -967,16 +1015,20 @@ function installerLabel(inst) {
     return inst.label || inst.url || '(instalatzaile berria)';
 }
 
-function addInstaller(data) {
-    const list = document.getElementById('installers-list');
+// Adds an installer's block to the form or, with `uninstaller`, the uninstaller's
+// (the same without label, description and post-install instructions).
+function addInstaller(data, uninstaller = false) {
+    const list = document.getElementById(uninstaller ? 'uninstaller-list' : 'installers-list');
     const idx = installerCount++;
+    const prefix = uninstaller ? 'uninstaller' : `installers[${idx}]`; // of the form fields' names
+    const installerOnly = html => uninstaller ? '' : html;
     const d = data || {};
     // New installer: linux-x64. Saved one without platforms: both Linux (what the plugin assumes).
     let platforms = Array.isArray(d.platforms) && d.platforms.length ? d.platforms.slice()
                   : (data ? ['linux-x64', 'linux-arm64'] : ['linux-x64']);
     if (platforms.includes('linux-any')) platforms.push('linux-x64', 'linux-arm64');
     const platformChecks = Object.entries(PLATFORMS).map(([key, name]) => `
-              <label><input type="checkbox" name="installers[${idx}][platforms][]" value="${key}"
+              <label><input type="checkbox" name="${prefix}[platforms][]" value="${key}"
                      ${platforms.includes(key) ? 'checked' : ''}> <code>${key}</code> ${escHtml(name)}</label>`).join('');
 
     const block = document.createElement('div');
@@ -985,7 +1037,7 @@ function addInstaller(data) {
 
     block.innerHTML = `
       <div class="installer-header" onclick="toggleInstaller(${idx})">
-        <span class="handle" id="installer-label-${idx}">${escHtml(installerLabel(d))}</span>
+        <span class="handle" id="installer-label-${idx}">${uninstaller ? 'Desinstalatzailea' : escHtml(installerLabel(d))}</span>
         <button type="button" class="btn btn-danger btn-icon" onclick="removeInstaller(event, ${idx})" title="Ezabatu" aria-label="Ezabatu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
         <span class="toggle-icon" id="installer-icon-${idx}">▲</span>
       </div>
@@ -993,23 +1045,25 @@ function addInstaller(data) {
         <div class="row">
           <div class="field">
             <label>Mota</label>
-            <select name="installers[${idx}][type]" class="installer-type">
+            <select name="${prefix}[type]" class="installer-type">
               <option value="shell" ${(d.type||'shell')==='shell'?'selected':''}>shell</option>
               <option value="app" ${d.type==='app'?'selected':''}>app (exekutagarria, GUI)</option>
               <option value="patch" ${d.type==='patch'?'selected':''}>patch (IPS/BPS adabakia)</option>
             </select>
           </div>
-          <div class="field" style="flex:3">
+          ${installerOnly(`<div class="field" style="flex:3">
             <label>Etiketa</label>
-            <input type="text" name="installers[${idx}][label]" value="${escAttr(d.label||'')}"
+            <input type="text" name="${prefix}[label]" value="${escAttr(d.label||'')}"
                    oninput="updateInstallerLabel(${idx}, this.value)" placeholder="Instalatu gaztelania ordezkatuta">
-          </div>
+          </div>`)}
         </div>
         <div class="field platforms-field pc-only">
           <label>Plataformak</label>
           <div class="check-group">${platformChecks}
           </div>
-          <p class="hint">Non exekuta daiteke instalatzailea? Markatu dagozkion guztiak; gailu horietan bakarrik agertuko da.<br>
+          <p class="hint">${uninstaller
+            ? 'Non exekuta daiteke desinstalatzailea? Markatu dagozkion guztiak; beste gailuetan, desinstalatzailerik ez balego bezala jokatuko du pluginak.'
+            : 'Non exekuta daiteke instalatzailea? Markatu dagozkion guztiak; gailu horietan bakarrik agertuko da.'}<br>
             <code>linux-x64</code>: GNU/Linux banaketa arruntak (ordenagailuak) eta Steam Deck.<br>
             <code>linux-arm64</code>: gailu mugikorrak (adb. Android telefonoak, DroidDeck bidez).<br>
             <code>windows-x64</code>: Windows.<br>
@@ -1017,44 +1071,50 @@ function addInstaller(data) {
         </div>
         <div class="field n64-only">
           <label>Adabakiaren byte-ordena</label>
-          <select name="installers[${idx}][byteOrder]">
+          <select name="${prefix}[byteOrder]">
             ${N64_BYTE_ORDERS.map(o => `<option value="${o}" ${(d.byteOrder || 'z64') === o ? 'selected' : ''}>${o}</option>`).join('')}
           </select>
           <p class="hint">Adabakia zein ROM fitxategitatik egin zen: <code>z64</code> (big-endian, estandarra), <code>v64</code> (byte-swapped) edo <code>n64</code> (little-endian). Pluginak erabiltzailearen ROMa byte-ordena horretara bihurtzen du adabakia aplikatu aurretik, beraz edozein byte-ordenatako fitxategirekin dabil.</p>
         </div>
-        <div class="field">
+        ${installerOnly(`<div class="field">
           <label>Deskribapena</label>
-          <input type="text" name="installers[${idx}][description]" value="${escAttr(d.description||'')}"
+          <input type="text" name="${prefix}[description]" value="${escAttr(d.description||'')}"
                  placeholder="Ordezkatu gaztelaniazko bertsioa">
-        </div>
+        </div>`)}
         <div class="field">
           <label>URLa</label>
-          <input type="text" name="installers[${idx}][url]" value="${escAttr(d.url||'')}"
+          <input type="text" name="${prefix}[url]" value="${escAttr(d.url||'')}"
                  class="installer-url" placeholder="${urlPlaceholder()}">
           <p class="hint rom-only">IPS edo BPS adabakia, edozein izenekin. RetroArch-ek abiaraztean aplika badezake, pluginak ROMaren ondoan jartzen du, ROMaren izena emanda; bestela, ROMari aplikatzen dio (baita .zip edo .7z barruan ere), jatorrizkoa gordeta desinstalatu ahal izateko.<br><span class="patch-advice"></span></p>
           <div class="checksum">SHA-256: ${d.checksum ? escHtml(d.checksum) : '(gordetzean kalkulatuko da)'}</div>
         </div>
         <div class="field">
           <label>Ordezko URLa (aukerakoa)</label>
-          <input type="text" name="installers[${idx}][altUrl]" value="${escAttr(d.altUrl||'')}"
+          <input type="text" name="${prefix}[altUrl]" value="${escAttr(d.altUrl||'')}"
                  class="installer-url" placeholder="${urlPlaceholder()}">
           <p class="hint">Goiko URLa erabilgarri ez badago, pluginak hemendik deskargatuko du. Fitxategi bera izan behar du (checksum berekoa); gordetzean egiaztatzen da.</p>
         </div>
         <div class="field pc-only">
           <label>Komandoa</label>
-          <input type="text" name="installers[${idx}][command]" value="${escAttr(d.command||'')}"
+          <input type="text" name="${prefix}[command]" value="${escAttr(d.command||'')}"
                  placeholder="./script.sh $(store) $(gamedir)">
           <p class="hint"><code>$(gamedir)</code>: jokoaren karpeta. Pluginak jokoaren benetako karpetarekin ordezkatzen du.<br><code>$(store)</code>: jokoa zein dendatan erosi den (<code>steam</code>, <code>gog</code>, <code>itchio</code> edo <code>epic</code>). Adb.: <code>./script.sh $(store) $(gamedir)</code>.</p>
         </div>
-        <div class="field">
+        ${installerOnly(`<div class="field">
           <label>Instalatu ondorengo argibideak</label>
-          <textarea name="installers[${idx}][postInstallInstructions]" rows="3">${escHtml(d.postInstallInstructions||'')}</textarea>
-        </div>
+          <textarea name="${prefix}[postInstallInstructions]" rows="3">${escHtml(d.postInstallInstructions||'')}</textarea>
+        </div>`)}
       </div>
     `;
 
     list.appendChild(block);
     syncInstallerKind(block);
+    syncUninstallerButton();
+}
+
+// One uninstaller at most: the button to add it is only shown while there is none
+function syncUninstallerButton() {
+    document.getElementById('add-uninstaller').hidden = document.getElementById('uninstaller-list').childElementCount > 0;
 }
 
 // Console ROM games: patches only. PC games: scripts and programs only.
@@ -1090,6 +1150,7 @@ function removeInstaller(event, idx) {
     event.stopPropagation();
     const block = document.getElementById('installer-' + idx);
     if (block) block.remove();
+    syncUninstallerButton();
 }
 
 function toggleInstaller(idx) {
@@ -1114,16 +1175,23 @@ function escAttr(str) {
     return String(str).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
-// Every installer must say where it runs (patches: the plugin applies them)
+// Every installer (and the uninstaller) must say where it runs (patches: the plugin
+// applies them), and the uninstaller needs a URL: without one it isn't saved
 document.getElementById('game-form').addEventListener('submit', e => {
     if (gameKind() === 'rom') return;
-    for (const block of document.querySelectorAll('#installers-list .installer-block')) {
-        if (!block.querySelector('.platforms-field input:checked')) {
+    for (const block of document.querySelectorAll('#installers-list .installer-block, #uninstaller-list .installer-block')) {
+        const isUninstaller = block.parentElement.id === 'uninstaller-list';
+        const error = !block.querySelector('.platforms-field input:checked')
+            ? (isUninstaller ? 'Desinstalatzaileak' : 'Instalatzaile bakoitzak') + ' plataforma bat behintzat izan behar du.'
+            : isUninstaller && ![...block.querySelectorAll('.installer-url')].some(el => el.value.trim())
+            ? 'Desinstalatzaileak URL bat behar du. Ez baduzu desinstalatzailerik nahi, ezabatu.'
+            : null;
+        if (error) {
             e.preventDefault();
             const body = block.querySelector('.installer-body');
             if (body.classList.contains('collapsed')) toggleInstaller(Number(block.id.replace('installer-', '')));
             block.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            alert('Instalatzaile bakoitzak plataforma bat behintzat izan behar du.');
+            alert(error);
             return;
         }
     }
@@ -1148,6 +1216,7 @@ document.getElementById('game-form').addEventListener('submit', e => {
 
 // Render existing installers on page load
 INITIAL_INSTALLERS.forEach(inst => addInstaller(inst));
+if (INITIAL_UNINSTALLER) addInstaller(INITIAL_UNINSTALLER, true);
 
 // ── Kind of game: PC game (store ids) or console ROM (platform + hashes) ──
 (function () {

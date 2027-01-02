@@ -1002,6 +1002,13 @@ function cleanGame(g) {
         game.roms = g.roms.filter((r) => typeof r?.system === "string" && typeof r?.crc32 === "string");
     else
         delete game.roms;
+    const un = g.uninstaller;
+    if (typeof un?.url === "string") {
+        game.uninstaller = { ...un, altUrl: typeof un.altUrl === "string" ? un.altUrl : undefined,
+            command: typeof un.command === "string" ? un.command : "" };
+    }
+    else
+        delete game.uninstaller;
     return game;
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1459,6 +1466,8 @@ function formatDownload(d) {
 }
 const installProgress = new Map();
 const installProgressListeners = new Map();
+// Games whose run in installProgress is (or was) their uninstaller's, by steamId
+const uninstallRuns = new Set();
 const cancelFlags = new Map();
 // Installers of type "app" launched through Steam (temporary shortcut), by steamId
 const steamLaunches = new Map();
@@ -1730,19 +1739,23 @@ async function uninstallRomTranslation(steamId) {
         loadEmudeck(0); // its change rematches the games (onEmudeckData)
     }
 }
-// "Uninstall" a translation: ask Steam to verify the game's files (which
+// The translation was taken out: the registry no longer says it's installed
+function markTranslationUninstalled(steamId) {
+    const reg = loadRegistry();
+    const entry = reg.get(steamId);
+    if (!entry)
+        return;
+    entry.state = 'discovered';
+    delete entry.lastInstalled;
+    saveRegistry(reg);
+    notifyRegistryUpdate();
+}
+// "Uninstall" a translation that has no uninstaller: ask Steam to verify the game's files (which
 // restores the original ones) and forget that the translation was installed.
 // Returns false if Steam's verify API isn't available, or the game isn't a
 // Steam game (Unifideck, Heroic: the user must verify or reinstall it there).
 function uninstallTranslation(steamId) {
-    const reg = loadRegistry();
-    const entry = reg.get(steamId);
-    if (entry) {
-        entry.state = 'discovered';
-        delete entry.lastInstalled;
-        saveRegistry(reg);
-        notifyRegistryUpdate();
-    }
+    markTranslationUninstalled(steamId);
     if (isShortcutAppId(steamId))
         return false; // Steam can't verify a non-Steam game
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1975,6 +1988,11 @@ const optionBoxStyle = {
     padding: "14px 16px",
     borderRadius: "4px",
 };
+function resultTitle(success, uninstall) {
+    if (uninstall)
+        return success ? "Desinstalazioa behar bezala burutu da!" : "Huts egin du desinstalazioak!";
+    return success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!";
+}
 // Installer output, in arrival order: stderr lines dimmed in amber, so the
 // script's own messages (stdout) stand out
 const STDOUT_COLOR = "rgba(255,255,255,0.85)";
@@ -2110,10 +2128,18 @@ async function downloadInstaller(steamId, url, filename, stallSeconds) {
         setInstallProgress(steamId, { phase: 'downloading', jobId, downloaded: { bytes, total: dl.total ?? null } });
     }
 }
-async function startInstaller(installer, steamId, gameId) {
+/** Download and run one of the game's installers, or (`uninstall`) its uninstaller. */
+async function startInstaller(installer, steamId, gameId, uninstall = false) {
     const current = installProgress.get(steamId);
     if (current && current.phase !== 'done')
         return; // already in progress
+    if (uninstall)
+        uninstallRuns.add(steamId);
+    else
+        uninstallRuns.delete(steamId);
+    // For the messages
+    const program = uninstall ? "desinstalatzailea" : "instalatzailea";
+    const Program = uninstall ? "Desinstalatzailea" : "Instalatzailea";
     let launch = null;
     let isProton = false;
     setInstallProgress(steamId, { phase: 'downloading' });
@@ -2158,7 +2184,8 @@ async function startInstaller(installer, steamId, gameId) {
             }
             // 'retry': loop and download again
         }
-        reportDownload(gameId);
+        if (!uninstall)
+            reportDownload(gameId);
         if (installer.type === 'patch') {
             await installRomPatch(steamId, gameId, installer, localPath);
             return;
@@ -2206,7 +2233,7 @@ async function startInstaller(installer, steamId, gameId) {
                 return;
             if (installer.command.includes('$(gamedir)') && !gamePath) {
                 setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: romPath
-                            ? `[BIDEA] Instalatzaileak $(gamedir) erabiltzen du, baina emulatutako jokoetan $(rompath) erabili behar da (ROM fitxategia).`
+                            ? `[BIDEA] ${Program}k $(gamedir) erabiltzen du, baina emulatutako jokoetan $(rompath) erabili behar da (ROM fitxategia).`
                             : `[BIDEA] Jokoaren karpeta ez da aurkitu (${gameRef})` } });
                 return;
             }
@@ -2235,7 +2262,7 @@ async function startInstaller(installer, steamId, gameId) {
         const viaSteam = kind === 'app' && canLaunchViaSteam();
         let jobId;
         if (isProton && !viaSteam) {
-            setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[PROTON] Windows-eko instalatzaileak (.exe) Steam bidez bakarrik exekuta daitezke, eta Steam-en APIa ez dago eskuragarri.` } });
+            setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[PROTON] Windows-eko ${program}k (.exe) Steam bidez bakarrik exekuta daitezke, eta Steam-en APIa ez dago eskuragarri.` } });
             return;
         }
         if (viaSteam) {
@@ -2254,8 +2281,8 @@ async function startInstaller(installer, steamId, gameId) {
             try {
                 launch = isProton
                     // Steam runs the .exe through Proton; our wrapper wraps Steam's command line
-                    ? await launchViaSteam("Ez Deck 13 instalatzailea", localPath, prep.start_dir, { proton: true, launchOptions: `"${prep.script}" %command%` })
-                    : await launchViaSteam("Ez Deck 13 instalatzailea", prep.script, prep.start_dir);
+                    ? await launchViaSteam(`Ez Deck 13 ${program}`, localPath, prep.start_dir, { proton: true, launchOptions: `"${prep.script}" %command%` })
+                    : await launchViaSteam(`Ez Deck 13 ${program}`, prep.script, prep.start_dir);
                 steamLaunches.set(steamId, launch);
                 // The installer window takes over: get the popup out of its way.
                 // The result is reported by toast when the installer exits.
@@ -2263,7 +2290,7 @@ async function startInstaller(installer, steamId, gameId) {
             }
             catch (e) {
                 call("cleanup_job", jobId).catch(() => { });
-                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[STEAM] Ezin izan da instalatzailea Steam bidez abiarazi: ${e}` } });
+                setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[STEAM] Ezin izan da ${program} Steam bidez abiarazi: ${e}` } });
                 return;
             }
             if (checkCancelled(steamId))
@@ -2308,13 +2335,13 @@ async function startInstaller(installer, steamId, gameId) {
                 const startLimit = isProton ? 180000 : 30000;
                 if (!status.started && Date.now() - startedAt > startLimit) {
                     call("cancel_job", jobId).catch(() => { });
-                    setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[STEAM] Steam-ek ez du instalatzailea abiarazi ${startLimit / 1000} segundotan.` } });
+                    setInstallProgress(steamId, { phase: 'done', result: { success: false, errorMsg: `[STEAM] Steam-ek ez du ${program} abiarazi ${startLimit / 1000} segundotan.` } });
                     break;
                 }
                 // Steam says it stopped, but no exit code was written (killed / crashed)
                 if (launch.stopped && ++stoppedPolls >= 3) {
                     call("cancel_job", jobId).catch(() => { });
-                    setInstallProgress(steamId, { phase: 'done', liveOutput, result: { success: false, errorMsg: `[EXEKUZIOA] Instalatzailea itxi egin da emaitzarik eman gabe.` } });
+                    setInstallProgress(steamId, { phase: 'done', liveOutput, result: { success: false, errorMsg: `[EXEKUZIOA] ${Program} itxi egin da emaitzarik eman gabe.` } });
                     break;
                 }
             }
@@ -2326,7 +2353,10 @@ async function startInstaller(installer, steamId, gameId) {
             call("cleanup_job", jobId).catch(() => { });
             const returnCode = status.returncode ?? -1;
             if (returnCode === 0) {
-                markTranslationInstalled(steamId);
+                if (uninstall)
+                    markTranslationUninstalled(steamId);
+                else
+                    markTranslationInstalled(steamId);
                 if (patchedRomPath) {
                     // The script may have changed the ROM's CRC32: remember the new
                     // ones, or the game would no longer be recognised
@@ -2369,7 +2399,7 @@ async function startInstaller(installer, steamId, gameId) {
             if (res) {
                 try {
                     toaster.toast({
-                        title: res.success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!",
+                        title: resultTitle(res.success, uninstall),
                         body: localizedForApp(steamId)?.title ?? "",
                         duration: 7000,
                     });
@@ -2409,8 +2439,11 @@ function InstallPopup({ game, steamId, onClose }) {
     const navRootRef = SP_REACT.useRef(null);
     const [registryEntry, setRegistryEntry] = SP_REACT.useState(() => loadRegistry().get(steamId));
     const installed = isGameInstalled(steamId);
-    // Unifideck or Heroic game: Steam can't restore its files, so no uninstall option.
-    // EmuDeck game: our backend undoes its patch.
+    // What is running (or has just finished) is the uninstaller
+    const uninstalling = uninstallRuns.has(steamId);
+    // Uninstalling: EmuDeck game, our backend undoes its patch; game with an
+    // uninstaller, it is run; else Steam game, Steam restores its files. Unifideck
+    // or Heroic game without an uninstaller: no uninstall option.
     const nonSteam = isShortcutAppId(steamId);
     const edMatch = nonSteam ? emudeckMatchFor(steamId) : undefined;
     const [platform, setPlatform] = SP_REACT.useState(hostPlatform);
@@ -2419,9 +2452,12 @@ function InstallPopup({ game, steamId, onClose }) {
     const installers = game.installers.filter(i => i.type === 'patch'
         ? !!edMatch
         : installerFits(i, platform) && !(edMatch && i.type === 'app'));
+    // One that can't run on this device is as good as none
+    const uninstaller = !edMatch && game.uninstaller?.url && game.uninstaller.type !== 'patch' && installerFits(game.uninstaller, platform)
+        ? game.uninstaller : undefined;
     const canUninstall = edMatch
         ? guard("emudeck", "canUninstall", false, () => canUninstallRom(loadRomInstalls()[steamId], edMatch.rom))
-        : !nonSteam && (registryEntry?.state === 'installed' || registryEntry?.state === 'updateAvailable');
+        : (!nonSteam || !!uninstaller) && (registryEntry?.state === 'installed' || registryEntry?.state === 'updateAvailable');
     // Sync with module-level install progress
     SP_REACT.useEffect(() => {
         return subscribeInstall(steamId, () => {
@@ -2508,10 +2544,10 @@ function InstallPopup({ game, steamId, onClose }) {
         }, children: [SP_JSX.jsx("style", { children: `.ez13-small-btn:focus { background: rgba(255,255,255,0.15) !important; color: #fff !important; border-color: rgba(255,255,255,0.6) !important; }` }), SP_JSX.jsxs("div", { style: { padding: "0 0 14px", flexShrink: 0, display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "16px" }, children: [SP_JSX.jsx("h3", { style: { color: accent, margin: 0, fontSize: "1.2em" }, children: game.title }), game.author && (SP_JSX.jsxs("span", { style: { flexShrink: 0, fontSize: "0.85em", opacity: 0.7, textAlign: "right" }, children: ["Itzulpena: ", SP_JSX.jsx("strong", { children: game.author })] }))] }), SP_JSX.jsxs("div", { className: "ez13-scroll", style: { overflowY: "auto", padding: "0 0 4px" }, children: [!installed && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoa euskaraz jartzeko, ", SP_JSX.jsx("strong", { children: "lehenengo instalatu" }), " egin beharko duzu. Instala ezazu, eta sakatu berriro botoia."] })), installed && game.official && (SP_JSX.jsxs("p", { style: { margin: 0 }, children: ["Jokoaren euskarazko ", SP_JSX.jsx("strong", { children: "itzulpena ofizialki gehituta" }), " dago, ez daukazu beste ezer instalatu beharrik euskaraz erabiltzeko! Hizkuntza aldatzeko aukera izango duzu jokoaren ezarpenetan."] })), installed && !game.official && game.installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("p", { style: { margin: "0 0 12px" }, children: ["Joko honek ez dauka automatikoki instalatzeko aukerarik. Hauek dira itzultzaileak emandako ", SP_JSX.jsx("strong", { children: "argibideak" }), ", zeure kabuz instala dezazun:"] }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && game.installers.length > 0 && installers.length === 0 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("p", { style: { margin: "0 0 12px" }, children: ["Itzulpen honen instalatzaileak ez dira gailu honetan (", platform, ") ibiltzen.", game.instructions && SP_JSX.jsxs(SP_JSX.Fragment, { children: [" Hauek dira itzultzaileak emandako ", SP_JSX.jsx("strong", { children: "argibideak" }), ", zeure kabuz instala dezazun:"] })] }), game.instructions && SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8 }, children: game.instructions })] })), installed && !game.official && installers.length > 0 && (SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column" }, children: [registryEntry?.state === 'installed' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
                                     marginBottom: "16px",
                                     padding: "0",
-                                }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Dagoeneko instalatu duzu itzulpena" }), SP_JSX.jsx("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: nonSteam ? (SP_JSX.jsxs(SP_JSX.Fragment, { children: ["Jokoa edo itzulpena ez badabiltza behar bezala, ", SP_JSX.jsx("strong", { children: "itzulpena berrinstala dezakezu" }), " behean dituzun aukerekin. Halere arazoa konpontzen ez bada, jarri gurekin harremanetan lagun zaitzagun."] })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: ["Jokoa edo itzulpena ez badabiltza behar bezala, ", SP_JSX.jsx("strong", { children: "itzulpena desinstala dezakezu" }), " hasierako egoerara itzultzeko. Edo bestela, ", SP_JSX.jsx("strong", { children: "itzulpena berrinstala dezakezu" }), " behean dituzun aukerekin. Halere arazoa konpontzen ez bada, jarri gurekin harremanetan lagun zaitzagun."] })) })] })), registryEntry?.state === 'updateAvailable' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
+                                }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Dagoeneko instalatu duzu itzulpena" }), SP_JSX.jsx("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: nonSteam && !uninstaller ? (SP_JSX.jsxs(SP_JSX.Fragment, { children: ["Jokoa edo itzulpena ez badabiltza behar bezala, ", SP_JSX.jsx("strong", { children: "itzulpena berrinstala dezakezu" }), " behean dituzun aukerekin. Halere arazoa konpontzen ez bada, jarri gurekin harremanetan lagun zaitzagun."] })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: ["Jokoa edo itzulpena ez badabiltza behar bezala, ", SP_JSX.jsx("strong", { children: "itzulpena desinstala dezakezu" }), " hasierako egoerara itzultzeko. Edo bestela, ", SP_JSX.jsx("strong", { children: "itzulpena berrinstala dezakezu" }), " behean dituzun aukerekin. Halere arazoa konpontzen ez bada, jarri gurekin harremanetan lagun zaitzagun."] })) })] })), registryEntry?.state === 'updateAvailable' && phase === 'idle' && (SP_JSX.jsxs("div", { style: {
                                     marginBottom: "16px",
                                     padding: "0",
-                                }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Itzulpenaren eguneratze bat eskuragarri dago." }), SP_JSX.jsx("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: "Eguneratze hau instalatzea gomendatzen dizugu. Baliteke jokoaren bertsio bat argitaratu delako beharrezkoa izatea, edo itzulpenak zituen akatsak zuzentzea." })] })), (phase === 'downloading' || phase === 'running') && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(LoadingBar, { label: phase === 'downloading' ? formatDownload(downloaded) : "Instalatzen..." }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginTop: "8px", gap: "12px" }, children: [SP_JSX.jsx("div", { style: { flex: 1 }, children: showSlowMsg && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 2px", fontSize: "0.8em", opacity: 0.6 }, children: "Honek bere denbora beharko du..." }), phase === 'running' && (SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-small-btn", onClick: () => setShowDetails(d => !d), style: { ...smallBtnStyle, color: accent, fontSize: "0.8em", padding: "0 8px" }, children: showDetails ? "Ezkutatu xehetasunak" : "Erakutsi xehetasunak" }))] })) }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-small-btn", preferredFocus: true, onClick: () => { setCancelling(true); cancelInstall(steamId); }, disabled: cancelling, style: {
+                                }, children: [SP_JSX.jsx("p", { style: { margin: "0 0 8px", fontWeight: "bold" }, children: "Itzulpenaren eguneratze bat eskuragarri dago." }), SP_JSX.jsx("p", { style: { margin: "0 0 8px", opacity: 0.85, fontSize: "0.9em" }, children: "Eguneratze hau instalatzea gomendatzen dizugu. Baliteke jokoaren bertsio bat argitaratu delako beharrezkoa izatea, edo itzulpenak zituen akatsak zuzentzea." })] })), (phase === 'downloading' || phase === 'running') && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(LoadingBar, { label: phase === 'downloading' ? formatDownload(downloaded) : uninstalling ? "Desinstalatzen..." : "Instalatzen..." }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginTop: "8px", gap: "12px" }, children: [SP_JSX.jsx("div", { style: { flex: 1 }, children: showSlowMsg && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 2px", fontSize: "0.8em", opacity: 0.6 }, children: "Honek bere denbora beharko du..." }), phase === 'running' && (SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-small-btn", onClick: () => setShowDetails(d => !d), style: { ...smallBtnStyle, color: accent, fontSize: "0.8em", padding: "0 8px" }, children: showDetails ? "Ezkutatu xehetasunak" : "Erakutsi xehetasunak" }))] })) }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-small-btn", preferredFocus: true, onClick: () => { setCancelling(true); cancelInstall(steamId); }, disabled: cancelling, style: {
                                                     ...smallBtnStyle,
                                                     flexShrink: 0,
                                                     color: cancelling ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.6)",
@@ -2526,7 +2562,7 @@ function InstallPopup({ game, steamId, onClose }) {
                                             wordBreak: "break-all",
                                             maxHeight: "180px",
                                             overflowY: "auto",
-                                        }, children: liveOutput.length ? SP_JSX.jsx(OutputText, { lines: liveOutput }) : "Ez dago irteerarik oraindik..." }))] })), phase === 'checksum' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px", fontSize: "1em", fontWeight: "bold", color: "#ff9800" }, children: "Deskargatutako fitxategia ez dator bat espero zenarekin" }), SP_JSX.jsx("p", { style: { margin: "0 0 10px", opacity: 0.85, fontSize: "0.9em" }, children: "Baliteke deskarga hondatuta egotea, edo fitxategia zerbitzarian aldatu izana. Berriro saia zaitezke, edo instalazioarekin jarraitu hala ere (zure ardurapean)." }), checksumInfo && (SP_JSX.jsx("pre", { style: {
+                                        }, children: liveOutput.length ? SP_JSX.jsx(OutputText, { lines: liveOutput }) : "Ez dago irteerarik oraindik..." }))] })), phase === 'checksum' && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: "0 0 10px", fontSize: "1em", fontWeight: "bold", color: "#ff9800" }, children: "Deskargatutako fitxategia ez dator bat espero zenarekin" }), SP_JSX.jsxs("p", { style: { margin: "0 0 10px", opacity: 0.85, fontSize: "0.9em" }, children: ["Baliteke deskarga hondatuta egotea, edo fitxategia zerbitzarian aldatu izana. Berriro saia zaitezke, edo ", uninstalling ? "desinstalazioarekin" : "instalazioarekin", " jarraitu hala ere (zure ardurapean)."] }), checksumInfo && (SP_JSX.jsx("pre", { style: {
                                             margin: "0 0 12px",
                                             padding: "8px 10px",
                                             background: "rgba(255,255,255,0.05)",
@@ -2544,8 +2580,10 @@ function InstallPopup({ game, steamId, onClose }) {
                                             fontSize: "1em",
                                             fontWeight: "bold",
                                             color: result.success ? "#4caf50" : "#f44336",
-                                        }, children: result.success ? "Instalazioa behar bezala burutu da!" : "Huts egin du instalazioak!" }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.9em" }, children: result.success
-                                            ? (result.postInstallInstructions || "Orain jokoa euskaraz erabili ahalko duzu.")
+                                        }, children: resultTitle(result.success, uninstalling) }), SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.9em" }, children: result.success
+                                            ? (result.postInstallInstructions || (uninstalling
+                                                ? "Itzulpena kendu da, eta jokoa ez dago jada euskaraz."
+                                                : "Orain jokoa euskaraz erabili ahalko duzu."))
                                             : "Saiatu berriro, edo jarri gurekin harremanetan, arazoa konpontzen lagundu ahal izateko." }), result.errorMsg && (SP_JSX.jsx("pre", { style: {
                                             margin: "12px 0 0",
                                             padding: "8px 10px",
@@ -2571,7 +2609,9 @@ function InstallPopup({ game, steamId, onClose }) {
                                                 background: redFaint,
                                             }, children: [SP_JSX.jsx("p", { style: { margin: 0, color: redAccent, fontWeight: "bold", fontSize: "0.95em" }, children: "Desinstalatu euskarazko itzulpena" }), !confirmUninstall ? (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.85em" }, children: "Jokoaren fitxategiak leheneratuko dira, eta ezingo da euskaraz erabili." }), SP_JSX.jsx(DFL.DialogButton, { className: "ez13-nav ez13-uninstall-btn", onClick: () => setConfirmUninstall(true), style: { ...actionBtnStyle, marginTop: "auto" }, children: "DESINSTALATU" })] })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("p", { style: { margin: 0, opacity: 0.8, fontSize: "0.85em" }, children: edMatch
                                                                 ? "Itzulpena kendu eta jatorrizko ROMa berreskuratuko da. Jarraitu nahi duzu?"
-                                                                : "Steam-ek jokoaren fitxategiak egiaztatu eta jatorrizkoak berreskuratuko ditu. Baliteke zerbait deskargatu behar izatea. Jarraitu nahi duzu?" }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "row", style: { display: "flex", gap: "10px", marginTop: "auto" }, children: [SP_JSX.jsx(DFL.DialogButton, { ref: uninstallConfirmRef, className: "ez13-nav ez13-uninstall-btn", onClick: () => {
+                                                                : uninstaller
+                                                                    ? "Itzulpenaren desinstalatzailea deskargatu eta exekutatuko da. Jarraitu nahi duzu?"
+                                                                    : "Steam-ek jokoaren fitxategiak egiaztatu eta jatorrizkoak berreskuratuko ditu. Baliteke zerbait deskargatu behar izatea. Jarraitu nahi duzu?" }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "row", style: { display: "flex", gap: "10px", marginTop: "auto" }, children: [SP_JSX.jsx(DFL.DialogButton, { ref: uninstallConfirmRef, className: "ez13-nav ez13-uninstall-btn", onClick: () => {
                                                                         setConfirmUninstall(false);
                                                                         if (edMatch) {
                                                                             onClose();
@@ -2583,6 +2623,11 @@ function InstallPopup({ game, steamId, onClose }) {
                                                                                 }
                                                                                 catch { }
                                                                             });
+                                                                            return;
+                                                                        }
+                                                                        if (uninstaller) {
+                                                                            // The popup stays open and shows its progress
+                                                                            startInstaller(uninstaller, steamId, game.id, true);
                                                                             return;
                                                                         }
                                                                         const verifying = uninstallTranslation(steamId);

@@ -22,7 +22,8 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/Hollow%20Knight/Instalatzailea/hollow-knight-eu.sh"
             },
             {
                 "type": "shell",
@@ -35,7 +36,8 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/Hollow%20Knight/Instalatzailea/hollow-knight-eu.sh"
             },
             {
                 "type": "shell",
@@ -62,7 +64,7 @@
                 ]
             }
         ],
-        "lastUpdated": "2026-12-30",
+        "lastUpdated": "2027-01-02",
         "id": "steam:367520"
     },
     {
@@ -175,7 +177,8 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/HyperLightDrifter/Instalatzailea/hyper-light-drifter-eu.sh"
             },
             {
                 "type": "shell",
@@ -188,10 +191,11 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/HyperLightDrifter/Instalatzailea/hyper-light-drifter-eu.sh"
             }
         ],
-        "lastUpdated": "2026-12-30",
+        "lastUpdated": "2027-01-02",
         "id": "steam:257850"
     },
     {
@@ -216,10 +220,11 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/Kopanito%20All-Stars%20Soccer/Instalatzailea/kopanito-eu.sh"
             }
         ],
-        "lastUpdated": "2026-12-15",
+        "lastUpdated": "2027-01-02",
         "id": "steam:399820"
     },
     {
@@ -245,7 +250,8 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/Return%20of%20the%20Obra%20Dinn/Instalatzailea/obra-dinn-eu.sh"
             },
             {
                 "type": "shell",
@@ -258,10 +264,11 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/Return%20of%20the%20Obra%20Dinn/Instalatzailea/obra-dinn-eu.sh"
             }
         ],
-        "lastUpdated": "2026-12-30",
+        "lastUpdated": "2027-01-02",
         "id": "steam:653530"
     },
     {
@@ -288,7 +295,8 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/INSIDE/Instalatzailea/inside-eu.sh"
             },
             {
                 "type": "shell",
@@ -301,10 +309,11 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/INSIDE/Instalatzailea/inside-eu.sh"
             }
         ],
-        "lastUpdated": "2026-12-30",
+        "lastUpdated": "2027-01-02",
         "id": "steam:304430"
     },
     {
@@ -329,7 +338,8 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/SIGNALIS/Instalatzailea/signalis-eu.sh"
             },
             {
                 "type": "shell",
@@ -342,7 +352,8 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/SIGNALIS/Instalatzailea/signalis-eu.sh"
             },
             {
                 "type": "shell",
@@ -355,7 +366,8 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/SIGNALIS/Instalatzailea/signalis-eu.sh"
             },
             {
                 "type": "shell",
@@ -368,10 +380,11 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/SIGNALIS/Instalatzailea/signalis-eu.sh"
             }
         ],
-        "lastUpdated": "2026-12-17",
+        "lastUpdated": "2027-01-02",
         "id": "steam:1262350"
     },
     {
@@ -399,7 +412,8 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/TUNIC/Instalatzailea/tunic-eu.sh"
             },
             {
                 "type": "shell",
@@ -412,7 +426,8 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/TUNIC/Instalatzailea/tunic-eu.sh"
             },
             {
                 "type": "shell",
@@ -425,7 +440,8 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/TUNIC/Instalatzailea/tunic-eu.sh"
             },
             {
                 "type": "shell",
@@ -438,10 +454,11 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/TUNIC/Instalatzailea/tunic-eu.sh"
             }
         ],
-        "lastUpdated": "2026-12-30",
+        "lastUpdated": "2027-01-02",
         "id": "steam:553420"
     },
     {
@@ -466,7 +483,8 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/Pummel%20Party/Instalatzailea/pummel-party-eu.sh"
             },
             {
                 "type": "shell",
@@ -479,10 +497,11 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/Pummel%20Party/Instalatzailea/pummel-party-eu.sh"
             }
         ],
-        "lastUpdated": "2026-12-30",
+        "lastUpdated": "2027-01-02",
         "id": "steam:880940"
     },
     {
@@ -524,10 +543,11 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/Webbed/Instalatzailea/webbed-eu.sh"
             }
         ],
-        "lastUpdated": "2026-12-30",
+        "lastUpdated": "2027-01-02",
         "id": "steam:1390350"
     },
     {
@@ -554,7 +574,8 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/Untitled%20Goose%20Game/Instalatzailea/untitled-goose-game-eu.sh"
             },
             {
                 "type": "shell",
@@ -567,10 +588,11 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/Untitled%20Goose%20Game/Instalatzailea/untitled-goose-game-eu.sh"
             }
         ],
-        "lastUpdated": "2026-12-16",
+        "lastUpdated": "2027-01-02",
         "id": "steam:837470"
     },
     {
@@ -611,10 +633,11 @@
                 "platforms": [
                     "linux-x64",
                     "linux-arm64"
-                ]
+                ],
+                "altUrl": "https://github.com/ibaios/Itzulpenak/raw/refs/heads/master/Owlboy/Instalatzailea/owlboy-eu.sh"
             }
         ],
-        "lastUpdated": "2026-12-30",
+        "lastUpdated": "2027-01-02",
         "id": "steam:115800"
     },
     {
@@ -805,7 +828,17 @@
                 ]
             }
         ],
-        "lastUpdated": "2026-12-25",
+        "uninstaller": {
+            "type": "shell",
+            "url": "https://gamerauntsia.eus/media/itzulpen_fitxategiak/stray_euskaraz.sh",
+            "checksum": "7ea0a998026d1782efa7250101c36dca94bc8eb2343f49d1f1bc6ac1c39f2c45",
+            "command": "./stray_euskaraz.sh --kendu --bidea $(gamedir)",
+            "platforms": [
+                "linux-x64",
+                "linux-arm64"
+            ]
+        },
+        "lastUpdated": "2027-01-02",
         "id": "steam:1332010"
     },
     {

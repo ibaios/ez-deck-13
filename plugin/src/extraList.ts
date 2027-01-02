@@ -36,6 +36,11 @@ function cleanGame(g: any): any | null {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   if (Array.isArray(g.roms)) game.roms = g.roms.filter((r: any) => typeof r?.system === "string" && typeof r?.crc32 === "string");
   else delete game.roms;
+  const un = g.uninstaller;
+  if (typeof un?.url === "string") {
+    game.uninstaller = { ...un, altUrl: typeof un.altUrl === "string" ? un.altUrl : undefined,
+      command: typeof un.command === "string" ? un.command : "" };
+  } else delete game.uninstaller;
   return game;
 }
 
