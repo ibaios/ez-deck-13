@@ -559,7 +559,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="admin.css?v=22">
+<link rel="stylesheet" href="admin.css?v=24">
 <?php // Show the page only once the list's filter and the scroll position are restored (modal.js),
       // so reloads don't flash the unfiltered list. Browsers with rel="expect" keep the previous
       // page on screen until then; in the others, "restoring" hides the content meanwhile. ?>
@@ -831,7 +831,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
         <th>Titulua</th>
         <th class="col-stores">Dendak / ROM-ak</th>
         <th class="col-opt">Egilea</th>
-        <th class="col-opt">Ofi.</th>
+        <th class="col-official">Ofi.</th>
         <th class="col-opt">Inst.</th>
         <th class="col-date">Noiz eguner.</th>
         <th>Ekintzak</th>
@@ -878,7 +878,7 @@ $formInstallers = json_encode(is_array($formGame) ? ($formGame['installers'] ?? 
         <td><button type="button" class="row-toggle" aria-expanded="false" aria-controls="game-info-<?= $gi ?>"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span><?= htmlspecialchars($g['title'] ?? '') ?></span></button></td>
         <td class="platforms col-stores"><?php foreach ($gStoreIds as $store => $sid): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars($sid) ?>"><?= htmlspecialchars($STORES[$store][0] ?? $store) ?></span><?php endforeach; ?><?php foreach ($gRoms as $r): ?><span class="badge badge-platform" data-tip="<?= htmlspecialchars(trim(($r['name'] ?? '') . ' · CRC32 ' . ($r['crc32'] ?? ''), ' ·')) ?>"><?= htmlspecialchars($ROM_SYSTEMS[$r['system'] ?? ''][1] ?? ($r['system'] ?? '?')) ?> ROMa</span><?php endforeach; ?></td>
         <td class="col-opt"><?= htmlspecialchars($g['author'] ?? '') ?></td>
-        <td class="col-opt"><?= !empty($g['official']) ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
+        <td class="col-official"><?= !empty($g['official']) ? '<span class="badge badge-yes">bai</span>' : '<span class="badge">ez</span>' ?></td>
         <td class="col-opt"><?php if ($instCounts):
             // One tooltip for all the icons: a line per kind of installer
             $instSummary = htmlspecialchars(implode("\n", array_map(fn($c) => "$c[1]: " . ($c[2] === 1 ? 'instalatzaile 1' : "$c[2] instalatzaile"), $instCounts)));
@@ -1529,6 +1529,21 @@ function formatSize(bytes) {
     apply();
 })();
 
+// Narrow windows hide columns (admin.css): the details span only the visible ones.
+// A larger colspan would add empty columns, which take width from the title.
+(function () {
+    const table = document.querySelector('.games-table');
+    let current = 0;
+    function apply() {
+        const visible = [...table.tHead.rows[0].cells].filter(th => getComputedStyle(th).display !== 'none').length;
+        if (visible === current) return;
+        current = visible;
+        table.querySelectorAll('.game-detail > td').forEach(td => { td.colSpan = visible; });
+    }
+    window.addEventListener('resize', apply);
+    apply();
+})();
+
 // Click on a game: show its details (the next row)
 document.querySelector('.games-table').addEventListener('click', e => {
     const row = e.target.closest('tr.game');
@@ -1576,7 +1591,7 @@ document.querySelector('.games-table').addEventListener('submit', async e => {
         if (newForm) {
             const row = form.closest('tr'), newRow = newForm.closest('tr');
             row.querySelector('.col-date').textContent = newRow.querySelector('.col-date').textContent;
-            row.nextElementSibling.innerHTML = newRow.nextElementSibling.innerHTML; // its details
+            row.nextElementSibling.cells[0].innerHTML = newRow.nextElementSibling.cells[0].innerHTML; // its details
         }
         showMessage(message.textContent, message.classList.contains('msg-ok'));
     } catch (err) {

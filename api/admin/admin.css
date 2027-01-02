@@ -310,18 +310,19 @@ td.platforms { white-space: nowrap; }
 .inst-icon { width: 16px; height: 16px; flex: none; color: var(--ink); }
 
 /* Fixed columns: with automatic ones, their widths jump while the page loads
-   (each edit reloads it) and when the list is filtered. Narrower windows hide columns. */
-@media (min-width: 1100px) {
-  .games-table { table-layout: fixed; }
-  .games-table th:nth-child(2) { width: 200px; }
-  .games-table th:nth-child(3) { width: 19%; }
-  .games-table th:nth-child(4) { width: 66px; }
-  .games-table th:nth-child(5) { width: 92px; }
-  .games-table th:nth-child(6) { width: 132px; }
-  .games-table th:nth-child(7) { width: 100px; }
-  .games-table td { overflow-wrap: anywhere; }
-  .games-table td.platforms { white-space: normal; }
-}
+   (each edit reloads it) and when the list is filtered. The title takes what the
+   others leave, so the table never overflows: narrower windows hide columns (below)
+   to keep at least about 150px for it. If a column's width changes, or one is added,
+   check those breakpoints: the table is about 95px narrower than the window. */
+.games-table { table-layout: fixed; }
+.games-table th:nth-child(2) { width: 200px; }
+.games-table th:nth-child(3) { width: 19%; }
+.games-table th:nth-child(4) { width: 66px; }
+.games-table th:nth-child(5) { width: 92px; }
+.games-table th:nth-child(6) { width: 132px; }
+.games-table th:nth-child(7) { width: 136px; }
+.games-table td { overflow-wrap: anywhere; }
+.games-table td.platforms { white-space: normal; }
 
 /* The same in hub.php and egitekoak.php */
 @media (min-width: 1000px) {
@@ -338,13 +339,16 @@ td.platforms { white-space: nowrap; }
 }
 
 /* Leiho estuetan, garrantzi txikiko zutabeak ezkutatu, mailaka */
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
+  .games-table .col-official { display: none; }
+}
+@media (max-width: 1060px) {
   .games-table .col-opt { display: none; }
 }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .games-table .col-date { display: none; }
 }
-@media (max-width: 480px) {
+@media (max-width: 600px) {
   .games-table .col-stores { display: none; }
 }
 
